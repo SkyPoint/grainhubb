@@ -603,9 +603,15 @@
   padding-top: 20px;
   padding-bottom: 32px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px 16px;
+  grid-template-columns: 1fr;
+  gap: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+@media (min-width: 600px) {
+  .heroStats {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 24px;
+  }
 }
 .heroStats li {
   display: flex;
@@ -637,8 +643,12 @@
 }
 @media (min-width: 960px) {
   .heroStats {
-    grid-template-columns: repeat(4, 1fr);
     padding-bottom: 40px;
+  }
+}
+@media (min-width: 1160px) {
+  .heroStats {
+    grid-template-columns: repeat(4, 1fr);
   }
   .heroStats li + li {
     padding-left: 24px;
