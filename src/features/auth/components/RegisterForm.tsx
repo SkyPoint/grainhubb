@@ -17,10 +17,10 @@ const ROLE_OPTIONS: { value: Role; title: string; hint: string }[] = [
 
 const required = (label: string) => [{ required: true, message: `${label} is required` }];
 
-export function RegisterForm() {
+export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) {
   const router = useRouter();
   const [form] = Form.useForm();
-  const role: Role = Form.useWatch("role", form) ?? "BUYER";
+  const role: Role = Form.useWatch("role", form) ?? initialRole;
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -48,7 +48,7 @@ export function RegisterForm() {
         form={form}
         layout="vertical"
         requiredMark={false}
-        initialValues={{ role: "BUYER" }}
+        initialValues={{ role: initialRole }}
         onFinish={onFinish}
         autoComplete="on"
       >

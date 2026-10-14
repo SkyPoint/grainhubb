@@ -1,0 +1,240 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import styles from "../marketing.module.css";
+import { loadSnapshot } from "../data";
+import { bushelsLabel, priceLabel } from "../format";
+import { CardIcon, ListIcon, TagIcon, UserIcon } from "./icons";
+import { JoinButtons } from "./JoinButtons";
+import { Reveal } from "./Reveal";
+import { RoleShowcase } from "./RoleShowcase";
+
+export function ProblemSolution() {
+  return (
+    <section className={`${styles.section} ${styles.problem}`} aria-labelledby="problem-title">
+      <Image src="/photos/photo-2.webp" alt="" fill sizes="100vw" className={styles.problemBg} />
+      <div className={styles.problemShade} aria-hidden />
+      <div className={`${styles.container} ${styles.problemInner}`}>
+        <Reveal>
+          <p className={`${styles.kicker} ${styles.kickerLight}`}>The problem</p>
+          <h2 id="problem-title" className={`${styles.h2} ${styles.h2Light}`}>
+            Selling grain shouldn&apos;t take a week of phone calls.
+          </h2>
+        </Reveal>
+        <div className={styles.versus}>
+          <Reveal className={styles.before}>
+            <h3>Without a shared marketplace</h3>
+            <ul>
+              <li>Buyers and sellers find each other by phone and word of mouth</li>
+              <li>The same load of grain gets promised to two people</li>
+              <li>Prices and amounts live in texts and notebooks</li>
+              <li>Finding a truck is a whole new scramble after the deal</li>
+            </ul>
+          </Reveal>
+          <Reveal delay={90} className={styles.after}>
+            <h3>With GrainHubb</h3>
+            <ul>
+              <li>One place to browse grain by type, grade, amount and price</li>
+              <li>When a deal is made, those bushels are set aside so no one else can buy them</li>
+              <li>Offers, orders and payments are kept in one place</li>
+              <li>Truckers send quotes, and buyers choose with ratings in view</li>
+            </ul>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const STEPS: { n: string; title: string; body: string; icon: ReactNode }[] = [
+  {
+    n: "Step 1",
+    title: "Create your account",
+    body: "Sign up as a farmer, a buyer or a trucking company.",
+    icon: <UserIcon />,
+  },
+  {
+    n: "Step 2",
+    title: "List or browse",
+    body: "Farmers post grain, buyers search the marketplace, and truckers see loads to haul.",
+    icon: <ListIcon />,
+  },
+  {
+    n: "Step 3",
+    title: "Buy or make an offer",
+    body: "Pay the asking price, or send an offer the seller can accept.",
+    icon: <TagIcon />,
+  },
+  {
+    n: "Step 4",
+    title: "Pay, then pick a truck",
+    body: "Check out for the grain, then choose a carrier from the quotes, or use your own.",
+    icon: <CardIcon />,
+  },
+];
+
+export function HowItWorks() {
+  return (
+    <section id="how" className={`${styles.section} ${styles.how}`} aria-labelledby="how-title">
+      <Image src="/photos/grain-hero.webp" alt="" fill sizes="100vw" className={styles.howBg} />
+      <div className={styles.howShade} aria-hidden />
+      <div className={`${styles.container} ${styles.howInner}`}>
+        <Reveal>
+          <p className={`${styles.kicker} ${styles.kickerLight}`}>How it works</p>
+          <h2 id="how-title" className={`${styles.h2} ${styles.h2Light}`}>
+            Four steps from field to checkout.
+          </h2>
+        </Reveal>
+        <ol className={styles.steps}>
+          {STEPS.map((s, i) => (
+            <li key={s.n}>
+              <Reveal delay={i * 80}>
+                <span className={styles.stepIcon}>{s.icon}</span>
+                <span className={styles.stepNum}>{s.n}</span>
+                <h3>{s.title}</h3>
+                <p>{s.body}</p>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/** The buyer tab shows the real marketplace; the farmer and carrier tabs show private screens. */
+async function LiveRoleShowcase() {
+  const snap = await loadSnapshot();
+  const rows = snap?.listings.map((l) => ({
+    label: `${l.commodity} · ${l.grade} · ${bushelsLabel(l.availableBushels)}`,
+    value: `${priceLabel(l.pricePerBushel)}/bu`,
+    tone: "ink" as const,
+  }));
+  return <RoleShowcase buyerRows={rows && rows.length > 0 ? rows : undefined} />;
+}
+
+export function Roles() {
+  return (
+    <section id="roles" className={styles.section} aria-labelledby="roles-title">
+      <div className={styles.container}>
+        <Reveal>
+          <p className={styles.kicker}>Who it&apos;s for</p>
+          <h2 id="roles-title" className={styles.h2}>
+            One marketplace, three ways in.
+          </h2>
+        </Reveal>
+        <Reveal delay={80}>
+          <Suspense fallback={<RoleShowcase />}>
+            <LiveRoleShowcase />
+          </Suspense>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+const FAQS = [
+  {
+    q: "What is GrainHubb?",
+    a: "A marketplace where farmers list grain for sale, buyers purchase it or make offers, and trucking companies bid to haul it.",
+  },
+  {
+    q: "Who can sign up?",
+    a: "Farmers and sellers, buyers, and trucking companies can create an account themselves. Administrator accounts are set up by the GrainHubb team.",
+  },
+  {
+    q: "How does buying work?",
+    a: "Choose a listing and buy all or part of what's available at the asking price, or make an offer below it. At the asking price, your bushels are held while you check out. If the order isn't paid in time, they go back on sale.",
+  },
+  {
+    q: "Can sellers negotiate?",
+    a: "Buyers can send offers, and sellers accept or decline them. There are no counteroffers.",
+  },
+  {
+    q: "How is trucking handled?",
+    a: "Trucking companies bid on loads. After you buy, you can choose one of the bids, and that choice is final. Freight is paid straight to the carrier and isn't part of the GrainHubb checkout. If you have your own carrier, just skip it.",
+  },
+  {
+    q: "Does GrainHubb track deliveries?",
+    a: "No. GrainHubb handles the purchase and the choice of carrier. Delivery tracking and dispute handling are not part of the platform.",
+  },
+  {
+    q: "What does it cost?",
+    a: "If a platform fee applies, it's shown in your checkout total before you pay.",
+  },
+];
+
+export function Faq() {
+  return (
+    <section
+      id="faq"
+      className={`${styles.section} ${styles.sectionTint}`}
+      aria-labelledby="faq-title"
+    >
+      <div className={`${styles.container} ${styles.faqGrid}`}>
+        <Reveal className={styles.faqAside}>
+          <p className={styles.kicker}>FAQ</p>
+          <h2 id="faq-title" className={styles.h2}>
+            Straight answers.
+          </h2>
+          <p>
+            What GrainHubb does, what it doesn&apos;t, and how buying, offers and trucking work.
+          </p>
+          <Link href="/register" className={`${styles.btn} ${styles.btnForest}`}>
+            Create an account
+          </Link>
+        </Reveal>
+        <div className={styles.faqList}>
+          {FAQS.map((f) => (
+            <details key={f.q} className={styles.faqItem}>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function FinalCta() {
+  return (
+    <section className={styles.finalCta} aria-labelledby="cta-title">
+      <Image src="/photos/truck-sunset.webp" alt="" fill sizes="100vw" className={styles.ctaBg} />
+      <div className={styles.ctaShade} aria-hidden />
+      <div className={`${styles.container} ${styles.ctaInner}`}>
+        <Reveal>
+          <h2 id="cta-title" className={`${styles.h2} ${styles.h2Light}`}>
+            Ready to move your grain?
+          </h2>
+          <p className={styles.lead}>It takes a few minutes to set up your account.</p>
+          <JoinButtons labelId="cta-join-label" />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+export function MarketingFooter() {
+  return (
+    <footer className={styles.footer}>
+      <div className={`${styles.container} ${styles.footerInner}`}>
+        <div className={styles.footerBrand}>
+          <Image src="/brand/logo-white.png" alt="GrainHubb" width={88} height={59} />
+          <p>Buy &bull; Sell &bull; Ship</p>
+        </div>
+        <nav aria-label="Footer">
+          <a href="#platform">Platform</a>
+          <a href="#how">How it works</a>
+          <a href="#roles">Who it&apos;s for</a>
+          <a href="#faq">FAQ</a>
+          <Link href="/login">Sign in</Link>
+          <Link href="/register">Create account</Link>
+        </nav>
+      </div>
+      <div className={`${styles.container} ${styles.footerFine}`}>
+        &copy; {new Date().getFullYear()} GrainHubb.
+      </div>
+    </footer>
+  );
+}
