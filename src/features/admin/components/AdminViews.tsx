@@ -1,0 +1,584 @@
+"use client";
+
+import {
+  Button,
+  Card,
+  Empty,
+  Input,
+  Popconfirm,
+  Rate,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+  App,
+} from "antd";
+import type { ColumnsType } from "antd/es/table";
+import { useRouter } from "next/navigation";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusTag } from "@/components/ui/StatusTag";
+import { formatBushels, formatDate } from "@/lib/format";
+import { ROLE_LABEL } from "@/lib/permissions/roles";
+import type {
+  AdminEmailRow,
+  AdminListingRow,
+  AdminPaymentRow,
+  AdminReviewRow,
+  AdminUserRow,
+  AuditRow,
+  PaymentIssueRow,
+} from "@/server/services/admin";
+import {
+  moderateReviewAction,
+  approveListingAction,
+  removeListingAction,
+  refundIssueAction,
+  resolveIssueAction,
+  retryEmailAction,
+  setUserStatusAction,
+} from "../actions";
+import { ReasonButton } from "./ReasonButton";
+import { useFilters } from "./useFilters";
+
+interface Paged {
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+const pagination = (p: Paged, go: (n: Record<string, string | number | undefined>) => void) => ({
+  current: p.page,
+  pageSize: p.pageSize,
+  total: p.total,
+  showSizeChanger: false,
+  hideOnSinglePage: true,
+  onChange: (page: number) => go({ page }),
+});
+
+const money = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+const dateTime = (d: Date) => new Date(d).toLocaleString("en-US");
+
+// ------------------------------------------------------------------ users
+
+export function UsersView({
+  rows,
+  filters,
+  ...p
+}: Paged & {
+  rows: AdminUserRow[];
+  filters: { search?: string; role?: string; status?: string };
+}) {
+  const go = useFilters("/admin/users", filters);
+  const columns: ColumnsType<AdminUserRow> = [
+    {
+      title: "Account",
+      render: (_: unknown, r) => (
+        <div>
+          <strong>{r.email}</strong>
+          <div style={{ color: "#4a5a52", fontSize: 12 }}>{r.name}</div>
+        </div>
+      ),
+    },
+    {
+      title: "Role",
+      dataIndex: "role",
+      render: (v: keyof typeof ROLE_LABEL) => <Tag>{ROLE_LABEL[v]}</Tag>,
+    },
+    { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
+    {
+      title: "Joined",
+      dataIndex: "createdAt",
+      responsive: ["md"],
+      render: (v: Date) => formatDate(v),
+    },
+    {
+      title: "",
+      align: "right",
+      render: (_: unknown, r) =>
+        r.role === "ADMIN" ? null : r.status === "SUSPENDED" ? (
+          <ReasonButton
+            label="Reactivate"
+            title={`Reactivate ${r.email}?`}
+            okText="Reactivate"
+            required={false}
+            successMessage="Account reactivated"
+            run={(reason) =>
+              setUserStatusAction({ userId: r.id, status: "ACTIVE", reason: reason || undefined })
+            }
+          />
+        ) : (
+          <ReasonButton
+            label="Suspend"
+            title={`Suspend ${r.email}?`}
+            okText="Suspend"
+            danger
+            successMessage="Account suspended"
+            run={(reason) => setUserStatusAction({ userId: r.id, status: "SUSPENDED", reason })}
+          >
+            They are signed out immediately and cannot sign in again until reactivated.
+          </ReasonButton>
+        ),
+    },
+  ];
+  return (
+    <>
+      <PageHeader title="Users" subtitle="Search accounts, suspend or reactivate them." />
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Input.Search
+          allowClear
+          placeholder="Search by email"
+          defaultValue={filters.search}
+          onSearch={(v) => go({ search: v || undefined })}
+          style={{ width: 260 }}
+          aria-label="Search users"
+        />
+        <Select
+          allowClear
+          placeholder="Role"
+          aria-label="Filter by role"
+          value={filters.role}
+          style={{ width: 150 }}
+          onChange={(v) => go({ role: v })}
+          options={(["FARMER", "BUYER", "TRANSPORT", "ADMIN"] as const).map((r) => ({
+            value: r,
+            label: ROLE_LABEL[r],
+          }))}
+        />
+        <Select
+          allowClear
+          placeholder="Status"
+          aria-label="Filter by account status"
+          value={filters.status}
+          style={{ width: 150 }}
+          onChange={(v) => go({ status: v })}
+          options={["ACTIVE", "SUSPENDED", "PENDING"].map((v) => ({ value: v, label: v }))}
+        />
+      </Space>
+      <Table<AdminUserRow>
+        rowKey="id"
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: "max-content" }}
+        pagination={pagination(p, go)}
+        locale={{ emptyText: <Empty description="No users match" /> }}
+      />
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ listings
+
+export function ListingsAdminView({
+  rows,
+  filters,
+  ...p
+}: Paged & { rows: AdminListingRow[]; filters: { search?: string; status?: string } }) {
+  const go = useFilters("/admin/listings", filters);
+  const removable = (s: string) => s === "ACTIVE" || s === "PARTIALLY_SOLD" || s === "PENDING";
+  const columns: ColumnsType<AdminListingRow> = [
+    {
+      title: "Listing",
+      render: (_: unknown, r) => (
+        <div>
+          <strong>{r.commodityType}</strong>
+          <div style={{ color: "#4a5a52", fontSize: 12 }}>{r.farmerName}</div>
+        </div>
+      ),
+    },
+    {
+      title: "Bushels",
+      responsive: ["sm"],
+      render: (_: unknown, r) =>
+        `${formatBushels(r.availableQuantity)} avail / ${formatBushels(r.reservedQuantity)} resv / ${formatBushels(r.soldQuantity)} sold`,
+    },
+    {
+      title: "Price",
+      dataIndex: "askingPricePerBushel",
+      render: (v: string) => `$${Number(v).toFixed(2)}`,
+    },
+    { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
+    {
+      title: "",
+      align: "right",
+      render: (_: unknown, r) =>
+        removable(r.status) ? (
+          <Space>
+            {r.status === "PENDING" && <ApproveButton listingId={r.id} />}
+            <ReasonButton
+              label="Remove"
+              title={`Remove ${r.commodityType} from sale?`}
+              okText="Remove listing"
+              danger
+              successMessage="Listing removed"
+              run={(reason) => removeListingAction({ listingId: r.id, reason })}
+            >
+              Only the unpurchased bushels come off sale. Paid or reserved orders are not affected.
+              The seller is emailed the reason.
+            </ReasonButton>
+          </Space>
+        ) : null,
+    },
+  ];
+  return (
+    <>
+      <PageHeader title="Listings" subtitle="Every listing on the platform." />
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Input.Search
+          allowClear
+          placeholder="Commodity or seller"
+          defaultValue={filters.search}
+          onSearch={(v) => go({ search: v || undefined })}
+          style={{ width: 260 }}
+          aria-label="Search listings"
+        />
+        <Select
+          allowClear
+          placeholder="Status"
+          aria-label="Filter by listing status"
+          value={filters.status}
+          style={{ width: 170 }}
+          onChange={(v) => go({ status: v })}
+          options={["PENDING", "ACTIVE", "PARTIALLY_SOLD", "SOLD", "CANCELLED"].map((v) => ({
+            value: v,
+            label: v.replace("_", " "),
+          }))}
+        />
+      </Space>
+      <Table<AdminListingRow>
+        rowKey="id"
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: "max-content" }}
+        pagination={pagination(p, go)}
+        locale={{ emptyText: <Empty description="No listings match" /> }}
+      />
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ reviews
+
+export function ReviewsAdminView({
+  rows,
+  filters,
+  ...p
+}: Paged & { rows: AdminReviewRow[]; filters: { status?: string } }) {
+  const go = useFilters("/admin/reviews", filters);
+  const columns: ColumnsType<AdminReviewRow> = [
+    { title: "Rating", dataIndex: "rating", render: (v: number) => <Rate disabled value={v} /> },
+    {
+      title: "Review",
+      render: (_: unknown, r) => (
+        <div style={{ maxWidth: 380 }}>
+          <div>{r.comment ?? <em style={{ color: "#4a5a52" }}>No comment</em>}</div>
+          <div style={{ color: "#4a5a52", fontSize: 12 }}>
+            {r.buyerName} about {r.targetName} ({r.targetType === "FARMER" ? "seller" : "carrier"})
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Status",
+      dataIndex: "moderationStatus",
+      render: (v: string) => <StatusTag status={v} />,
+    },
+    {
+      title: "Date",
+      dataIndex: "createdAt",
+      responsive: ["md"],
+      render: (v: Date) => formatDate(v),
+    },
+    {
+      title: "",
+      align: "right",
+      render: (_: unknown, r) => (
+        <Space>
+          {r.moderationStatus === "VISIBLE" ? (
+            <ReasonButton
+              label="Hide"
+              title="Hide this review?"
+              okText="Hide review"
+              danger
+              successMessage="Review hidden"
+              run={(reason) => moderateReviewAction({ reviewId: r.id, status: "HIDDEN", reason })}
+            >
+              It stops counting toward public ratings. You can restore it later.
+            </ReasonButton>
+          ) : (
+            <ReasonButton
+              label="Restore"
+              title="Make this review visible again?"
+              okText="Restore"
+              required={false}
+              successMessage="Review restored"
+              run={(reason) =>
+                moderateReviewAction({
+                  reviewId: r.id,
+                  status: "VISIBLE",
+                  reason: reason || undefined,
+                })
+              }
+            />
+          )}
+        </Space>
+      ),
+    },
+  ];
+  return (
+    <>
+      <PageHeader
+        title="Review moderation"
+        subtitle="Hidden reviews do not count toward ratings."
+      />
+      <Select
+        allowClear
+        placeholder="Status"
+        aria-label="Filter by review status"
+        value={filters.status}
+        style={{ width: 170, marginBottom: 16 }}
+        onChange={(v) => go({ status: v })}
+        options={["VISIBLE", "HIDDEN", "REMOVED"].map((v) => ({ value: v, label: v }))}
+      />
+      <Table<AdminReviewRow>
+        rowKey="id"
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: "max-content" }}
+        pagination={pagination(p, go)}
+        locale={{ emptyText: <Empty description="No reviews yet" /> }}
+      />
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ payments
+
+export function PaymentsAdminView({
+  issues,
+  rows,
+  ...p
+}: Paged & { issues: PaymentIssueRow[]; rows: AdminPaymentRow[] }) {
+  const go = useFilters("/admin/payments", {});
+  const issueColumns: ColumnsType<PaymentIssueRow> = [
+    {
+      title: "Problem",
+      render: (_: unknown, r) => (
+        <div>
+          <Tag color={r.kind === "REFUND_REQUIRED" ? "red" : "orange"}>
+            {r.kind === "REFUND_REQUIRED" ? "Refund required" : "Amount mismatch"}
+          </Tag>
+          <div style={{ fontSize: 12, color: "#4a5a52" }}>{r.detail}</div>
+        </div>
+      ),
+    },
+    { title: "Order", render: (_: unknown, r) => (r.orderNumber ? `GH-${r.orderNumber}` : "-") },
+    { title: "Amount", render: (_: unknown, r) => (r.amount ? money(r.amount) : "-") },
+    { title: "Received", dataIndex: "receivedAt", render: (v: Date) => dateTime(v) },
+    {
+      title: "",
+      align: "right",
+      render: (_: unknown, r) => (
+        <Space>
+          {r.kind === "REFUND_REQUIRED" && (
+            <ReasonButton
+              label="Refund buyer"
+              title="Refund the buyer through the payment provider?"
+              okText="Issue refund"
+              danger
+              successMessage="Refund issued"
+              run={(note) => refundIssueAction({ eventId: r.id, note })}
+            >
+              Send the full payment back to the buyer. Do this only on the seller&apos;s
+              instruction, and record that instruction below.
+            </ReasonButton>
+          )}
+          <ReasonButton
+            label="Mark handled"
+            title="Mark this problem as handled"
+            okText="Mark handled"
+            successMessage="Marked as handled"
+            run={(note) => resolveIssueAction({ eventId: r.id, note })}
+          >
+            The seller has been asked to refund the buyer (only the seller can offer a refund).
+            Record here once it is done.
+          </ReasonButton>
+        </Space>
+      ),
+    },
+  ];
+  const columns: ColumnsType<AdminPaymentRow> = [
+    { title: "Order", render: (_: unknown, r) => `GH-${r.orderNumber}` },
+    { title: "Buyer", dataIndex: "buyerName", responsive: ["sm"] },
+    { title: "Amount", render: (_: unknown, r) => `${money(r.amount)} ${r.currency}` },
+    { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
+    { title: "Provider", dataIndex: "provider", responsive: ["md"] },
+    { title: "Date", dataIndex: "createdAt", render: (v: Date) => dateTime(v) },
+  ];
+  return (
+    <>
+      <PageHeader
+        title="Payments"
+        subtitle="Read-only payment history and problems needing action."
+      />
+      <Card
+        title={`Needs attention (${issues.length})`}
+        style={{ marginBottom: 16 }}
+        data-testid="payment-issues"
+      >
+        {issues.length === 0 ? (
+          <Empty description="No payment problems" />
+        ) : (
+          <Table<PaymentIssueRow>
+            rowKey="id"
+            columns={issueColumns}
+            dataSource={issues}
+            pagination={false}
+            scroll={{ x: "max-content" }}
+          />
+        )}
+      </Card>
+      <Card title="Payment attempts">
+        <Table<AdminPaymentRow>
+          rowKey="id"
+          columns={columns}
+          dataSource={rows}
+          scroll={{ x: "max-content" }}
+          pagination={pagination(p, go)}
+          locale={{ emptyText: <Empty description="No payments yet" /> }}
+        />
+      </Card>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ emails
+
+export function EmailsAdminView({ rows }: { rows: AdminEmailRow[] }) {
+  const router = useRouter();
+  const { message } = App.useApp();
+  const columns: ColumnsType<AdminEmailRow> = [
+    { title: "To", dataIndex: "toEmail" },
+    { title: "Template", dataIndex: "template" },
+    { title: "Attempts", dataIndex: "attempts", responsive: ["sm"] },
+    {
+      title: "Last error",
+      dataIndex: "lastError",
+      render: (v: string | null) => <Typography.Text type="danger">{v ?? "-"}</Typography.Text>,
+    },
+    {
+      title: "Queued",
+      dataIndex: "createdAt",
+      responsive: ["md"],
+      render: (v: Date) => dateTime(v),
+    },
+    {
+      title: "",
+      align: "right",
+      render: (_: unknown, r) => (
+        <Popconfirm
+          title="Send this email again?"
+          okText="Retry"
+          onConfirm={async () => {
+            const res = await retryEmailAction({ emailId: r.id });
+            if (res.ok) {
+              message.success("Re-queued");
+              router.refresh();
+            } else message.error(res.error);
+          }}
+        >
+          <Button size="small">Retry</Button>
+        </Popconfirm>
+      ),
+    },
+  ];
+  return (
+    <>
+      <PageHeader
+        title="Failed emails"
+        subtitle="Emails that could not be delivered after several attempts."
+      />
+      <Table<AdminEmailRow>
+        rowKey="id"
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: "max-content" }}
+        pagination={false}
+        locale={{ emptyText: <Empty description="No failed emails" /> }}
+      />
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ audit
+
+export function AuditView({
+  rows,
+  filters,
+  ...p
+}: Paged & { rows: AuditRow[]; filters: { action?: string } }) {
+  const go = useFilters("/admin/audit", filters);
+  const columns: ColumnsType<AuditRow> = [
+    { title: "When", dataIndex: "createdAt", render: (v: Date) => dateTime(v) },
+    { title: "Action", dataIndex: "action", render: (v: string) => <Tag>{v}</Tag> },
+    { title: "By", dataIndex: "actorEmail", render: (v: string | null) => v ?? "system" },
+    {
+      title: "Entity",
+      responsive: ["md"],
+      render: (_: unknown, r) => `${r.entityType}${r.entityId ? ` ${r.entityId.slice(0, 8)}` : ""}`,
+    },
+    {
+      title: "Details",
+      responsive: ["lg"],
+      render: (_: unknown, r) =>
+        r.metadata ? (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {JSON.stringify(r.metadata)}
+          </Typography.Text>
+        ) : (
+          "-"
+        ),
+    },
+  ];
+  return (
+    <>
+      <PageHeader title="Audit log" subtitle="Who did what, newest first." />
+      <Input.Search
+        allowClear
+        placeholder="Filter by action, e.g. admin."
+        defaultValue={filters.action}
+        onSearch={(v) => go({ action: v || undefined })}
+        style={{ width: 280, marginBottom: 16 }}
+        aria-label="Filter audit log"
+      />
+      <Table<AuditRow>
+        rowKey="id"
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: "max-content" }}
+        pagination={pagination(p, go)}
+        locale={{ emptyText: <Empty description="Nothing recorded" /> }}
+      />
+    </>
+  );
+}
+
+function ApproveButton({ listingId }: { listingId: string }) {
+  const router = useRouter();
+  const { message } = App.useApp();
+  return (
+    <Button
+      size="small"
+      type="primary"
+      onClick={async () => {
+        const r = await approveListingAction({ listingId });
+        if (r.ok) {
+          message.success("Listing approved");
+          router.refresh();
+        } else message.error(r.error);
+      }}
+    >
+      Approve
+    </Button>
+  );
+}

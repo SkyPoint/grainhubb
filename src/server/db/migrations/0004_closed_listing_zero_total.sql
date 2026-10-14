@@ -1,0 +1,2 @@
+ALTER TABLE "listings" DROP CONSTRAINT "listings_total_positive";--> statement-breakpoint
+ALTER TABLE "listings" ADD CONSTRAINT "listings_total_positive" CHECK ("listings"."total_quantity" > 0 or ("listings"."sales_closed" and "listings"."total_quantity" >= 0));

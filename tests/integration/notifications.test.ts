@@ -1,0 +1,264 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import * as s from "@/server/db/schema";
+import { cancelListing, createListing } from "@/server/services/listings";
+import { placeBid } from "@/server/services/bids";
+import { respondToOffer, submitOffer } from "@/server/services/offers";
+import {
+  directPurchase,
+  expireReservations,
+  finalizeOrderPaid,
+  type PurchaseOptions,
+} from "@/server/services/orders";
+import { createReview } from "@/server/services/reviews";
+import { selectTransport } from "@/server/services/transport-selection";
+import {
+  getNotifications,
+  getUnreadCount,
+  markRead,
+  MAX_EMAIL_ATTEMPTS,
+  processOutbox,
+  type SendMail,
+} from "@/server/services/notifications";
+import { db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
+
+afterAll(() => pool.end());
+
+const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 0 };
+const asBuyer = (b: Awaited<ReturnType<typeof makeBuyer>>) => ({
+  profileId: b.profile.id,
+  userId: b.user.id,
+});
+let n = 0;
+
+async function listing(total = 100) {
+  const farmer = await makeFarmer();
+  const l = await createListing(
+    db,
+    farmer.profile.id,
+    {
+      commodityType: `Note${Date.now()}x${++n}`,
+      gradeQuality: "No. 2",
+      totalQuantity: total,
+      askingPricePerBushel: 5,
+      location: "Ames, IA",
+      pickupAvailability: "Weekdays",
+    },
+    { requireApproval: false },
+  );
+  return { farmer, l, farmerCtx: { profileId: farmer.profile.id, userId: farmer.user.id } };
+}
+
+const notesFor = (userId: string) =>
+  db.select().from(s.notifications).where(eq(s.notifications.userId, userId));
+const outboxFor = (email: string) =>
+  db.select().from(s.emailOutbox).where(eq(s.emailOutbox.toEmail, email));
+const types = async (userId: string) => (await notesFor(userId)).map((x) => x.type);
+
+describe("events create in-app notifications and queued emails", () => {
+  it("offer received -> farmer; accepted -> buyer", async () => {
+    const { farmer, l, farmerCtx } = await listing();
+    const buyer = await makeBuyer();
+    const offer = await submitOffer(db, buyer.profile.id, l.id, {
+      pricePerBushel: 4,
+      quantity: 10,
+    });
+    expect(await types(farmer.user.id)).toContain("OFFER_RECEIVED");
+    expect((await outboxFor(farmer.user.email))[0]).toMatchObject({
+      template: "OFFER_RECEIVED",
+      status: "PENDING",
+    });
+
+    await respondToOffer(db, farmerCtx, offer.id, "ACCEPT", OPTS);
+    expect(await types(buyer.user.id)).toContain("OFFER_ACCEPTED");
+    expect((await outboxFor(buyer.user.email)).map((e) => e.template)).toContain("OFFER_ACCEPTED");
+  });
+
+  it("declined offer -> buyer", async () => {
+    const { l, farmerCtx } = await listing();
+    const buyer = await makeBuyer();
+    const offer = await submitOffer(db, buyer.profile.id, l.id, {
+      pricePerBushel: 4,
+      quantity: 10,
+    });
+    await respondToOffer(db, farmerCtx, offer.id, "DECLINE", OPTS);
+    expect(await types(buyer.user.id)).toContain("OFFER_DECLINED");
+  });
+
+  it("payment confirmed tells buyer and farmer; expiry tells the buyer", async () => {
+    const { farmer, l } = await listing();
+    const [a, b] = [await makeBuyer(), await makeBuyer()];
+    const t0 = new Date("2026-02-01T00:00:00Z");
+    const paid = await directPurchase(db, asBuyer(a), l.id, 10, { ...OPTS, now: t0 });
+    await finalizeOrderPaid(db, paid.order.id);
+    expect(await types(a.user.id)).toContain("PAYMENT_CONFIRMED");
+    expect(await types(farmer.user.id)).toContain("ORDER_PAID");
+
+    await directPurchase(db, asBuyer(b), l.id, 10, { ...OPTS, now: t0 });
+    await expireReservations(db, { now: new Date(t0.getTime() + 31 * 60_000), listingId: l.id });
+    expect(await types(b.user.id)).toContain("RESERVATION_EXPIRED");
+  });
+
+  it("repeating payment finalisation does not announce twice", async () => {
+    const { l } = await listing();
+    const buyer = await makeBuyer();
+    const { order } = await directPurchase(db, asBuyer(buyer), l.id, 10, OPTS);
+    await finalizeOrderPaid(db, order.id);
+    await finalizeOrderPaid(db, order.id);
+    const paid = (await types(buyer.user.id)).filter((x) => x === "PAYMENT_CONFIRMED");
+    expect(paid).toHaveLength(1);
+  });
+
+  it("selecting a carrier emails only that carrier, with the buyer name and phone", async () => {
+    const { l } = await listing();
+    const buyer = await makeBuyer();
+    const chosen = await makeTransport();
+    const rival = await makeTransport();
+    const bid = await placeBid(db, chosen.profile.id, l.id, {
+      quotedAmount: 500,
+      notes: undefined,
+    });
+    await placeBid(db, rival.profile.id, l.id, { quotedAmount: 600, notes: undefined });
+    const { order } = await directPurchase(db, asBuyer(buyer), l.id, 10, OPTS);
+    await finalizeOrderPaid(db, order.id);
+    const selected = (email: string) =>
+      outboxFor(email).then((r) => r.filter((e) => e.template === "TRANSPORT_SELECTED"));
+    expect(await selected(chosen.user.email)).toHaveLength(0);
+
+    await selectTransport(db, asBuyer(buyer), order.id, bid.id);
+    const [mail] = await selected(chosen.user.email);
+    expect(mail.payload).toMatchObject({ buyerName: "Test Buyer", buyerPhone: "555-0200" });
+    expect(await selected(rival.user.email)).toHaveLength(0);
+    expect(JSON.stringify(mail.payload)).not.toContain(buyer.user.email);
+  });
+
+  it("new bid -> farmer; review -> reviewed party; cancel -> buyers with open offers", async () => {
+    const { farmer, l } = await listing();
+    const carrier = await makeTransport();
+    await placeBid(db, carrier.profile.id, l.id, { quotedAmount: 300, notes: undefined });
+    expect(await types(farmer.user.id)).toContain("NEW_BID");
+
+    const buyer = await makeBuyer();
+    const { order } = await directPurchase(db, asBuyer(buyer), l.id, 10, OPTS);
+    await finalizeOrderPaid(db, order.id);
+    await createReview(db, buyer.profile.id, {
+      orderId: order.id,
+      targetType: "FARMER",
+      rating: 5,
+    });
+    expect(await types(farmer.user.id)).toContain("NEW_REVIEW");
+
+    const offerer = await makeBuyer();
+    await submitOffer(db, offerer.profile.id, l.id, { pricePerBushel: 4, quantity: 10 });
+    await cancelListing(db, farmer.profile.id, l.id);
+    expect(await types(offerer.user.id)).toContain("OFFER_CLOSED");
+  });
+
+  it("a rolled-back event leaves no notification behind", async () => {
+    const { farmer, l } = await listing(10);
+    const buyer = await makeBuyer();
+    await expect(
+      submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 99, quantity: 10 }),
+    ).rejects.toThrow();
+    expect(await types(farmer.user.id)).not.toContain("OFFER_RECEIVED");
+  });
+
+  it("suspended accounts get the in-app item but no email", async () => {
+    const { farmer, l } = await listing();
+    await db.update(s.users).set({ status: "SUSPENDED" }).where(eq(s.users.id, farmer.user.id));
+    const buyer = await makeBuyer();
+    await submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 4, quantity: 10 });
+    expect(await notesFor(farmer.user.id)).toHaveLength(1);
+    expect(await outboxFor(farmer.user.email)).toHaveLength(0);
+  });
+});
+
+describe("in-app inbox", () => {
+  it("counts unread, marks read, and is private to the owner", async () => {
+    const { farmer, l } = await listing();
+    const buyer = await makeBuyer();
+    await submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 4, quantity: 10 });
+    await submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 4.1, quantity: 10 });
+    expect(await getUnreadCount(db, farmer.user.id)).toBe(2);
+    await markRead(db, buyer.user.id); // another user's mark-all must not touch the farmer
+    expect(await getUnreadCount(db, farmer.user.id)).toBe(2);
+    await markRead(db, farmer.user.id);
+    expect(await getUnreadCount(db, farmer.user.id)).toBe(0);
+    expect((await getNotifications(db, farmer.user.id)).every((x) => x.read)).toBe(true);
+  });
+});
+
+describe("outbox worker", () => {
+  async function queue(email: string) {
+    const [row] = await db
+      .insert(s.emailOutbox)
+      .values({
+        toEmail: email,
+        template: "OFFER_CLOSED",
+        payload: { commodity: "Corn", link: "https://x.test" },
+      })
+      .returning();
+    return row;
+  }
+  const rowOf = async (id: string) =>
+    (await db.select().from(s.emailOutbox).where(eq(s.emailOutbox.id, id)))[0];
+
+  it("sends a due email once and marks it SENT", async () => {
+    const email = `ok-${Date.now()}@test.dev`;
+    const row = await queue(email);
+    const sent: string[] = [];
+    await processOutbox(
+      db,
+      async (m) => {
+        sent.push(m.to);
+      },
+      { batchSize: 1000 },
+    );
+    expect(sent.filter((t) => t === email)).toHaveLength(1);
+    expect(await rowOf(row.id)).toMatchObject({ status: "SENT", attempts: 1 });
+    await processOutbox(db, async () => {});
+    expect(await rowOf(row.id)).toMatchObject({ status: "SENT", attempts: 1 });
+  });
+
+  it("retries with backoff, then gives up as FAILED", async () => {
+    const email = `bad-${Date.now()}@test.dev`;
+    const row = await queue(email);
+    const failing: SendMail = async (m) => {
+      if (m.to === email) throw new Error("smtp down");
+    };
+    await processOutbox(db, failing, { batchSize: 1000 });
+    let r = await rowOf(row.id);
+    expect(r).toMatchObject({ status: "PENDING", attempts: 1, lastError: "smtp down" });
+    expect(r.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() - 5_000);
+
+    await processOutbox(db, failing, { batchSize: 1000 }); // not due yet: untouched
+    expect((await rowOf(row.id)).attempts).toBe(1);
+
+    let now = new Date();
+
+    for (let i = 1; i < MAX_EMAIL_ATTEMPTS; i++) {
+      now = new Date(now.getTime() + 60 * 60_000);
+      await processOutbox(db, failing, { now, batchSize: 1000 });
+    }
+    r = await rowOf(row.id);
+    expect(r).toMatchObject({ status: "FAILED", attempts: MAX_EMAIL_ATTEMPTS });
+  });
+
+  it("overlapping workers never send the same email twice", async () => {
+    const email = `race-${Date.now()}@test.dev`;
+    await queue(email);
+    let count = 0;
+    const send: SendMail = async (m) => {
+      if (m.to === email) {
+        count++;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    };
+    await Promise.all([
+      processOutbox(db, send, { batchSize: 1000 }),
+      processOutbox(db, send, { batchSize: 1000 }),
+      processOutbox(db, send, { batchSize: 1000 }),
+    ]);
+    expect(count).toBe(1);
+  });
+});

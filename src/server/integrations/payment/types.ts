@@ -1,0 +1,77 @@
+/**
+ * Payment adapter boundary. The marketplace core only knows this interface; a real provider
+ * (Stripe or another) is a new file implementing it. The charge amount is ALWAYS the order's
+ * checkout_total (commodity + platform fee). Transportation is never part of a payment request.
+ */
+export interface CheckoutRequest {
+  orderId: string;
+  orderNumber: number | null;
+  attemptId: string;
+  /** Decimal string, e.g. "1250.00". */
+  amount: string;
+  currency: string;
+  description: string;
+  successUrl: string;
+  cancelUrl: string;
+  idempotencyKey: string;
+}
+
+export interface CheckoutSession {
+  providerReference: string;
+  /** Where to send the buyer to pay (provider-hosted page). */
+  redirectUrl: string;
+}
+
+export type PaymentEventType = "payment.succeeded" | "payment.failed" | "payment.cancelled";
+
+export interface PaymentEvent {
+  /** Provider's unique event id: the idempotency key for webhook processing. */
+  id: string;
+  type: PaymentEventType;
+  providerReference: string;
+  amount: string;
+  currency: string;
+  raw: Record<string, unknown>;
+}
+
+export class InvalidWebhookError extends Error {
+  constructor(
+    public readonly reason: string,
+    message = `Invalid webhook: ${reason}`,
+  ) {
+    super(message);
+    this.name = "InvalidWebhookError";
+  }
+}
+
+export interface RefundRequest {
+  /** The provider reference of the payment being refunded (e.g. the Checkout Session id). */
+  providerReference: string;
+  /** Omit to refund the whole payment. Decimal string. */
+  amount?: string;
+  currency: string;
+  idempotencyKey: string;
+  reason?: string;
+}
+
+export interface RefundResult {
+  refundId: string;
+  status: string;
+}
+
+/** Thrown for a correctly signed event we deliberately do not act on: acknowledge with 200. */
+export class IgnoredWebhookEvent extends Error {
+  constructor(public readonly eventType: string) {
+    super(`Ignored webhook event: ${eventType}`);
+    this.name = "IgnoredWebhookEvent";
+  }
+}
+
+export interface PaymentProvider {
+  readonly name: string;
+  createCheckout(request: CheckoutRequest): Promise<CheckoutSession>;
+  /** Verifies the signature and returns a normalized event. Throws InvalidWebhookError. */
+  parseWebhook(rawBody: string, headers: Headers): PaymentEvent;
+  /** Sends money back to the buyer. Only the platform account can do this. */
+  refund(request: RefundRequest): Promise<RefundResult>;
+}

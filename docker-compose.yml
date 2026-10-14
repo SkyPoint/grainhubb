@@ -1,0 +1,32 @@
+# Local development services. Host port 5433 avoids clashing with a Windows-installed Postgres on 5432.
+services:
+  db:
+    image: postgres:17
+    container_name: grainhubb-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: grainhubb
+      POSTGRES_PASSWORD: grainhubb
+      POSTGRES_DB: grainhubb
+    ports:
+      - "5440:5432"
+    volumes:
+      - grainhubb-pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grainhubb -d grainhubb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Catches all outgoing email locally: SMTP on 1025, web inbox on http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: grainhubb-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  grainhubb-pgdata:

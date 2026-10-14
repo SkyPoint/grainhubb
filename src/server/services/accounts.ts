@@ -1,0 +1,99 @@
+import { eq, sql } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import * as s from "../db/schema";
+import { hashPassword, verifyPassword } from "../auth/password";
+import { DomainError } from "../errors";
+import type { RegisterInput } from "@/features/auth/schemas";
+
+type Db = NodePgDatabase<Record<string, unknown>>;
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+/** Hash used to keep login timing constant when the email does not exist. */
+const DUMMY_HASH =
+  "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$" + Buffer.alloc(64).toString("base64");
+
+export type AuthFailureCode = "INVALID_CREDENTIALS" | "SUSPENDED" | "PENDING";
+
+export class AuthFailure extends Error {
+  constructor(public readonly code: AuthFailureCode) {
+    super(code);
+    this.name = "AuthFailure";
+  }
+}
+
+/** Verifies credentials. Always spends a hash computation to avoid revealing whether an email exists. */
+export async function authenticate(db: Db, email: string, password: string) {
+  const [user] = await db
+    .select()
+    .from(s.users)
+    .where(eq(sql`lower(${s.users.email})`, normalizeEmail(email)))
+    .limit(1);
+
+  const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !valid) throw new AuthFailure("INVALID_CREDENTIALS");
+  if (user.status === "SUSPENDED") throw new AuthFailure("SUSPENDED");
+  if (user.status === "PENDING") throw new AuthFailure("PENDING");
+
+  await db.update(s.users).set({ lastLoginAt: new Date() }).where(eq(s.users.id, user.id));
+  return user;
+}
+
+/** Creates the user and exactly one role profile atomically. Admins can never self-register. */
+export async function registerAccount(db: Db, input: RegisterInput) {
+  const email = normalizeEmail(input.email);
+  const passwordHash = await hashPassword(input.password);
+
+  try {
+    return await db.transaction(async (tx) => {
+      const [user] = await tx
+        .insert(s.users)
+        .values({ email, passwordHash, role: input.role })
+        .returning();
+
+      switch (input.role) {
+        case "FARMER":
+          await tx.insert(s.farmerProfiles).values({
+            userId: user.id,
+            fullName: input.fullName,
+            farmName: input.farmName || null,
+            phone: input.phone,
+            city: input.city || null,
+            state: input.state || null,
+          });
+          break;
+        case "BUYER":
+          await tx.insert(s.buyerProfiles).values({
+            userId: user.id,
+            fullName: input.fullName,
+            companyName: input.companyName || null,
+            phone: input.phone,
+            city: input.city || null,
+            state: input.state || null,
+          });
+          break;
+        case "TRANSPORT":
+          await tx.insert(s.transportCompanyProfiles).values({
+            userId: user.id,
+            companyName: input.companyName,
+            contactName: input.contactName,
+            phone: input.phone,
+            dotNumber: input.dotNumber || null,
+            mcNumber: input.mcNumber || null,
+            city: input.city || null,
+            state: input.state || null,
+          });
+          break;
+      }
+      return user;
+    });
+  } catch (err) {
+    const code = (err as { cause?: { code?: string }; code?: string }).cause?.code;
+    if (code === "23505") {
+      throw new DomainError("EMAIL_TAKEN", "An account with this email already exists", {
+        email: "This email is already registered",
+      });
+    }
+    throw err;
+  }
+}

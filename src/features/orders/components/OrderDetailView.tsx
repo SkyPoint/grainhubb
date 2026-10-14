@@ -1,0 +1,286 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Alert, App, Button, Card, Col, Descriptions, Popconfirm, Row, Timeline } from "antd";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusTag } from "@/components/ui/StatusTag";
+import { formatBushels, formatPricePerBushel } from "@/lib/format";
+import { cancelOrderAction } from "../actions";
+import { TransportChoicePanel, type TransportOption } from "./TransportChoicePanel";
+import { ReviewPanel } from "@/features/reviews/components/ReviewPanel";
+import type { OrderReviewState } from "@/server/services/reviews";
+
+export interface OrderDetailData {
+  order: {
+    id: string;
+    orderNumber: number | null;
+    purchasedQuantity: string;
+    agreedPricePerBushel: string;
+    commodityTotal: string;
+    platformFeeAmount: string;
+    checkoutTotal: string;
+    orderStatus: string;
+    paymentStatus: string;
+    offerId: string | null;
+    createdAt: Date;
+  };
+  listing: { id: string; commodityType: string; gradeQuality: string; location: string };
+  reservation: { status: string; expiresAt: Date } | null;
+  events: { id: string; type: string; createdAt: Date; metadata: Record<string, unknown> | null }[];
+  counterparty: string;
+  /** Buyer view only, after payment: where and who to contact for pickup. */
+  sellerContact?: {
+    name: string;
+    phone: string;
+    addressLine: string | null;
+    city: string | null;
+    state: string | null;
+  } | null;
+  /** Buyer view only: carriers to choose from (paid orders without a choice yet). */
+  carrierOptions?: TransportOption[] | null;
+  /** Buyer view only: review state once paid. */
+  reviews?: OrderReviewState | null;
+  /** Buyer view only: the carrier the buyer selected (business contact + quote). */
+  carrier?: {
+    companyName: string;
+    contactName: string;
+    phone: string;
+    quotedAmount: string;
+  } | null;
+}
+
+const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+
+const EVENT_LABEL: Record<string, string> = {
+  ORDER_CREATED: "Order created",
+  INVENTORY_RESERVED: "Bushels reserved",
+  RESERVATION_EXPIRED: "Reservation expired: bushels released",
+  ORDER_CANCELLED: "Order cancelled: bushels released",
+  PAYMENT_CONFIRMED: "Payment confirmed",
+  CHECKOUT_STARTED: "Checkout started",
+  PAYMENT_FAILED: "Payment failed",
+  PAYMENT_CANCELLED: "Payment cancelled",
+  TRANSPORT_SELECTED: "Carrier selected",
+};
+
+function Countdown({ to }: { to: Date }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, new Date(to).getTime() - now);
+  const m = Math.floor(left / 60000);
+  const s = Math.floor((left % 60000) / 1000);
+  return (
+    <strong data-testid="countdown">
+      {left === 0 ? "expired" : `${m}:${String(s).padStart(2, "0")}`}
+    </strong>
+  );
+}
+
+export function OrderDetailView({
+  role,
+  data,
+}: {
+  role: "buyer" | "farmer";
+  data: OrderDetailData;
+}) {
+  const router = useRouter();
+  const { message } = App.useApp();
+  const { order, listing, reservation } = data;
+  const pending = order.orderStatus === "PENDING_PAYMENT";
+  const reserved = pending && reservation?.status === "ACTIVE";
+
+  async function cancel() {
+    const r = await cancelOrderAction({ orderId: order.id });
+    if (r.ok) {
+      message.success("Order cancelled and bushels released");
+      router.refresh();
+    } else {
+      message.error(r.error);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={`Order GH-${order.orderNumber}`}
+        subtitle={`${listing.commodityType} - ${listing.gradeQuality}`}
+        extra={
+          <Link href={`/${role}/orders`}>
+            <Button>All orders</Button>
+          </Link>
+        }
+      />
+
+      {reserved && reservation && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={
+            <span>
+              {role === "buyer"
+                ? "These bushels are reserved for you for "
+                : "Bushels are reserved for the buyer for "}
+              <Countdown to={reservation.expiresAt} />. If payment is not completed in time, they
+              are released automatically.
+            </span>
+          }
+        />
+      )}
+      {order.orderStatus === "CANCELLED" && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="This order was cancelled. Its bushels are available again."
+        />
+      )}
+
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={14}>
+          <Card title="Order details">
+            <Descriptions
+              size="small"
+              bordered
+              column={1}
+              items={[
+                {
+                  key: "who",
+                  label: role === "buyer" ? "Seller" : "Buyer",
+                  children: data.counterparty,
+                },
+                { key: "loc", label: "Pickup location", children: listing.location },
+                { key: "qty", label: "Quantity", children: formatBushels(order.purchasedQuantity) },
+                {
+                  key: "price",
+                  label: order.offerId ? "Agreed price (accepted offer)" : "Price",
+                  children: formatPricePerBushel(order.agreedPricePerBushel),
+                },
+                { key: "sub", label: "Commodity subtotal", children: usd(order.commodityTotal) },
+                ...(Number(order.platformFeeAmount) > 0
+                  ? [{ key: "fee", label: "Platform fee", children: usd(order.platformFeeAmount) }]
+                  : []),
+                {
+                  key: "tot",
+                  label: "GrainHubb checkout total",
+                  children: <strong>{usd(order.checkoutTotal)}</strong>,
+                },
+                {
+                  key: "os",
+                  label: "Order status",
+                  children: <StatusTag status={order.orderStatus} />,
+                },
+                {
+                  key: "ps",
+                  label: "Payment",
+                  children: <StatusTag status={order.paymentStatus} />,
+                },
+              ]}
+            />
+            <p style={{ color: "#4a5a52", marginBottom: 0, marginTop: 12 }}>
+              Transportation is optional, arranged separately and paid directly to the carrier. It
+              is never part of the GrainHubb total.
+            </p>
+            {role === "buyer" && reserved && (
+              <div style={{ marginTop: 16 }}>
+                <Link href={`/buyer/checkout/${order.id}`}>
+                  <Button type="primary" size="large" data-testid="continue-checkout">
+                    Continue to checkout
+                  </Button>
+                </Link>
+              </div>
+            )}
+            {role === "buyer" && pending && (
+              <div style={{ marginTop: 16 }}>
+                <Popconfirm
+                  title="Cancel this order?"
+                  description="The reserved bushels go back on sale."
+                  okText="Cancel order"
+                  okButtonProps={{ danger: true }}
+                  cancelText="Keep"
+                  onConfirm={cancel}
+                >
+                  <Button danger>Cancel order</Button>
+                </Popconfirm>
+              </div>
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} lg={10}>
+          {role === "buyer" && data.carrierOptions && (
+            <TransportChoicePanel orderId={order.id} options={data.carrierOptions} />
+          )}
+          {role === "buyer" && data.reviews && (
+            <ReviewPanel orderId={order.id} state={data.reviews} />
+          )}
+          {role === "buyer" && data.sellerContact && (
+            <Card
+              title="Seller contact (pickup)"
+              style={{ marginBottom: 16 }}
+              data-testid="seller-contact"
+            >
+              <strong>{data.sellerContact.name}</strong>
+              <div>Phone: {data.sellerContact.phone}</div>
+              {[data.sellerContact.addressLine, data.sellerContact.city, data.sellerContact.state]
+                .filter(Boolean)
+                .join(", ") && (
+                <div>
+                  {[
+                    data.sellerContact.addressLine,
+                    data.sellerContact.city,
+                    data.sellerContact.state,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </div>
+              )}
+            </Card>
+          )}
+          {role === "buyer" && (
+            <Card title="Transportation" style={{ marginBottom: 16 }} data-testid="order-carrier">
+              {data.carrier ? (
+                <div>
+                  <strong>{data.carrier.companyName}</strong>
+                  <div>
+                    Contact: {data.carrier.contactName}, {data.carrier.phone}
+                  </div>
+                  <div>
+                    Quote: $
+                    {Number(data.carrier.quotedAmount).toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                    })}
+                  </div>
+                  <p style={{ color: "#4a5a52", marginBottom: 0, marginTop: 8 }}>
+                    Paid directly to the carrier after delivery; not included in the GrainHubb
+                    total.
+                  </p>
+                </div>
+              ) : (
+                <span>No carrier selected: you are arranging your own transportation.</span>
+              )}
+            </Card>
+          )}
+          <Card title="History" data-testid="order-history">
+            <Timeline
+              items={data.events.map((e) => ({
+                children: (
+                  <div>
+                    <strong>{EVENT_LABEL[e.type] ?? e.type}</strong>
+                    <div style={{ color: "#4a5a52", fontSize: 12 }}>
+                      {new Date(e.createdAt).toLocaleString("en-US")}
+                    </div>
+                  </div>
+                ),
+              }))}
+            />
+          </Card>
+        </Col>
+      </Row>
+    </>
+  );
+}

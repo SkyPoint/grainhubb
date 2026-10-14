@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { escapeHtml, renderEmail } from "@/lib/email/templates";
+
+describe("email templates", () => {
+  it("renders subject, text and branded html with a call to action", () => {
+    const m = renderEmail("OFFER_RECEIVED", {
+      commodity: "Corn",
+      quantity: "100",
+      price: "$4.00",
+      link: "https://x.test/farmer/offers",
+    });
+    expect(m.subject).toBe("New offer on your Corn");
+    expect(m.text).toContain("https://x.test/farmer/offers");
+    expect(m.html).toContain("#0F2E23");
+    expect(m.html).toContain('href="https://x.test/farmer/offers"');
+  });
+
+  it("escapes user-supplied text so a commodity name cannot inject markup", () => {
+    const m = renderEmail("OFFER_CLOSED", {
+      commodity: '<script>alert("x")</script>',
+      link: "https://x.test",
+    });
+    expect(m.html).not.toContain("<script>");
+    expect(m.html).toContain("&lt;script&gt;");
+    expect(escapeHtml(`a&b"c'`)).toBe("a&amp;b&quot;c&#39;");
+  });
+
+  it("only the carrier-selected email carries buyer contact details", () => {
+    const sel = renderEmail("TRANSPORT_SELECTED", {
+      orderNumber: 1001,
+      commodity: "Corn",
+      quantity: "100",
+      quotedAmount: "$500.00",
+      pickup: "Ames, IA",
+      buyerName: "Maria Lopez",
+      buyerPhone: "402-555-0178",
+      link: "https://x.test/l",
+    });
+    expect(sel.text).toContain("Maria Lopez");
+    expect(sel.text).toContain("402-555-0178");
+    const other = renderEmail("PAYMENT_CONFIRMED_FARMER", {
+      commodity: "Corn",
+      orderNumber: 1001,
+      quantity: "100",
+      link: "https://x.test/o",
+    });
+    expect(other.text).not.toMatch(/\d{3}-\d{3}-\d{4}/);
+  });
+});

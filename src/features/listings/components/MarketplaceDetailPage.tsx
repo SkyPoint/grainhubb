@@ -1,0 +1,59 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Button, Card, Result } from "antd";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { db } from "@/server/db";
+import { getMarketplaceListing, type MarketplaceListing } from "@/server/services/listings";
+import { getRatingSummary } from "@/server/services/reviews";
+import { uuidSchema } from "../schemas";
+import { ListingSummary } from "./ListingSummary";
+
+interface Props {
+  listingId: string;
+  backHref: string;
+  backLabel: string;
+  /** Role-specific panels rendered under the facts (bids, purchase actions...). */
+  extra?: (listing: MarketplaceListing) => Promise<ReactNode>;
+}
+
+/** Listing page for buyers and transporters; role panels are supplied through `extra`. */
+export async function MarketplaceDetailPage({ listingId, backHref, backLabel, extra }: Props) {
+  if (!uuidSchema.safeParse(listingId).success) notFound();
+  const listing = await getMarketplaceListing(db, listingId);
+
+  if (!listing) {
+    return (
+      <Result
+        status="warning"
+        title="This listing is no longer available"
+        subTitle="It may have been sold or withdrawn by the seller."
+        extra={
+          <Link href={backHref}>
+            <Button type="primary">{backLabel}</Button>
+          </Link>
+        }
+      />
+    );
+  }
+
+  const sellerRating = await getRatingSummary(db, "FARMER", listing.farmerProfileId);
+
+  return (
+    <>
+      <PageHeader
+        title={`${listing.commodityType} - ${listing.gradeQuality}`}
+        subtitle="Listing details"
+        extra={
+          <Link href={backHref}>
+            <Button>{backLabel}</Button>
+          </Link>
+        }
+      />
+      <Card style={{ marginBottom: 16 }}>
+        <ListingSummary {...listing} sellerRating={sellerRating} />
+      </Card>
+      {extra ? await extra(listing) : null}
+    </>
+  );
+}
