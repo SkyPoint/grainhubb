@@ -29,12 +29,22 @@ export default async function BuyerDashboard() {
       title="Buyer dashboard"
       subtitle="Track your offers and orders."
       accountStatus={user.status}
+      actions={[
+        { label: "Browse marketplace", href: "/buyer/marketplace", icon: "search" },
+        { label: "My offers", href: "/buyer/offers", icon: "offers" },
+      ]}
       stats={[
-        { label: "Active offers", value: offers.PENDING },
-        { label: "Awaiting payment", value: orders.PENDING_PAYMENT },
-        { label: "Paid orders", value: orders.PAID },
+        { label: "Active offers", value: offers.PENDING, href: "/buyer/offers", icon: "offers" },
+        {
+          label: "Awaiting payment",
+          value: orders.PENDING_PAYMENT,
+          href: "/buyer/orders",
+          icon: "payment",
+        },
+        { label: "Paid orders", value: orders.PAID, href: "/buyer/orders", icon: "paid" },
       ]}
       emptyTitle="No activity yet"
+      emptyHint="Your offers, orders and payment updates will show up here."
       activity={activity}
     />
   );

@@ -75,7 +75,7 @@ export function MyBidsView({ rows, total, page, pageSize, status, counts }: Prop
       render: (_: unknown, r) => formatDate(r.bid.updatedAt),
     },
     {
-      title: "",
+      title: "Actions",
       key: "a",
       align: "right",
       render: (_: unknown, r) => (

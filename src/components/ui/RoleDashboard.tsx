@@ -1,64 +1,151 @@
 import Link from "next/link";
-import { Card, Col, Empty, Row, Statistic } from "antd";
-import { PageHeader } from "./PageHeader";
+import type { ReactNode } from "react";
+import {
+  BellIcon,
+  CardIcon,
+  CheckCircleIcon,
+  LeafIcon,
+  ListIcon,
+  PlusIcon,
+  SearchIcon,
+  TagIcon,
+  TruckIcon,
+} from "./icons";
 import { StatusTag } from "./StatusTag";
+import styles from "./dashboard.module.css";
+
+export type StatIcon = "listings" | "offers" | "payment" | "paid" | "loads" | "bids";
+export type ActionIcon = "plus" | "search" | "loads" | "offers";
+
+const STAT_ICONS: Record<StatIcon, ReactNode> = {
+  listings: <LeafIcon />,
+  offers: <TagIcon />,
+  payment: <CardIcon />,
+  paid: <CheckCircleIcon />,
+  loads: <TruckIcon />,
+  bids: <ListIcon />,
+};
+
+const ACTION_ICONS: Record<ActionIcon, ReactNode> = {
+  plus: <PlusIcon />,
+  search: <SearchIcon />,
+  loads: <TruckIcon />,
+  offers: <TagIcon />,
+};
 
 interface RoleDashboardProps {
   title: string;
   subtitle: string;
   accountStatus: string;
-  stats: { label: string; value?: number }[];
+  stats: { label: string; value?: number; href: string; icon: StatIcon; hint?: string }[];
+  /** Shown in the banner; the first is the main call to action. */
+  actions: { label: string; href: string; icon: ActionIcon }[];
   emptyTitle: string;
+  emptyHint: string;
   /** Latest notifications, newest first. */
   activity?: { id: string; title: string; body: string | null; createdAt: Date; href?: string }[];
 }
 
-/** Shared dashboard frame. Each role passes its own stat labels; live data arrives with later phases. */
+const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+/** "5 minutes ago", "yesterday", or the date once it is older than a week. */
+function ago(d: Date): string {
+  const secs = Math.round((new Date(d).getTime() - Date.now()) / 1000);
+  const abs = Math.abs(secs);
+  if (abs < 60) return "just now";
+  if (abs < 3600) return rtf.format(Math.round(secs / 60), "minute");
+  if (abs < 86_400) return rtf.format(Math.round(secs / 3600), "hour");
+  if (abs < 7 * 86_400) return rtf.format(Math.round(secs / 86_400), "day");
+  return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
+
+/** Shared dashboard frame: welcome banner, quick actions, linked stat cards and recent activity. */
 export function RoleDashboard({
   title,
   subtitle,
   accountStatus,
   stats,
+  actions,
   emptyTitle,
+  emptyHint,
   activity = [],
 }: RoleDashboardProps) {
+  const [primary, ...secondary] = actions;
   return (
-    <>
-      <PageHeader
-        title={title}
-        subtitle={subtitle}
-        extra={
-          <span>
-            Account status: <StatusTag status={accountStatus} />
-          </span>
-        }
-      />
-      <Row gutter={[16, 16]}>
-        {stats.map((s) => (
-          <Col key={s.label} xs={12} md={8} lg={6}>
-            <Card>
-              <Statistic title={s.label} value={s.value ?? 0} />
-            </Card>
-          </Col>
-        ))}
-      </Row>
-      <Card style={{ marginTop: 16 }} title="Recent activity">
+    <div className={styles.page}>
+      <section className={styles.banner} aria-labelledby="dash-title">
+        <div className={styles.bannerText}>
+          <p className={styles.eyebrow}>
+            {greeting()} <span aria-hidden>·</span> <StatusTag status={accountStatus} />
+          </p>
+          <h1 id="dash-title">{title}</h1>
+          <p className={styles.sub}>{subtitle}</p>
+        </div>
+        <div className={styles.bannerActions}>
+          {primary && (
+            <Link href={primary.href} className={`${styles.btn} ${styles.btnGold}`}>
+              {ACTION_ICONS[primary.icon]}
+              {primary.label}
+            </Link>
+          )}
+          {secondary.map((a) => (
+            <Link key={a.href} href={a.href} className={`${styles.btn} ${styles.btnOutline}`}>
+              {ACTION_ICONS[a.icon]}
+              {a.label}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label="Overview">
+        <ul className={styles.stats}>
+          {stats.map((s) => (
+            <li key={s.label}>
+              <Link href={s.href} className={styles.stat}>
+                <span className={styles.statIcon}>{STAT_ICONS[s.icon]}</span>
+                <span className={styles.statValue}>{(s.value ?? 0).toLocaleString("en-US")}</span>
+                <span className={styles.statLabel}>{s.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={styles.panel} aria-labelledby="activity-title">
+        <header className={styles.panelHead}>
+          <h2 id="activity-title">Recent activity</h2>
+          <Link href="/account/notifications" className={styles.panelLink}>
+            View all
+          </Link>
+        </header>
         {activity.length === 0 ? (
-          <Empty description={emptyTitle} />
+          <div className={styles.empty}>
+            <span className={styles.emptyIcon}>
+              <BellIcon />
+            </span>
+            <p className={styles.emptyTitle}>{emptyTitle}</p>
+            <p className={styles.emptyHint}>{emptyHint}</p>
+          </div>
         ) : (
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          <ul className={styles.feed}>
             {activity.map((a) => (
-              <li key={a.id} style={{ padding: "10px 0", borderBottom: "1px solid #e6efe7" }}>
-                <strong>{a.href ? <Link href={a.href}>{a.title}</Link> : a.title}</strong>
-                {a.body && <div>{a.body}</div>}
-                <span style={{ fontSize: 12, color: "#4a5a52" }}>
-                  {new Date(a.createdAt).toLocaleString("en-US")}
-                </span>
+              <li key={a.id}>
+                <span className={styles.feedDot} aria-hidden />
+                <div className={styles.feedText}>
+                  <b>{a.href ? <Link href={a.href}>{a.title}</Link> : a.title}</b>
+                  {a.body && <span>{a.body}</span>}
+                </div>
+                <time dateTime={new Date(a.createdAt).toISOString()}>{ago(a.createdAt)}</time>
               </li>
             ))}
           </ul>
         )}
-      </Card>
-    </>
+      </section>
+    </div>
   );
 }

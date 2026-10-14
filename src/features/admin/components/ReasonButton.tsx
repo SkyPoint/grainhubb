@@ -11,6 +11,8 @@ export function ReasonButton({
   title,
   okText,
   danger,
+  positive,
+  icon,
   required = true,
   successMessage,
   run,
@@ -20,6 +22,9 @@ export function ReasonButton({
   title: string;
   okText: string;
   danger?: boolean;
+  /** Green filled button for constructive actions (restore, reactivate, mark handled). */
+  positive?: boolean;
+  icon?: ReactNode;
   required?: boolean;
   successMessage: string;
   run: (reason: string) => Promise<ActionResult<unknown>>;
@@ -53,14 +58,20 @@ export function ReasonButton({
 
   return (
     <>
-      <Button size="small" danger={danger} onClick={() => setOpen(true)}>
+      <Button
+        size="small"
+        icon={icon}
+        danger={danger}
+        type={positive ? "primary" : "default"}
+        onClick={() => setOpen(true)}
+      >
         {label}
       </Button>
       <Modal
         open={open}
         title={title}
         okText={okText}
-        okButtonProps={{ danger, loading }}
+        okButtonProps={{ danger, loading, icon }}
         onOk={submit}
         onCancel={() => setOpen(false)}
         destroyOnHidden

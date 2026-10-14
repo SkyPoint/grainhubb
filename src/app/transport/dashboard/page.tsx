@@ -29,14 +29,16 @@ export default async function TransportDashboard() {
       title="Transportation dashboard"
       subtitle="Your bids and awarded loads."
       accountStatus={user.status}
+      actions={[
+        { label: "Find loads", href: "/transport/listings", icon: "search" },
+        { label: "My bids", href: "/transport/bids", icon: "loads" },
+      ]}
       stats={[
-        { label: "Active bids", value: counts.ACTIVE },
-        {
-          label: "Awarded loads",
-          value: loads,
-        },
+        { label: "Active bids", value: counts.ACTIVE, href: "/transport/bids", icon: "bids" },
+        { label: "Awarded loads", value: loads, href: "/transport/loads", icon: "loads" },
       ]}
       emptyTitle="No activity yet"
+      emptyHint="Bids you place and loads you win will show up here."
       activity={activity}
     />
   );

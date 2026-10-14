@@ -14,9 +14,22 @@ import {
   Typography,
   App,
 } from "antd";
+import {
+  CheckCircleOutlined,
+  CheckOutlined,
+  DeleteOutlined,
+  EyeInvisibleOutlined,
+  EyeOutlined,
+  ReloadOutlined,
+  RollbackOutlined,
+  StopOutlined,
+} from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { RowTile } from "@/components/ui/RowTile";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { LeafIcon, StarIcon, UserIcon } from "@/components/ui/icons";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatBushels, formatDate } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/permissions/roles";
@@ -74,10 +87,20 @@ export function UsersView({
     {
       title: "Account",
       render: (_: unknown, r) => (
-        <div>
-          <strong>{r.email}</strong>
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>{r.name}</div>
-        </div>
+        <RowTile
+          tone={
+            r.role === "FARMER"
+              ? "green"
+              : r.role === "BUYER"
+                ? "blue"
+                : r.role === "TRANSPORT"
+                  ? "gold"
+                  : "purple"
+          }
+          icon={<UserIcon />}
+          title={r.email}
+          sub={r.name}
+        />
       ),
     },
     {
@@ -93,12 +116,14 @@ export function UsersView({
       render: (v: Date) => formatDate(v),
     },
     {
-      title: "",
+      title: "Actions",
       align: "right",
       render: (_: unknown, r) =>
         r.role === "ADMIN" ? null : r.status === "SUSPENDED" ? (
           <ReasonButton
             label="Reactivate"
+            positive
+            icon={<CheckCircleOutlined />}
             title={`Reactivate ${r.email}?`}
             okText="Reactivate"
             required={false}
@@ -110,6 +135,7 @@ export function UsersView({
         ) : (
           <ReasonButton
             label="Suspend"
+            icon={<StopOutlined />}
             title={`Suspend ${r.email}?`}
             okText="Suspend"
             danger
@@ -124,7 +150,7 @@ export function UsersView({
   return (
     <>
       <PageHeader title="Users" subtitle="Search accounts, suspend or reactivate them." />
-      <Space wrap style={{ marginBottom: 16 }}>
+      <Toolbar count={p.total} noun="users">
         <Input.Search
           allowClear
           placeholder="Search by email"
@@ -154,7 +180,7 @@ export function UsersView({
           onChange={(v) => go({ status: v })}
           options={["ACTIVE", "SUSPENDED", "PENDING"].map((v) => ({ value: v, label: v }))}
         />
-      </Space>
+      </Toolbar>
       <Table<AdminUserRow>
         rowKey="id"
         columns={columns}
@@ -180,10 +206,7 @@ export function ListingsAdminView({
     {
       title: "Listing",
       render: (_: unknown, r) => (
-        <div>
-          <strong>{r.commodityType}</strong>
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>{r.farmerName}</div>
-        </div>
+        <RowTile tone="green" icon={<LeafIcon />} title={r.commodityType} sub={r.farmerName} />
       ),
     },
     {
@@ -199,7 +222,7 @@ export function ListingsAdminView({
     },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
     {
-      title: "",
+      title: "Actions",
       align: "right",
       render: (_: unknown, r) =>
         removable(r.status) ? (
@@ -207,6 +230,7 @@ export function ListingsAdminView({
             {r.status === "PENDING" && <ApproveButton listingId={r.id} />}
             <ReasonButton
               label="Remove"
+              icon={<DeleteOutlined />}
               title={`Remove ${r.commodityType} from sale?`}
               okText="Remove listing"
               danger
@@ -223,7 +247,7 @@ export function ListingsAdminView({
   return (
     <>
       <PageHeader title="Listings" subtitle="Every listing on the platform." />
-      <Space wrap style={{ marginBottom: 16 }}>
+      <Toolbar count={p.total} noun="listings">
         <Input.Search
           allowClear
           placeholder="Commodity or seller"
@@ -244,7 +268,7 @@ export function ListingsAdminView({
             label: v.replace("_", " "),
           }))}
         />
-      </Space>
+      </Toolbar>
       <Table<AdminListingRow>
         rowKey="id"
         columns={columns}
@@ -266,7 +290,18 @@ export function ReviewsAdminView({
 }: Paged & { rows: AdminReviewRow[]; filters: { status?: string } }) {
   const go = useFilters("/admin/reviews", filters);
   const columns: ColumnsType<AdminReviewRow> = [
-    { title: "Rating", dataIndex: "rating", render: (v: number) => <Rate disabled value={v} /> },
+    {
+      title: "Rating",
+      dataIndex: "rating",
+      render: (v: number) => (
+        <RowTile
+          tone="gold"
+          icon={<StarIcon />}
+          title={<Rate disabled value={v} />}
+          sub={`${v} out of 5`}
+        />
+      ),
+    },
     {
       title: "Review",
       render: (_: unknown, r) => (
@@ -290,13 +325,14 @@ export function ReviewsAdminView({
       render: (v: Date) => formatDate(v),
     },
     {
-      title: "",
+      title: "Actions",
       align: "right",
       render: (_: unknown, r) => (
         <Space>
           {r.moderationStatus === "VISIBLE" ? (
             <ReasonButton
               label="Hide"
+              icon={<EyeInvisibleOutlined />}
               title="Hide this review?"
               okText="Hide review"
               danger
@@ -308,6 +344,8 @@ export function ReviewsAdminView({
           ) : (
             <ReasonButton
               label="Restore"
+              positive
+              icon={<EyeOutlined />}
               title="Make this review visible again?"
               okText="Restore"
               required={false}
@@ -331,15 +369,17 @@ export function ReviewsAdminView({
         title="Review moderation"
         subtitle="Hidden reviews do not count toward ratings."
       />
-      <Select
-        allowClear
-        placeholder="Status"
-        aria-label="Filter by review status"
-        value={filters.status}
-        style={{ width: 170, marginBottom: 16 }}
-        onChange={(v) => go({ status: v })}
-        options={["VISIBLE", "HIDDEN", "REMOVED"].map((v) => ({ value: v, label: v }))}
-      />
+      <Toolbar count={p.total} noun="reviews">
+        <Select
+          allowClear
+          placeholder="Status"
+          aria-label="Filter by review status"
+          value={filters.status}
+          style={{ width: 190 }}
+          onChange={(v) => go({ status: v })}
+          options={["VISIBLE", "HIDDEN", "REMOVED"].map((v) => ({ value: v, label: v }))}
+        />
+      </Toolbar>
       <Table<AdminReviewRow>
         rowKey="id"
         columns={columns}
@@ -376,13 +416,14 @@ export function PaymentsAdminView({
     { title: "Amount", render: (_: unknown, r) => (r.amount ? money(r.amount) : "-") },
     { title: "Received", dataIndex: "receivedAt", render: (v: Date) => dateTime(v) },
     {
-      title: "",
+      title: "Actions",
       align: "right",
       render: (_: unknown, r) => (
         <Space>
           {r.kind === "REFUND_REQUIRED" && (
             <ReasonButton
               label="Refund buyer"
+              icon={<RollbackOutlined />}
               title="Refund the buyer through the payment provider?"
               okText="Issue refund"
               danger
@@ -395,6 +436,8 @@ export function PaymentsAdminView({
           )}
           <ReasonButton
             label="Mark handled"
+            positive
+            icon={<CheckOutlined />}
             title="Mark this problem as handled"
             okText="Mark handled"
             successMessage="Marked as handled"
@@ -473,7 +516,7 @@ export function EmailsAdminView({ rows }: { rows: AdminEmailRow[] }) {
       render: (v: Date) => dateTime(v),
     },
     {
-      title: "",
+      title: "Actions",
       align: "right",
       render: (_: unknown, r) => (
         <Popconfirm
@@ -487,7 +530,9 @@ export function EmailsAdminView({ rows }: { rows: AdminEmailRow[] }) {
             } else message.error(res.error);
           }}
         >
-          <Button size="small">Retry</Button>
+          <Button size="small" icon={<ReloadOutlined />}>
+            Retry
+          </Button>
         </Popconfirm>
       ),
     },
@@ -543,14 +588,16 @@ export function AuditView({
   return (
     <>
       <PageHeader title="Audit log" subtitle="Who did what, newest first." />
-      <Input.Search
-        allowClear
-        placeholder="Filter by action, e.g. admin."
-        defaultValue={filters.action}
-        onSearch={(v) => go({ action: v || undefined })}
-        style={{ width: 280, marginBottom: 16 }}
-        aria-label="Filter audit log"
-      />
+      <Toolbar count={p.total} noun="events">
+        <Input.Search
+          allowClear
+          placeholder="Filter by action, e.g. admin."
+          defaultValue={filters.action}
+          onSearch={(v) => go({ action: v || undefined })}
+          style={{ width: 320 }}
+          aria-label="Filter audit log"
+        />
+      </Toolbar>
       <Table<AuditRow>
         rowKey="id"
         columns={columns}
@@ -570,6 +617,7 @@ function ApproveButton({ listingId }: { listingId: string }) {
     <Button
       size="small"
       type="primary"
+      icon={<CheckOutlined />}
       onClick={async () => {
         const r = await approveListingAction({ listingId });
         if (r.ok) {

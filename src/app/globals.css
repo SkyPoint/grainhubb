@@ -61,3 +61,86 @@ a {
 .ant-tag.ant-tag-default {
   color: #33433b !important;
 }
+
+/* ---------- Tables: soft card, quiet header, roomy rows, accent bar on hover ---------- */
+.ant-table-wrapper .ant-table {
+  border: 1px solid #e0e9e2;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 10px 30px -22px rgba(15, 46, 35, 0.35);
+}
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell {
+  padding: 16px 20px;
+  background: #f6f9f7;
+  border-bottom: 1px solid #e0e9e2;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #46564e;
+}
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell::before {
+  display: none;
+}
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row > td.ant-table-cell {
+  padding: 16px 20px;
+  border-bottom: 1px solid #edf2ee;
+  transition: background-color 0.15s;
+}
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row:last-child > td.ant-table-cell {
+  border-bottom: 0;
+}
+/* Very light alternate shading. With horizontal scroll antd adds a hidden measure row first, which flips the parity. */
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row:nth-child(even) > td.ant-table-cell {
+  background: #fafcfb;
+}
+.ant-table-wrapper
+  .ant-table-tbody:has(> tr.ant-table-measure-row)
+  > tr.ant-table-row
+  > td.ant-table-cell {
+  background: #fff;
+}
+.ant-table-wrapper
+  .ant-table-tbody:has(> tr.ant-table-measure-row)
+  > tr.ant-table-row:nth-child(odd)
+  > td.ant-table-cell {
+  background: #fafcfb;
+}
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell {
+  background: #f0f8f1 !important;
+}
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell:first-child {
+  box-shadow: inset 4px 0 0 #2e7d32;
+}
+.ant-table-wrapper .ant-table-column-has-sorters:hover {
+  background: #eaf2ec;
+}
+/* Action buttons sit together and never wrap awkwardly. */
+.ant-table-wrapper td.ant-table-cell .ant-space {
+  flex-wrap: nowrap;
+}
+.ant-table-wrapper .ant-pagination {
+  margin-top: 18px;
+}
+
+/* ---------- Cards: quiet border, soft radius, light titles ---------- */
+.ant-card {
+  border-radius: 18px;
+  border-color: #e6eee8;
+}
+.ant-card .ant-card-head {
+  border-bottom-color: #edf2ee;
+  min-height: 56px;
+}
+.ant-card .ant-card-head-title {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Show/hide-password icons: a comfortable tap target everywhere (WCAG 2.2 target size). */
+.ant-input-password-icon {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  margin-right: -6px;
+}

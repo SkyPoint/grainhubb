@@ -31,13 +31,28 @@ export default async function FarmerDashboard() {
       title="Farmer dashboard"
       subtitle="Your listings, offers and orders at a glance."
       accountStatus={user.status}
+      actions={[
+        { label: "New listing", href: "/farmer/listings/new", icon: "plus" },
+        { label: "View offers", href: "/farmer/offers", icon: "offers" },
+      ]}
       stats={[
-        { label: "Active listings", value: counts.ACTIVE + counts.PARTIALLY_SOLD },
-        { label: "Pending offers", value: offers.PENDING },
-        { label: "Awaiting payment", value: orders.PENDING_PAYMENT },
-        { label: "Paid orders", value: orders.PAID },
+        {
+          label: "Active listings",
+          value: counts.ACTIVE + counts.PARTIALLY_SOLD,
+          href: "/farmer/listings",
+          icon: "listings",
+        },
+        { label: "Pending offers", value: offers.PENDING, href: "/farmer/offers", icon: "offers" },
+        {
+          label: "Awaiting payment",
+          value: orders.PENDING_PAYMENT,
+          href: "/farmer/orders",
+          icon: "payment",
+        },
+        { label: "Paid orders", value: orders.PAID, href: "/farmer/orders", icon: "paid" },
       ]}
       emptyTitle="No activity yet"
+      emptyHint="Offers, orders and payment updates will show up here as they happen."
       activity={activity}
     />
   );

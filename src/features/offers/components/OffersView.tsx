@@ -105,7 +105,7 @@ export function OffersView({ role, rows, total, page, pageSize, status, counts }
     { title: "Status", render: (_: unknown, r) => <StatusTag status={r.offer.status} /> },
     { title: "Sent", responsive: ["lg"], render: (_: unknown, r) => formatDate(r.offer.createdAt) },
     {
-      title: "",
+      title: "Actions",
       key: "a",
       align: "right",
       render: (_: unknown, r) => {

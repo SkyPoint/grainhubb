@@ -1,0 +1,31 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+}
+.count {
+  font-size: 0.92rem;
+  color: #56665d;
+  white-space: nowrap;
+}
+.count b {
+  color: #0f2e23;
+  font-weight: 500;
+}
+.filters {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+/* White controls with a quiet border, so they read as part of the card system. */
+.filters :global(.ant-input-affix-wrapper),
+.filters :global(.ant-input),
+.filters :global(.ant-select-selector),
+.filters :global(.ant-input-search-button) {
+  border-color: #dbe7dd;
+  background-color: #fff;
+}

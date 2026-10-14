@@ -1,8 +1,12 @@
 "use client";
 
 import { Empty, Select, Table } from "antd";
+import { CloseCircleOutlined, CloseOutlined, RollbackOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { RowTile } from "@/components/ui/RowTile";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { ListIcon, TagIcon, TruckIcon } from "@/components/ui/icons";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatBushels, formatDate } from "@/lib/format";
 import type { AdminBidRow, AdminOfferRow, AdminOrderRow } from "@/server/services/admin";
@@ -23,26 +27,31 @@ function StatusFilter({
   value,
   options,
   label,
+  count,
+  noun,
 }: {
   base: string;
   value?: string;
   options: string[];
   label: string;
+  count: number;
+  noun: string;
 }) {
   const go = useFilters(base, { status: value });
   return (
-    <Select
-      allowClear
-      placeholder="Status"
-      aria-label={label}
-      value={value}
-      style={{ width: 190, marginBottom: 16 }}
-      onChange={(v) => go({ status: v })}
-      options={options.map((o) => ({ value: o, label: o.replace("_", " ") }))}
-    />
+    <Toolbar count={count} noun={noun}>
+      <Select
+        allowClear
+        placeholder="Status"
+        aria-label={label}
+        value={value}
+        style={{ width: 210 }}
+        onChange={(v) => go({ status: v })}
+        options={options.map((o) => ({ value: o, label: o.replace("_", " ") }))}
+      />
+    </Toolbar>
   );
 }
-
 export function OrdersAdminView({
   rows,
   status,
@@ -50,7 +59,17 @@ export function OrdersAdminView({
 }: Paged & { rows: AdminOrderRow[]; status?: string }) {
   const go = useFilters("/admin/orders", { status });
   const columns: ColumnsType<AdminOrderRow> = [
-    { title: "Order", render: (_: unknown, r) => `GH-${r.orderNumber}` },
+    {
+      title: "Order",
+      render: (_: unknown, r) => (
+        <RowTile
+          tone="blue"
+          icon={<ListIcon />}
+          title={`GH-${r.orderNumber}`}
+          sub={formatDate(r.createdAt)}
+        />
+      ),
+    },
     {
       title: "Trade",
       render: (_: unknown, r) => (
@@ -78,12 +97,13 @@ export function OrdersAdminView({
       render: (v: Date) => formatDate(v),
     },
     {
-      title: "",
+      title: "Actions",
       align: "right",
       render: (_: unknown, r) =>
         r.orderStatus === "PENDING_PAYMENT" && r.paymentStatus === "PENDING" ? (
           <ReasonButton
             label="Cancel"
+            icon={<CloseCircleOutlined />}
             title={`Cancel order GH-${r.orderNumber}?`}
             okText="Cancel order"
             danger
@@ -101,6 +121,8 @@ export function OrdersAdminView({
       <PageHeader title="Orders" subtitle="Every order and its payment state." />
       <StatusFilter
         base="/admin/orders"
+        count={p.total}
+        noun="orders"
         value={status}
         label="Filter by order status"
         options={["PENDING_PAYMENT", "PAID", "CANCELLED", "COMPLETED"]}
@@ -131,7 +153,12 @@ export function OffersAdminView({
 }: Paged & { rows: AdminOfferRow[]; status?: string }) {
   const go = useFilters("/admin/offers", { status });
   const columns: ColumnsType<AdminOfferRow> = [
-    { title: "Listing", dataIndex: "commodity" },
+    {
+      title: "Listing",
+      render: (_: unknown, r) => (
+        <RowTile tone="purple" icon={<TagIcon />} title={r.commodity} sub="Buyer offer" />
+      ),
+    },
     { title: "Buyer", dataIndex: "buyerName", responsive: ["sm"] },
     { title: "Quantity", render: (_: unknown, r) => formatBushels(r.quantity) },
     { title: "Offered", render: (_: unknown, r) => `${money(r.price)} / bu` },
@@ -143,12 +170,13 @@ export function OffersAdminView({
       render: (v: Date) => formatDate(v),
     },
     {
-      title: "",
+      title: "Actions",
       align: "right",
       render: (_: unknown, r) =>
         r.status === "PENDING" ? (
           <ReasonButton
             label="Close"
+            icon={<CloseOutlined />}
             title="Close this offer?"
             okText="Close offer"
             danger
@@ -163,6 +191,8 @@ export function OffersAdminView({
       <PageHeader title="Offers" subtitle="All buyer offers across listings." />
       <StatusFilter
         base="/admin/offers"
+        count={p.total}
+        noun="offers"
         value={status}
         label="Filter by offer status"
         options={["PENDING", "ACCEPTED", "DECLINED", "CANCELLED", "EXPIRED"]}
@@ -193,7 +223,12 @@ export function BidsAdminView({
 }: Paged & { rows: AdminBidRow[]; status?: string }) {
   const go = useFilters("/admin/bids", { status });
   const columns: ColumnsType<AdminBidRow> = [
-    { title: "Listing", dataIndex: "commodity" },
+    {
+      title: "Listing",
+      render: (_: unknown, r) => (
+        <RowTile tone="teal" icon={<TruckIcon />} title={r.commodity} sub={r.company} />
+      ),
+    },
     { title: "Company", dataIndex: "company", responsive: ["sm"] },
     { title: "Quote", render: (_: unknown, r) => money(r.amount) },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
@@ -204,12 +239,13 @@ export function BidsAdminView({
       render: (v: Date) => formatDate(v),
     },
     {
-      title: "",
+      title: "Actions",
       align: "right",
       render: (_: unknown, r) =>
         r.status === "ACTIVE" ? (
           <ReasonButton
             label="Withdraw"
+            icon={<RollbackOutlined />}
             title="Withdraw this bid?"
             okText="Withdraw bid"
             danger
@@ -226,6 +262,8 @@ export function BidsAdminView({
       <PageHeader title="Transportation bids" subtitle="All carrier quotes." />
       <StatusFilter
         base="/admin/bids"
+        count={p.total}
+        noun="bids"
         value={status}
         label="Filter by bid status"
         options={["ACTIVE", "SELECTED", "WITHDRAWN"]}

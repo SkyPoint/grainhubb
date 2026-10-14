@@ -51,7 +51,7 @@ export function LoadsView({
     },
     { title: "My quote", render: (_: unknown, r) => <strong>{usd(r.quotedAmount)}</strong> },
     {
-      title: "",
+      title: "Actions",
       key: "a",
       align: "right",
       render: (_: unknown, r) => (

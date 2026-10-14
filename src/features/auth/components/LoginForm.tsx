@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Alert, Button, Form, Input, Typography } from "antd";
+import { Alert, Button, Form, Input } from "antd";
 import { loginAction } from "../actions";
 import { applyFieldErrors } from "./form-utils";
+import styles from "./auth-form.module.css";
 
 interface Values {
   email: string;
@@ -40,10 +41,8 @@ export function LoginForm() {
 
   return (
     <>
-      <Typography.Title level={3} style={{ marginTop: 0 }}>
-        Sign in
-      </Typography.Title>
-      <Typography.Paragraph type="secondary">Welcome back to GrainHubb.</Typography.Paragraph>
+      <h1 className={styles.title}>Welcome back</h1>
+      <p className={styles.lead}>Sign in to manage your listings, offers, orders and bids.</p>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <Form
         form={form}
@@ -70,9 +69,9 @@ export function LoginForm() {
           Sign in
         </Button>
       </Form>
-      <Typography.Paragraph style={{ marginTop: 16, marginBottom: 0, textAlign: "center" }}>
+      <p className={styles.switch}>
         New to GrainHubb? <Link href="/register">Create an account</Link>
-      </Typography.Paragraph>
+      </p>
     </>
   );
 }

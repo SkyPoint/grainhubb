@@ -76,7 +76,7 @@ export function FarmerListingsView({ rows, total, page, pageSize, status, counts
       render: (v: Date) => formatDate(v),
     },
     {
-      title: "",
+      title: "Actions",
       key: "actions",
       align: "right",
       render: (_: unknown, r) => (

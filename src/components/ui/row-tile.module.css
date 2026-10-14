@@ -1,0 +1,65 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.tile svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.6;
+}
+.text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.text b {
+  font-weight: 500;
+  color: #0f2e23;
+}
+.text span {
+  font-size: 0.82rem;
+  color: #46564e;
+}
+.green {
+  background: #e4f3e3;
+  color: #2e7d32;
+}
+.gold {
+  background: #fdf0cf;
+  color: #8a5600;
+}
+.blue {
+  background: #e1edfb;
+  color: #1d63b8;
+}
+.purple {
+  background: #ece6f9;
+  color: #6a42c2;
+}
+.teal {
+  background: #dcf3f1;
+  color: #0f7c78;
+}
+.red {
+  background: #fde5e3;
+  color: #c4281c;
+}
+.orange {
+  background: #fde9d9;
+  color: #a34a00;
+}
+.grey {
+  background: #e9eeea;
+  color: #4a5a52;
+}

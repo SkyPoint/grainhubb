@@ -215,25 +215,73 @@ export function FinalCta() {
   );
 }
 
+const FOOTER_COLS = [
+  {
+    title: "Explore",
+    links: [
+      { href: "#platform", label: "Platform" },
+      { href: "#how", label: "How it works" },
+      { href: "#roles", label: "Who it's for" },
+      { href: "#faq", label: "FAQ" },
+    ],
+  },
+  {
+    title: "Join as a",
+    links: [
+      { href: "/register?role=farmer", label: "Farmer" },
+      { href: "/register?role=buyer", label: "Buyer" },
+      { href: "/register?role=carrier", label: "Trucking company" },
+    ],
+  },
+  {
+    title: "Your account",
+    links: [
+      { href: "/login", label: "Sign in" },
+      { href: "/register", label: "Create an account" },
+    ],
+  },
+];
+
 export function MarketingFooter() {
   return (
     <footer className={styles.footer}>
-      <div className={`${styles.container} ${styles.footerInner}`}>
+      <Image src="/photos/photo-1.webp" alt="" fill sizes="100vw" className={styles.footerBg} />
+      <div className={styles.footerShade} aria-hidden />
+      <div className={`${styles.container} ${styles.footerMain}`}>
         <div className={styles.footerBrand}>
-          <Image src="/brand/logo-white.png" alt="GrainHubb" width={88} height={59} />
-          <p>Buy &bull; Sell &bull; Ship</p>
+          <Link href="/" aria-label="GrainHubb home">
+            <Image src="/brand/logo-white.png" alt="GrainHubb" width={78} height={52} />
+          </Link>
+          <p className={styles.footerTag}>Buy &bull; Sell &bull; Ship</p>
+          <p className={styles.footerBlurb}>
+            One marketplace where farmers list their grain, buyers purchase it, and trucking
+            companies bid to haul it.
+          </p>
         </div>
-        <nav aria-label="Footer">
-          <a href="#platform">Platform</a>
-          <a href="#how">How it works</a>
-          <a href="#roles">Who it&apos;s for</a>
-          <a href="#faq">FAQ</a>
-          <Link href="/login">Sign in</Link>
-          <Link href="/register">Create account</Link>
+        <nav aria-label="Footer" className={styles.footerCols}>
+          {FOOTER_COLS.map((col) => (
+            <div key={col.title} className={styles.footerCol}>
+              <h3>{col.title}</h3>
+              <ul>
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    {l.href.startsWith("#") ? (
+                      <a href={l.href}>{l.label}</a>
+                    ) : (
+                      <Link href={l.href}>{l.label}</Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
       </div>
-      <div className={`${styles.container} ${styles.footerFine}`}>
-        &copy; {new Date().getFullYear()} GrainHubb.
+      <div className={`${styles.container} ${styles.footerBottom}`}>
+        <span>&copy; {new Date().getFullYear()} GrainHubb</span>
+        <a href="#main" className={styles.toTop}>
+          Back to top <span aria-hidden>&uarr;</span>
+        </a>
       </div>
     </footer>
   );

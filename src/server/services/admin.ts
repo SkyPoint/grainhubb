@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
@@ -94,6 +94,185 @@ export async function getAdminStats(db: Db): Promise<AdminStats> {
     hiddenReviews,
     refundsNeeded,
     failedEmails,
+  };
+}
+
+// ------------------------------------------------------------------ dashboard overview
+
+export const ADMIN_RANGES = ["7d", "30d", "all"] as const;
+export type AdminRange = (typeof ADMIN_RANGES)[number];
+
+export interface AdminOverview {
+  range: AdminRange;
+  /** Figures that depend on the selected time range. */
+  period: {
+    newUsers: number;
+    newListings: number;
+    orders: number;
+    paidOrders: number;
+    /** Sum of checkout totals of paid orders, as a decimal string. */
+    salesVolume: string;
+  };
+  /** Live figures, not affected by the range. */
+  live: {
+    farmers: number;
+    buyers: number;
+    carriers: number;
+    suspendedUsers: number;
+    activeListings: number;
+    pendingApprovals: number;
+    availableBushels: string;
+    openOffers: number;
+    activeBids: number;
+    awaitingPayment: number;
+    hiddenReviews: number;
+  };
+  attention: { refundsNeeded: number; failedEmails: number };
+  ordersByStatus: Record<"PENDING_PAYMENT" | "PAID" | "CANCELLED" | "COMPLETED", number>;
+  recent: { id: string; action: string; actorEmail: string | null; createdAt: Date }[];
+}
+
+export async function getAdminOverview(db: Db, range: AdminRange): Promise<AdminOverview> {
+  const days = range === "7d" ? 7 : range === "30d" ? 30 : null;
+  const since = days ? new Date(Date.now() - days * 86_400_000) : null;
+  const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
+  const openListing = sql`${s.listings.status} in ('ACTIVE','PARTIALLY_SOLD')`;
+
+  const [
+    roleRows,
+    suspendedUsers,
+    newUsers,
+    newListings,
+    orders,
+    paidOrders,
+    sales,
+    activeListings,
+    pendingApprovals,
+    available,
+    openOffers,
+    activeBids,
+    hiddenReviews,
+    refundsNeeded,
+    failedEmails,
+    statusRows,
+    recent,
+  ] = await Promise.all([
+    db
+      .select({ role: s.users.role, n: count() })
+      .from(s.users)
+      .where(eq(s.users.status, "ACTIVE"))
+      .groupBy(s.users.role),
+    n(db.select({ n: count() }).from(s.users).where(eq(s.users.status, "SUSPENDED"))),
+    n(
+      db
+        .select({ n: count() })
+        .from(s.users)
+        .where(since ? gte(s.users.createdAt, since) : undefined),
+    ),
+    n(
+      db
+        .select({ n: count() })
+        .from(s.listings)
+        .where(since ? gte(s.listings.createdAt, since) : undefined),
+    ),
+    n(
+      db
+        .select({ n: count() })
+        .from(s.orders)
+        .where(since ? gte(s.orders.createdAt, since) : undefined),
+    ),
+    n(
+      db
+        .select({ n: count() })
+        .from(s.orders)
+        .where(
+          and(eq(s.orders.orderStatus, "PAID"), since ? gte(s.orders.createdAt, since) : undefined),
+        ),
+    ),
+    db
+      .select({ v: sql<string>`coalesce(sum(${s.orders.checkoutTotal}), 0)::text` })
+      .from(s.orders)
+      .where(
+        and(eq(s.orders.orderStatus, "PAID"), since ? gte(s.orders.createdAt, since) : undefined),
+      ),
+    n(db.select({ n: count() }).from(s.listings).where(openListing)),
+    n(db.select({ n: count() }).from(s.listings).where(eq(s.listings.status, "PENDING"))),
+    db
+      .select({ v: sql<string>`coalesce(sum(${s.listings.availableQuantity}), 0)::text` })
+      .from(s.listings)
+      .where(openListing),
+    n(db.select({ n: count() }).from(s.offers).where(eq(s.offers.status, "PENDING"))),
+    n(
+      db
+        .select({ n: count() })
+        .from(s.transportationBids)
+        .where(eq(s.transportationBids.status, "ACTIVE")),
+    ),
+    n(
+      db
+        .select({ n: count() })
+        .from(s.reviews)
+        .where(sql`${s.reviews.moderationStatus} <> 'VISIBLE'`),
+    ),
+    n(
+      db
+        .select({ n: count() })
+        .from(s.paymentWebhookEvents)
+        .where(
+          and(
+            sql`${s.paymentWebhookEvents.error} like 'REFUND_REQUIRED%'`,
+            isNull(s.paymentWebhookEvents.resolvedAt),
+          ),
+        ),
+    ),
+    n(db.select({ n: count() }).from(s.emailOutbox).where(eq(s.emailOutbox.status, "FAILED"))),
+    db
+      .select({ status: s.orders.orderStatus, n: count() })
+      .from(s.orders)
+      .groupBy(s.orders.orderStatus),
+    db
+      .select({
+        id: s.auditEvents.id,
+        action: s.auditEvents.action,
+        actorEmail: s.users.email,
+        createdAt: s.auditEvents.createdAt,
+      })
+      .from(s.auditEvents)
+      .leftJoin(s.users, eq(s.auditEvents.actorUserId, s.users.id))
+      .orderBy(desc(s.auditEvents.createdAt), desc(s.auditEvents.id))
+      .limit(6),
+  ]);
+
+  const byRole = (r: string) => roleRows.find((x) => x.role === r)?.n ?? 0;
+  const ordersByStatus = { PENDING_PAYMENT: 0, PAID: 0, CANCELLED: 0, COMPLETED: 0 };
+  for (const r of statusRows) {
+    if (r.status in ordersByStatus) ordersByStatus[r.status as keyof typeof ordersByStatus] = r.n;
+  }
+  return {
+    range,
+    period: {
+      newUsers,
+      newListings,
+      orders,
+      paidOrders,
+      salesVolume: sales[0]?.v ?? "0",
+    },
+    live: {
+      farmers: byRole("FARMER"),
+      buyers: byRole("BUYER"),
+      carriers: byRole("TRANSPORT"),
+      suspendedUsers,
+      activeListings,
+      pendingApprovals,
+      availableBushels: available[0]?.v ?? "0",
+      openOffers,
+      activeBids,
+      awaitingPayment: ordersByStatus.PENDING_PAYMENT,
+      hiddenReviews,
+    },
+    attention: { refundsNeeded, failedEmails },
+    ordersByStatus,
+    recent,
   };
 }
 

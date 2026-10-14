@@ -2,52 +2,158 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1fr;
+  background: #f6f1e4;
 }
+
+/* photo panel (large screens) */
 .hero {
   display: none;
   position: relative;
   color: #fff;
   overflow: hidden;
+  background: #0f2e23;
 }
 .heroImg {
   object-fit: cover;
+  object-position: 40% 50%;
 }
 .heroOverlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgba(15, 46, 35, 0.82), rgba(15, 46, 35, 0.92));
+  background:
+    linear-gradient(180deg, rgba(8, 30, 22, 0.55), transparent 25%),
+    linear-gradient(0deg, rgba(8, 30, 22, 0.92), transparent 45%),
+    linear-gradient(90deg, rgba(8, 30, 22, 0.88), rgba(8, 30, 22, 0.55));
 }
 .heroContent {
   position: relative;
   z-index: 1;
   height: 100%;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 48px;
-  gap: 8px;
+  justify-content: space-between;
+  padding: 40px 48px;
+  gap: 32px;
+}
+.heroCopy {
+  max-width: 30rem;
 }
 .tagline {
-  margin: 8px 0 0;
-  letter-spacing: 0.35em;
+  margin: 0 0 16px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  font-weight: 500;
   color: var(--gh-grain);
 }
-.blurb {
-  max-width: 24rem;
-  opacity: 0.9;
+.headline {
   margin: 0;
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: #fff;
 }
+.headline span {
+  color: var(--gh-grain);
+}
+.roles {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+.roleLink {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  background: rgba(10, 32, 24, 0.55);
+  color: #fff;
+  text-decoration: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    transform 0.2s;
+}
+.roleLink:hover {
+  border-color: rgba(242, 178, 34, 0.7);
+  background: rgba(10, 32, 24, 0.75);
+  transform: translateX(3px);
+}
+.roleLink:focus-visible {
+  outline: 3px solid var(--gh-grain);
+  outline-offset: 3px;
+}
+.roleSelected,
+.roleSelected:hover {
+  border-color: var(--gh-grain);
+  background: rgba(242, 178, 34, 0.18);
+}
+.roleCopy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.roleCopy b {
+  font-weight: 600;
+}
+.roleCopy span {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+.roleCheck {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.roleSelected .roleCheck {
+  background: var(--gh-grain);
+  color: #0f2e23;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roleLink:hover {
+    transform: none;
+  }
+}
+.roleIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(108, 191, 99, 0.55);
+  background: rgba(108, 191, 99, 0.16);
+  color: var(--gh-leaf);
+}
+.back {
+  align-self: flex-start;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.85);
+  text-underline-offset: 4px;
+}
+.back:hover {
+  color: #fff;
+}
+
+/* form panel */
 .panel {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Centre with auto margins, not justify-content: centring clips the top when content overflows. */
   justify-content: flex-start;
-  padding: 24px 16px;
-  gap: 8px;
+  padding: 20px 16px 24px;
+  gap: 16px;
 }
 .mobileLogo {
   display: block;
@@ -56,13 +162,25 @@
 }
 .card {
   width: 100%;
-  max-width: 460px;
+  max-width: 540px;
   background: #fff;
-  border: 1px solid #e3ece4;
-  border-radius: 14px;
-  padding: 28px 24px;
-  box-shadow: 0 6px 24px rgba(15, 46, 35, 0.06);
+  border: 1px solid #e8e2cf;
+  border-radius: 20px;
+  padding: 26px 28px;
+  box-shadow: 0 24px 50px -30px rgba(15, 46, 35, 0.35);
+  /* Centre with auto margins, not justify-content: centring clips the top when content overflows. */
   margin-block: auto;
+}
+.legal {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #46564e;
+}
+@media (max-width: 479px) {
+  .card {
+    padding: 24px 18px;
+    border-radius: 16px;
+  }
 }
 @media (min-width: 992px) {
   .shell {
@@ -77,5 +195,6 @@
   .panel {
     overflow-y: auto;
     max-height: 100vh;
+    padding: 24px 32px;
   }
 }

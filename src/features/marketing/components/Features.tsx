@@ -59,7 +59,7 @@ function Tile({
           <div className={styles.tileOverlay}>{children}</div>
         </div>
         <div className={styles.tileBody}>
-          <span className={styles.tileIcon}>{icon}</span>
+          {/* <span className={styles.tileIcon}>{icon}</span> */}
           <h3>{title}</h3>
           <p>{body}</p>
         </div>

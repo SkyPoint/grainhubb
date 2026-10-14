@@ -86,7 +86,7 @@ export function OrdersView({ role, rows, total, page, pageSize, status, counts }
       render: (_: unknown, r) => formatDate(r.order.createdAt),
     },
     {
-      title: "",
+      title: "Actions",
       key: "a",
       align: "right",
       render: (_: unknown, r) => (

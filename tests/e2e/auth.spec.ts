@@ -56,7 +56,7 @@ test.describe("sign in", () => {
   test("signing out ends the session", async ({ page }) => {
     await login(page, "buyer@grainhubb.local");
     await expect(page).toHaveURL(/\/buyer\/dashboard/);
-    await page.getByText("buyer@grainhubb.local").click();
+    await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByText("Sign out").click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto("/buyer/dashboard");
@@ -120,7 +120,7 @@ test.describe("responsive shell", () => {
     await login(page, "buyer@grainhubb.local");
     await expect(page).toHaveURL(/\/buyer\/dashboard/);
     await page.getByRole("button", { name: "Open menu" }).click();
-    await page.getByRole("menuitem", { name: "Profile" }).click();
+    await page.getByRole("link", { name: "Profile" }).click();
     await expect(page).toHaveURL(/\/account\/profile/);
     await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
   });
