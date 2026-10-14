@@ -95,7 +95,6 @@ export function LoginForm() {
           <LeafIcon />
           <span>
             <b>Secure sign-in</b>
-            Your password is never stored in plain text.
           </span>
         </p>
       </div>
