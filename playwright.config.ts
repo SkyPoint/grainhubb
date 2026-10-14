@@ -7,7 +7,18 @@ try {
   const env = parse(readFileSync(".env"));
   process.env.CRON_SECRET ??= env["CRON_SECRET"];
   process.env.PAYMENT_PROVIDER_WEBHOOK_SECRET ??= env["PAYMENT_PROVIDER_WEBHOOK_SECRET"];
-} catch {
+  // The browser tests create and delete data: never let them run against a remote database
+  // (the web server reads DATABASE_URL from .env itself).
+  const dbUrl = process.env.DATABASE_URL ?? env["DATABASE_URL"] ?? "";
+  const remote = dbUrl !== "" && !/@(localhost|127\.0\.0\.1)[:/]/.test(dbUrl);
+  if (remote && process.env.ALLOW_E2E_REMOTE_DB !== "1" && !process.env.E2E_BASE_URL) {
+    throw new Error(
+      "Refusing to run e2e tests: DATABASE_URL in .env is not a local database. " +
+        "Point it at the local Docker DB (or set ALLOW_E2E_REMOTE_DB=1 to override).",
+    );
+  }
+} catch (err) {
+  if (err instanceof Error && err.message.startsWith("Refusing")) throw err;
   /* no .env (CI sets CRON_SECRET directly) */
 }
 import { defineConfig, devices } from "@playwright/test";
