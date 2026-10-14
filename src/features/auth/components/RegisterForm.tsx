@@ -3,47 +3,29 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Col, ConfigProvider, Form, Input, Row } from "antd";
-import type { ReactNode } from "react";
-import { LeafIcon, TagIcon, TruckIcon } from "@/components/ui/icons";
+import {
+  EnvironmentOutlined,
+  FileTextOutlined,
+  GlobalOutlined,
+  LockOutlined,
+  MailOutlined,
+  PhoneOutlined,
+  ShopOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import { Alert, Button, Col, ConfigProvider, Form, Input, Row, Select } from "antd";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import { registerAction } from "../actions";
 import { applyFieldErrors } from "./form-utils";
 import styles from "./auth-form.module.css";
 
 type Role = "FARMER" | "BUYER" | "TRANSPORT";
 
-const ROLE_OPTIONS: { value: Role; title: string; hint: string; icon: ReactNode }[] = [
-  { value: "FARMER", title: "Farmer", hint: "List grain for sale", icon: <LeafIcon /> },
-  { value: "BUYER", title: "Buyer", hint: "Purchase grain", icon: <TagIcon /> },
-  { value: "TRANSPORT", title: "Trucking", hint: "Bid on loads", icon: <TruckIcon /> },
+const ROLE_OPTIONS: { value: Role; label: string }[] = [
+  { value: "FARMER", label: "Farmer / Seller" },
+  { value: "BUYER", label: "Buyer" },
+  { value: "TRANSPORT", label: "Transportation company" },
 ];
-
-/** Native radio inputs styled as cards; Form.Item supplies value and onChange. */
-function RolePicker({ value, onChange }: { value?: Role; onChange?: (v: Role) => void }) {
-  return (
-    <div role="radiogroup" aria-label="I am a" className={styles.roleGroup}>
-      {ROLE_OPTIONS.map((o) => (
-        <label key={o.value} className={styles.roleCard}>
-          <input
-            type="radio"
-            name="role"
-            value={o.value}
-            checked={value === o.value}
-            onChange={() => onChange?.(o.value)}
-            className={styles.roleInput}
-          />
-          <span className={styles.roleOption}>
-            <span className={styles.roleIcon}>{o.icon}</span>
-            <span className={styles.roleText}>
-              <b>{o.title}</b>
-              <span>{o.hint}</span>
-            </span>
-          </span>
-        </label>
-      ))}
-    </div>
-  );
-}
 
 const required = (label: string) => [{ required: true, message: `${label} is required` }];
 
@@ -52,7 +34,7 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
   const [form] = Form.useForm();
   const role: Role = Form.useWatch("role", form) ?? initialRole;
 
-  // The role can change from the list beside the form (it updates ?role=); keep other fields as typed.
+  // The link that brought you here may preselect a role (?role=); keep other fields as typed.
   useEffect(() => {
     form.setFieldValue("role", initialRole);
   }, [form, initialRole]);
@@ -77,141 +59,157 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
 
   return (
     <>
-      <h1 className={styles.title}>Create your account</h1>
-      <p className={styles.lead}>Tell us a bit about you to get started.</p>
-      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
-      <ConfigProvider
-        theme={{
-          token: { controlHeight: 40 },
-          components: { Form: { itemMarginBottom: 14, labelHeight: 22 } },
-        }}
-      >
-        <Form
-          form={form}
-          layout="vertical"
-          className={styles.compactForm}
-          requiredMark={false}
-          initialValues={{ role: initialRole }}
-          onFinish={onFinish}
-          autoComplete="on"
-        >
-          {/* On large screens the role is chosen from the list beside the form; this is the small-screen picker. */}
-          <Form.Item name="role" label="I am a" className={styles.rolePickerMobile}>
-            <RolePicker />
-          </Form.Item>
-          <p className={styles.roleNow}>
-            Signing up as <b>{ROLE_OPTIONS.find((o) => o.value === role)?.title}</b>
-          </p>
-
-          <Row gutter={12}>
-            {role === "TRANSPORT" ? (
-              <>
-                <Col {...pairCol}>
-                  <Form.Item
-                    name="companyName"
-                    label="Company name"
-                    rules={required("Company name")}
-                  >
-                    <Input autoComplete="organization" />
-                  </Form.Item>
-                </Col>
-                <Col {...pairCol}>
-                  <Form.Item
-                    name="contactName"
-                    label="Contact name"
-                    rules={required("Contact name")}
-                  >
-                    <Input autoComplete="name" />
-                  </Form.Item>
-                </Col>
-              </>
-            ) : (
-              <>
-                <Col {...pairCol}>
-                  <Form.Item name="fullName" label="Full name" rules={required("Full name")}>
-                    <Input autoComplete="name" />
-                  </Form.Item>
-                </Col>
-                <Col {...pairCol}>
-                  <Form.Item
-                    name={role === "FARMER" ? "farmName" : "companyName"}
-                    label={role === "FARMER" ? "Farm name (optional)" : "Company (optional)"}
-                  >
-                    <Input autoComplete="organization" />
-                  </Form.Item>
-                </Col>
-              </>
-            )}
-            <Col {...pairCol}>
-              <Form.Item name="phone" label="Phone" rules={required("Phone")}>
-                <Input type="tel" autoComplete="tel" />
-              </Form.Item>
-            </Col>
-            <Col {...pairCol}>
-              <Form.Item name="email" label="Email" rules={required("Email")}>
-                <Input type="email" autoComplete="email" />
-              </Form.Item>
-            </Col>
-            {role === "TRANSPORT" && (
-              <>
-                <Col {...pairCol}>
-                  <Form.Item name="dotNumber" label="USDOT number (optional)">
-                    <Input />
-                  </Form.Item>
-                </Col>
-                <Col {...pairCol}>
-                  <Form.Item name="mcNumber" label="MC number (optional)">
-                    <Input />
-                  </Form.Item>
-                </Col>
-              </>
-            )}
-            <Col xs={14} sm={12}>
-              <Form.Item name="city" label="City (optional)">
-                <Input autoComplete="address-level2" />
-              </Form.Item>
-            </Col>
-            <Col xs={10} sm={12}>
-              <Form.Item name="state" label="State (optional)">
-                <Input autoComplete="address-level1" />
-              </Form.Item>
-            </Col>
-            <Col {...pairCol}>
-              <Form.Item name="password" label="Password" rules={required("Password")}>
-                <Input.Password autoComplete="new-password" />
-              </Form.Item>
-            </Col>
-            <Col {...pairCol}>
-              <Form.Item
-                name="confirmPassword"
-                label="Confirm password"
-                dependencies={["password"]}
-                rules={[
-                  ...required("Confirmation"),
-                  ({ getFieldValue }) => ({
-                    validator: (_, value) =>
-                      !value || getFieldValue("password") === value
-                        ? Promise.resolve()
-                        : Promise.reject(new Error("Passwords do not match")),
-                  }),
-                ]}
-              >
-                <Input.Password autoComplete="new-password" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <p className={styles.hint}>
-            Password: at least 10 characters, with a letter and a number.
-          </p>
-
-          <Button type="primary" htmlType="submit" size="large" block loading={loading}>
-            Create account
-          </Button>
-        </Form>
-      </ConfigProvider>
-      <p className={styles.switch}>
-        Already registered? <Link href="/login">Sign in</Link>
+      <p className={styles.prompt}>
+        Already have an account? <Link href="/login">Sign in</Link>
       </p>
+      <div className={styles.wrap}>
+        <h1 className={styles.title}>Create your account</h1>
+        <p className={styles.lead}>Tell us a bit about you to get started.</p>
+        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
+        <ConfigProvider
+          theme={{
+            token: { controlHeight: 42 },
+            components: { Form: { itemMarginBottom: 14, labelHeight: 22 } },
+          }}
+        >
+          <Form
+            form={form}
+            layout="vertical"
+            className={styles.form}
+            requiredMark={false}
+            initialValues={{ role: initialRole }}
+            onFinish={onFinish}
+            autoComplete="on"
+          >
+            <Form.Item name="role">
+              <Select
+                className={styles.roleSelect}
+                aria-label="Signing up as"
+                options={ROLE_OPTIONS}
+                prefix={<UserOutlined />}
+                labelRender={(o) => (
+                  <>
+                    Signing up as <b>{o.label}</b>
+                  </>
+                )}
+              />
+            </Form.Item>
+
+            <Row gutter={12}>
+              {role === "TRANSPORT" ? (
+                <>
+                  <Col {...pairCol}>
+                    <Form.Item
+                      name="companyName"
+                      label="Company name"
+                      rules={required("Company name")}
+                    >
+                      <Input autoComplete="organization" prefix={<ShopOutlined />} />
+                    </Form.Item>
+                  </Col>
+                  <Col {...pairCol}>
+                    <Form.Item
+                      name="contactName"
+                      label="Contact name"
+                      rules={required("Contact name")}
+                    >
+                      <Input autoComplete="name" prefix={<UserOutlined />} />
+                    </Form.Item>
+                  </Col>
+                </>
+              ) : (
+                <>
+                  <Col {...pairCol}>
+                    <Form.Item name="fullName" label="Full name" rules={required("Full name")}>
+                      <Input autoComplete="name" prefix={<UserOutlined />} />
+                    </Form.Item>
+                  </Col>
+                  <Col {...pairCol}>
+                    <Form.Item
+                      name={role === "FARMER" ? "farmName" : "companyName"}
+                      label={role === "FARMER" ? "Farm name (optional)" : "Company (optional)"}
+                    >
+                      <Input autoComplete="organization" prefix={<ShopOutlined />} />
+                    </Form.Item>
+                  </Col>
+                </>
+              )}
+              <Col {...pairCol}>
+                <Form.Item name="phone" label="Phone" rules={required("Phone")}>
+                  <Input type="tel" autoComplete="tel" prefix={<PhoneOutlined />} />
+                </Form.Item>
+              </Col>
+              <Col {...pairCol}>
+                <Form.Item name="email" label="Email" rules={required("Email")}>
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    prefix={<MailOutlined />}
+                    placeholder="you@example.com"
+                  />
+                </Form.Item>
+              </Col>
+              {role === "TRANSPORT" && (
+                <>
+                  <Col {...pairCol}>
+                    <Form.Item name="dotNumber" label="USDOT number (optional)">
+                      <Input prefix={<FileTextOutlined />} />
+                    </Form.Item>
+                  </Col>
+                  <Col {...pairCol}>
+                    <Form.Item name="mcNumber" label="MC number (optional)">
+                      <Input prefix={<FileTextOutlined />} />
+                    </Form.Item>
+                  </Col>
+                </>
+              )}
+              <Col {...pairCol}>
+                <Form.Item name="city" label="City (optional)">
+                  <Input autoComplete="address-level2" prefix={<EnvironmentOutlined />} />
+                </Form.Item>
+              </Col>
+              <Col {...pairCol}>
+                <Form.Item name="state" label="State (optional)">
+                  <Input autoComplete="address-level1" prefix={<GlobalOutlined />} />
+                </Form.Item>
+              </Col>
+              <Col {...pairCol}>
+                <Form.Item name="password" label="Password" rules={required("Password")}>
+                  <Input.Password autoComplete="new-password" prefix={<LockOutlined />} />
+                </Form.Item>
+              </Col>
+              <Col {...pairCol}>
+                <Form.Item
+                  name="confirmPassword"
+                  label="Confirm password"
+                  dependencies={["password"]}
+                  rules={[
+                    ...required("Confirmation"),
+                    ({ getFieldValue }) => ({
+                      validator: (_, value) =>
+                        !value || getFieldValue("password") === value
+                          ? Promise.resolve()
+                          : Promise.reject(new Error("Passwords do not match")),
+                    }),
+                  ]}
+                >
+                  <Input.Password autoComplete="new-password" prefix={<LockOutlined />} />
+                </Form.Item>
+              </Col>
+            </Row>
+            <p className={styles.hint}>
+              Password: at least 10 characters, with a letter and a number.
+            </p>
+
+            <Button type="primary" htmlType="submit" size="large" block loading={loading}>
+              <span className={styles.cta}>
+                Create account
+                <ArrowRightIcon />
+              </span>
+            </Button>
+          </Form>
+        </ConfigProvider>
+      </div>
     </>
   );
 }

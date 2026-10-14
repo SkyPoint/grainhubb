@@ -1,142 +1,113 @@
-.title {
-  margin: 0 0 4px;
-  font-size: 1.6rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #0f2e23;
+/* top-right "New here?" / "Already have an account?" line */
+.prompt {
+  margin: 0;
+  text-align: right;
+  font-size: 0.85rem;
+  color: #56665d;
 }
-.lead {
-  margin: 0 0 16px;
-  line-height: 1.55;
-  color: #46564e;
-}
-.switch {
-  margin: 20px 0 0;
-  text-align: center;
-  color: #46564e;
-}
-.switch a {
+.prompt a {
+  margin-left: 4px;
   font-weight: 600;
   color: #1f6a2a;
   text-underline-offset: 3px;
 }
 
-/* role picker: native radios styled as cards */
-.roleGroup {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-.roleCard {
-  position: relative;
-  display: block;
-  cursor: pointer;
-}
-.roleInput {
-  position: absolute;
-  inset: 0;
+/* the form block sits in the vertical middle of the panel */
+.wrap {
   width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
+  max-width: 460px;
+  margin: auto;
+  padding-block: 20px;
 }
-.roleOption {
+.title {
+  margin: 0 0 6px;
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #0f2e23;
+}
+.lead {
+  margin: 0 0 24px;
+  line-height: 1.55;
+  color: #56665d;
+}
+
+.secure {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 100%;
-  padding: 12px 14px;
-  border: 1.5px solid #d9e4da;
-  border-radius: 12px;
-  background: #fff;
-  transition:
-    border-color 0.2s,
-    background-color 0.2s,
-    box-shadow 0.2s;
+  margin: 22px 0 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #eef6ef;
+  color: #1f6a2a;
 }
-.roleCard:hover .roleOption {
-  border-color: #6cbf63;
-}
-.roleInput:checked + .roleOption {
-  border-color: #2e7d32;
-  background: #eef7ee;
-  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.14);
-}
-.roleInput:focus-visible + .roleOption {
-  outline: 3px solid #f2b222;
-  outline-offset: 2px;
-}
-.roleIcon {
+.secure svg {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: #e8f3e8;
-  color: #2e7d32;
+  width: 20px;
+  height: 20px;
 }
-.roleText {
+.secure span {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  line-height: 1.3;
-}
-.roleText b {
-  font-weight: 600;
-  color: #0f2e23;
-}
-.roleText span {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
   color: #46564e;
 }
-@media (min-width: 520px) {
-  .roleGroup {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .roleOption {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-}
-
-/* Large screens pick the role from the list beside the form; small screens keep the cards. */
-.roleNow {
-  display: none;
-  margin: 0 0 20px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #eef7ee;
-  color: #1f6a2a;
-  font-size: 0.9rem;
-}
-@media (max-width: 991px) {
-  .roleNow {
-    display: none;
-  }
-}
-@media (min-width: 992px) {
-  .rolePickerMobile {
-    display: none;
-  }
-  .roleNow {
-    display: block;
-  }
+.secure b {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #0f2e23;
 }
 
 .hint {
   margin: -4px 0 16px;
   font-size: 0.8rem;
-  color: #46564e;
+  color: #56665d;
 }
 
-/* Make the show/hide-password icon a comfortable tap target (WCAG 2.2 target size). */
-.compactForm :global(.ant-input-password-icon) {
+/* Rounded fields with a soft border, matching the cards. */
+.form :global(.ant-input-affix-wrapper),
+.form :global(.ant-input-outlined),
+.form :global(.ant-select-selector) {
+  border-color: #dfe8e1;
+  border-radius: 12px;
+}
+.form :global(.ant-input-prefix) {
+  margin-inline-end: 10px;
+  color: #6b7b72;
+}
+
+/* role dropdown: a calm green field */
+.roleSelect {
+  width: 100%;
+}
+.roleSelect :global(.ant-select-selector) {
+  background: #eaf4ec !important;
+  border-color: #cfe3d3 !important;
+  border-radius: 12px !important;
+}
+.roleSelect b {
+  font-weight: 600;
+  color: #0f2e23;
+}
+
+/* Show/hide-password icon: a comfortable tap target (WCAG 2.2 target size). */
+.form :global(.ant-input-password-icon) {
   display: inline-grid;
   place-items: center;
   min-width: 28px;
   min-height: 28px;
   margin-right: -6px;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.cta svg {
+  width: 18px;
+  height: 18px;
 }

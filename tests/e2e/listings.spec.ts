@@ -124,7 +124,8 @@ test.describe("access control", () => {
     const other = await ctx.newPage();
     const email = `e2e-farmer-${Date.now()}@example.com`;
     await other.goto("/register");
-    await other.getByText("Farmer / Seller", { exact: true }).click();
+    await other.getByRole("combobox", { name: "Signing up as" }).click();
+    await other.getByTitle("Farmer / Seller").click();
     await other.getByLabel("Full name").fill("Other Farmer");
     await other.getByLabel("Phone").fill("515-555-0999");
     await other.getByLabel("Email").fill(email);

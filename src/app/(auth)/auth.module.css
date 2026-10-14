@@ -1,200 +1,166 @@
-.shell {
+.stage {
   min-height: 100vh;
+  padding: 24px;
+  background: #eef3ef;
+}
+.frame {
   display: grid;
-  grid-template-columns: 1fr;
-  background: #f6f1e4;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1240px;
+  min-height: calc(100vh - 48px);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 30px 70px -40px rgba(15, 46, 35, 0.45);
 }
 
-/* photo panel (large screens) */
-.hero {
-  display: none;
+/* ---------- photo panel (large screens) ---------- */
+.aside {
   position: relative;
-  color: #fff;
+  display: none;
   overflow: hidden;
   background: #0f2e23;
+  color: #fff;
 }
-.heroImg {
+.asideImg {
   object-fit: cover;
-  object-position: 40% 50%;
 }
-.heroOverlay {
+.asideShade {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(8, 30, 22, 0.55), transparent 25%),
-    linear-gradient(0deg, rgba(8, 30, 22, 0.92), transparent 45%),
-    linear-gradient(90deg, rgba(8, 30, 22, 0.88), rgba(8, 30, 22, 0.55));
+    linear-gradient(
+      180deg,
+      rgba(8, 30, 22, 0.78) 0%,
+      rgba(8, 30, 22, 0.35) 22%,
+      rgba(8, 30, 22, 0) 40%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(8, 30, 22, 0.94) 0%,
+      rgba(8, 30, 22, 0.7) 38%,
+      rgba(8, 30, 22, 0) 70%
+    );
 }
-.heroContent {
+.asideContent {
   position: relative;
   z-index: 1;
-  height: 100%;
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 40px 48px;
-  gap: 32px;
-}
-.heroCopy {
-  max-width: 30rem;
+  height: 100%;
+  min-height: calc(100vh - 48px);
+  padding: 40px 44px 44px;
+  gap: 28px;
 }
 .tagline {
-  margin: 0 0 16px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
+  margin: 14px 0 0 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--gh-grain);
+  color: rgba(255, 255, 255, 0.9);
+}
+.asideCopy {
+  max-width: 28rem;
 }
 .headline {
   margin: 0;
-  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-size: clamp(1.9rem, 2.8vw, 2.6rem);
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.12;
   letter-spacing: -0.03em;
   color: #fff;
+  text-wrap: balance;
 }
 .headline span {
-  color: var(--gh-grain);
+  color: #f2b222;
 }
-.roles {
-  margin: 32px 0 0;
+.lede {
+  margin: 16px 0 0;
+  max-width: 24rem;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.88);
+}
+.benefits {
+  display: grid;
+  gap: 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: 14px;
 }
-.roleLink {
+.benefits li {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 14px;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
-  border-radius: 14px;
-  background: rgba(10, 32, 24, 0.55);
-  color: #fff;
-  text-decoration: none;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition:
-    border-color 0.2s,
-    background-color 0.2s,
-    transform 0.2s;
 }
-.roleLink:hover {
-  border-color: rgba(242, 178, 34, 0.7);
-  background: rgba(10, 32, 24, 0.75);
-  transform: translateX(3px);
-}
-.roleLink:focus-visible {
-  outline: 3px solid var(--gh-grain);
-  outline-offset: 3px;
-}
-.roleSelected,
-.roleSelected:hover {
-  border-color: var(--gh-grain);
-  background: rgba(242, 178, 34, 0.18);
-}
-.roleCopy {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.roleCopy b {
-  font-weight: 600;
-}
-.roleCopy span {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.88);
-}
-.roleCheck {
-  flex: none;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-.roleSelected .roleCheck {
-  background: var(--gh-grain);
-  color: #0f2e23;
-}
-@media (prefers-reduced-motion: reduce) {
-  .roleLink:hover {
-    transform: none;
-  }
-}
-.roleIcon {
+.benefitIcon {
   flex: none;
   display: grid;
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 50%;
   border: 1px solid rgba(108, 191, 99, 0.55);
-  background: rgba(108, 191, 99, 0.16);
-  color: var(--gh-leaf);
+  border-radius: 50%;
+  background: rgba(108, 191, 99, 0.18);
+  color: #8fd38a;
 }
-.back {
-  align-self: flex-start;
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.85);
-  text-underline-offset: 4px;
+.benefitIcon svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.6;
 }
-.back:hover {
-  color: #fff;
+.benefits b {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.benefits small {
+  display: block;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.82);
 }
 
-/* form panel */
+/* ---------- form panel ---------- */
 .panel {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 20px 16px 24px;
-  gap: 16px;
+  min-width: 0;
+  padding: 22px 20px 32px;
 }
 .mobileLogo {
-  display: block;
-  /* the logo file has a white background; blend it into the tinted page */
-  mix-blend-mode: multiply;
+  align-self: flex-start;
+  display: inline-flex;
+  margin-bottom: 8px;
+  padding: 10px 16px 6px;
+  border-radius: 16px;
+  background: #0f2e23;
 }
-.card {
-  width: 100%;
-  max-width: 540px;
-  background: #fff;
-  border: 1px solid #e8e2cf;
-  border-radius: 20px;
-  padding: 26px 28px;
-  box-shadow: 0 24px 50px -30px rgba(15, 46, 35, 0.35);
-  /* Centre with auto margins, not justify-content: centring clips the top when content overflows. */
-  margin-block: auto;
-}
-.legal {
-  margin: 0;
-  font-size: 0.8rem;
-  color: #46564e;
-}
-@media (max-width: 479px) {
-  .card {
-    padding: 24px 18px;
-    border-radius: 16px;
-  }
-}
+
 @media (min-width: 992px) {
-  .shell {
+  .frame {
     grid-template-columns: 5fr 6fr;
   }
-  .hero {
+  .aside {
     display: block;
   }
   .mobileLogo {
     display: none;
   }
   .panel {
-    overflow-y: auto;
-    max-height: 100vh;
-    padding: 24px 32px;
+    padding: 28px 56px 36px;
+  }
+}
+@media (max-width: 991px) {
+  .stage {
+    padding: 0;
+    background: #fff;
+  }
+  .frame {
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
   }
 }
