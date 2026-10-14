@@ -1367,6 +1367,18 @@
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
 }
+/* Small screens: the panel sits in the flow below a clear strip of photo, so it can never cover the tag. */
+@media (max-width: 899px) {
+  .roleVisual {
+    aspect-ratio: auto;
+    padding-top: 150px;
+  }
+  .roleGlass {
+    position: relative;
+    inset: auto;
+    margin: 0 14px 14px;
+  }
+}
 @media (min-width: 900px) {
   .tabPanel {
     grid-template-columns: 1fr 1fr;
