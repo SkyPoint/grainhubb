@@ -1,9 +1,109 @@
+/* GrainHubb brand palette (brand specification sheet): Forest #0F2E23, Green #2E7D32, Leaf #6CBF63, Grain #F2B222.
+   Every surface, text and border colour in the app comes from the tokens below, defined once per theme. */
 :root {
   --gh-forest: #0f2e23;
   --gh-green: #2e7d32;
   --gh-leaf: #6cbf63;
   --gh-grain: #f2b222;
-  --gh-bg: #f6f9f6;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --gh-bg: #f2f6f3;
+  --gh-surface: #ffffff;
+  --gh-surface-2: #f6f9f7;
+  --gh-surface-3: #fafcfb;
+  --gh-hover: #f0f8f1;
+  --gh-text: #0f2e23;
+  --gh-text-2: #46564e;
+  --gh-text-3: #6b7b72;
+  --gh-border: #e6eee8;
+  --gh-border-2: #dbe7dd;
+  --gh-border-3: #cfe0d2;
+  --gh-tint: #e8f3e8;
+  --gh-tint-2: #f5faf6;
+  --gh-tint-3: #d4e6d6;
+  --gh-accent: #1f6a2a;
+  --gh-focus: #f2b222;
+  --gh-shadow: rgba(15, 46, 35, 0.35);
+  --gh-overlay: rgba(8, 30, 22, 0.55);
+  --gh-danger: #c4281c;
+  --gh-solid-bg: #0f2e23;
+  --gh-solid-fg: #ffffff;
+
+  --gh-side-bg: #ffffff;
+  --gh-side-text: #2c3f35;
+  --gh-side-text-2: #6b7b72;
+  --gh-side-hover: #eef5ef;
+  --gh-side-border: #e6eee8;
+  --gh-side-card: #f6f9f7;
+
+  --gh-tag-green-bg: #e4f3e3;
+  --gh-tag-green-fg: #1f6a2a;
+  --gh-tag-amber-bg: #fdf0cf;
+  --gh-tag-amber-fg: #8a5600;
+  --gh-tag-blue-bg: #e1edfb;
+  --gh-tag-blue-fg: #1d63b8;
+  --gh-tag-purple-bg: #ece6f9;
+  --gh-tag-purple-fg: #6a42c2;
+  --gh-tag-teal-bg: #dcf3f1;
+  --gh-tag-teal-fg: #0f7c78;
+  --gh-tag-red-bg: #fde5e3;
+  --gh-tag-red-fg: #c4281c;
+  --gh-tag-orange-bg: #fde9d9;
+  --gh-tag-orange-fg: #a34a00;
+  --gh-tag-grey-bg: #e9eeea;
+  --gh-tag-grey-fg: #4a5a52;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --gh-bg: #08201a;
+  --gh-surface: #0f2e23;
+  --gh-surface-2: #123a2c;
+  --gh-surface-3: #0d291f;
+  --gh-hover: #16412f;
+  --gh-text: #eaf3ec;
+  --gh-text-2: #b6c9bd;
+  --gh-text-3: #8aa196;
+  --gh-border: #1d4636;
+  --gh-border-2: #265a45;
+  --gh-border-3: #2f6a52;
+  --gh-tint: rgba(108, 191, 99, 0.16);
+  --gh-tint-2: rgba(108, 191, 99, 0.08);
+  --gh-tint-3: rgba(108, 191, 99, 0.26);
+  --gh-accent: #6cbf63;
+  --gh-focus: #f2b222;
+  --gh-shadow: rgba(0, 0, 0, 0.6);
+  --gh-overlay: rgba(2, 12, 9, 0.7);
+  --gh-danger: #ff8d82;
+  --gh-solid-bg: #6cbf63;
+  --gh-solid-fg: #0f2e23;
+
+  --gh-side-bg: linear-gradient(180deg, #0f3a2b 0%, #0b2a20 55%, #08201a 100%);
+  --gh-side-text: rgba(255, 255, 255, 0.88);
+  --gh-side-text-2: rgba(255, 255, 255, 0.55);
+  --gh-side-hover: rgba(255, 255, 255, 0.09);
+  --gh-side-border: rgba(255, 255, 255, 0.12);
+  --gh-side-card: rgba(255, 255, 255, 0.06);
+
+  --gh-tag-green-bg: rgba(108, 191, 99, 0.18);
+  --gh-tag-green-fg: #8fd68a;
+  --gh-tag-amber-bg: rgba(242, 178, 34, 0.18);
+  --gh-tag-amber-fg: #f6c74f;
+  --gh-tag-blue-bg: rgba(93, 160, 240, 0.18);
+  --gh-tag-blue-fg: #9cc7f7;
+  --gh-tag-purple-bg: rgba(160, 130, 235, 0.2);
+  --gh-tag-purple-fg: #c3adf5;
+  --gh-tag-teal-bg: rgba(60, 190, 180, 0.18);
+  --gh-tag-teal-fg: #7bdcd4;
+  --gh-tag-red-bg: rgba(255, 110, 100, 0.18);
+  --gh-tag-red-fg: #ff9f95;
+  --gh-tag-orange-bg: rgba(255, 150, 60, 0.18);
+  --gh-tag-orange-fg: #ffb877;
+  --gh-tag-grey-bg: rgba(255, 255, 255, 0.1);
+  --gh-tag-grey-fg: #c4d3ca;
 }
 
 * {
@@ -24,7 +124,7 @@ body {
     -apple-system,
     "Segoe UI",
     sans-serif;
-  color: var(--gh-forest);
+  color: var(--gh-text);
   background: var(--gh-bg);
   -webkit-font-smoothing: antialiased;
 }
@@ -33,86 +133,88 @@ a {
   color: inherit;
 }
 
-/* Status tags: darker text so every preset colour meets WCAG AA contrast on its tinted background. */
-.ant-tag.ant-tag-green {
+/* Status tags: darker text so every preset colour meets WCAG AA contrast on its tinted background (light theme only). */
+[data-theme="light"] .ant-tag.ant-tag-green {
   color: #1b5e20 !important;
 }
-.ant-tag.ant-tag-gold {
+[data-theme="light"] .ant-tag.ant-tag-gold {
   color: #7a4b00 !important;
 }
-.ant-tag.ant-tag-orange {
+[data-theme="light"] .ant-tag.ant-tag-orange {
   color: #8a3f00 !important;
 }
-.ant-tag.ant-tag-red {
+[data-theme="light"] .ant-tag.ant-tag-red {
   color: #a8071a !important;
 }
-.ant-tag.ant-tag-blue {
+[data-theme="light"] .ant-tag.ant-tag-blue {
   color: #0b4a8f !important;
 }
-.ant-tag.ant-tag-cyan {
+[data-theme="light"] .ant-tag.ant-tag-cyan {
   color: #00525a !important;
 }
-.ant-tag.ant-tag-geekblue {
+[data-theme="light"] .ant-tag.ant-tag-geekblue {
   color: #1d2f9e !important;
 }
-.ant-tag.ant-tag-purple {
+[data-theme="light"] .ant-tag.ant-tag-purple {
   color: #451a8f !important;
 }
-.ant-tag.ant-tag-default {
+[data-theme="light"] .ant-tag.ant-tag-default {
   color: #33433b !important;
 }
 
 /* ---------- Tables: soft card, quiet header, roomy rows, accent bar on hover ---------- */
 .ant-table-wrapper .ant-table {
-  border: 1px solid #e0e9e2;
+  border: 1px solid var(--gh-border);
   border-radius: 20px;
   overflow: hidden;
-  background: #fff;
-  box-shadow: 0 10px 30px -22px rgba(15, 46, 35, 0.35);
+  background: var(--gh-surface);
+  box-shadow: 0 10px 30px -22px var(--gh-shadow);
 }
 .ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell {
   padding: 16px 20px;
-  background: #f6f9f7;
-  border-bottom: 1px solid #e0e9e2;
+  background: var(--gh-surface-2);
+  border-bottom: 1px solid var(--gh-border);
   font-size: 0.86rem;
   font-weight: 600;
-  color: #46564e;
+  color: var(--gh-text-2);
 }
 .ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell::before {
   display: none;
 }
 .ant-table-wrapper .ant-table-tbody > tr.ant-table-row > td.ant-table-cell {
   padding: 16px 20px;
-  border-bottom: 1px solid #edf2ee;
-  transition: background-color 0.15s;
+  border-bottom: 1px solid var(--gh-border);
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:last-child > td.ant-table-cell {
   border-bottom: 0;
 }
 /* Very light alternate shading. With horizontal scroll antd adds a hidden measure row first, which flips the parity. */
 .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:nth-child(even) > td.ant-table-cell {
-  background: #fafcfb;
+  background: var(--gh-surface-3);
 }
 .ant-table-wrapper
   .ant-table-tbody:has(> tr.ant-table-measure-row)
   > tr.ant-table-row
   > td.ant-table-cell {
-  background: #fff;
+  background: var(--gh-surface);
 }
 .ant-table-wrapper
   .ant-table-tbody:has(> tr.ant-table-measure-row)
   > tr.ant-table-row:nth-child(odd)
   > td.ant-table-cell {
-  background: #fafcfb;
+  background: var(--gh-surface-3);
 }
 .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell {
-  background: #f0f8f1 !important;
+  background: var(--gh-hover) !important;
 }
 .ant-table-wrapper .ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell:first-child {
-  box-shadow: inset 4px 0 0 #2e7d32;
+  box-shadow: inset 4px 0 0 var(--gh-green);
 }
 .ant-table-wrapper .ant-table-column-has-sorters:hover {
-  background: #eaf2ec;
+  background: var(--gh-tint) !important;
 }
 /* Action buttons sit together and never wrap awkwardly. */
 .ant-table-wrapper td.ant-table-cell .ant-space {
@@ -125,10 +227,14 @@ a {
 /* ---------- Cards: quiet border, soft radius, light titles ---------- */
 .ant-card {
   border-radius: 18px;
-  border-color: #e6eee8;
+  border-color: var(--gh-border);
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
 }
 .ant-card .ant-card-head {
-  border-bottom-color: #edf2ee;
+  border-bottom-color: var(--gh-border);
   min-height: 56px;
 }
 .ant-card .ant-card-head-title {
@@ -143,4 +249,33 @@ a {
   min-width: 28px;
   min-height: 28px;
   margin-right: -6px;
+}
+
+/* ---------- Motion ---------- */
+:root {
+  --gh-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* While the theme switches, every colour change glides for a moment (class is added by ThemeProvider). */
+html.gh-theme-switching,
+html.gh-theme-switching *,
+html.gh-theme-switching *::before,
+html.gh-theme-switching *::after {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    fill 0.35s ease,
+    box-shadow 0.35s ease !important;
+}
+@keyframes gh-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.gh-theme-switching,
+  html.gh-theme-switching * {
+    transition: none !important;
+  }
 }

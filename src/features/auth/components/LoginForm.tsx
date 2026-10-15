@@ -15,9 +15,9 @@ interface Values {
   password: string;
 }
 
-function safeCallback(url: string | null): string {
+function safeCallback(url: string | null): string | null {
   // Only same-site relative paths (prevents open redirects).
-  return url && url.startsWith("/") && !url.startsWith("//") ? url : "/";
+  return url && url.startsWith("/") && !url.startsWith("//") ? url : null;
 }
 
 export function LoginForm() {
@@ -32,7 +32,7 @@ export function LoginForm() {
     setError(null);
     const result = await loginAction(values);
     if (result.ok) {
-      router.replace(safeCallback(params.get("callbackUrl")));
+      router.replace(safeCallback(params.get("callbackUrl")) ?? result.data.redirectTo);
       router.refresh();
       return;
     }

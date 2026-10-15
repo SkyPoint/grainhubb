@@ -117,7 +117,7 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
               </Space>
             }
             data-testid="transport-panel"
-            styles={{ body: { background: "#fbf7ec" } }}
+            styles={{ body: { background: "var(--gh-surface-2)" } }}
           >
             <Alert
               type="info"
@@ -138,7 +138,9 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
                 {data.options.map((o) => (
                   <div key={o.bidId}>
                     <strong>{o.companyName}</strong>: {usd(o.quotedAmount)} (whole load)
-                    {o.notes && <div style={{ color: "#4a5a52", fontSize: 13 }}>{o.notes}</div>}
+                    {o.notes && (
+                      <div style={{ color: "var(--gh-text-2)", fontSize: 13 }}>{o.notes}</div>
+                    )}
                   </div>
                 ))}
               </div>

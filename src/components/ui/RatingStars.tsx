@@ -5,7 +5,7 @@ import { Rate } from "antd";
 /** Average rating with review count, e.g. stars + "4.5 (12)". Shows "No reviews yet" when empty. */
 export function RatingStars({ average, count }: { average: string | null; count: number }) {
   if (count === 0 || average === null) {
-    return <span style={{ color: "#4a5a52", fontSize: 13 }}>No reviews yet</span>;
+    return <span style={{ color: "var(--gh-text-2)", fontSize: 13 }}>No reviews yet</span>;
   }
   return (
     <span data-testid="rating" style={{ fontSize: 13 }}>

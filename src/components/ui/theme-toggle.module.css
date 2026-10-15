@@ -1,0 +1,85 @@
+.btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gh-text-2);
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.2s var(--gh-ease);
+}
+.btn:hover {
+  background: var(--gh-tint);
+  color: var(--gh-text);
+}
+.btn:active {
+  transform: scale(0.92);
+}
+.btn:focus-visible {
+  outline: 3px solid var(--gh-focus);
+  outline-offset: 2px;
+}
+.onDark {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  color: #fff;
+}
+.onDark:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.nav {
+  border-radius: 999px;
+  color: var(--nav-fg);
+}
+.nav:hover {
+  background: color-mix(in srgb, var(--nav-fg) 14%, transparent);
+  color: var(--nav-fg);
+}
+.icons {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.sun,
+.moon {
+  position: absolute;
+  inset: 0;
+  width: 20px;
+  height: 20px;
+  transition:
+    transform 0.5s var(--gh-ease),
+    opacity 0.3s ease;
+}
+/* Light theme shows the moon (switch to dark); dark theme shows the sun. */
+.sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+.moon {
+  opacity: 1;
+  transform: none;
+}
+.icons[data-dark] .sun {
+  opacity: 1;
+  transform: none;
+}
+.icons[data-dark] .moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sun,
+  .moon,
+  .btn {
+    transition: none;
+  }
+}

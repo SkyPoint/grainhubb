@@ -67,7 +67,7 @@ export function ProfileView({ user, profile, rating, reviews }: ProfileViewProps
                     {reviews.map((r) => (
                       <div key={r.id}>
                         <strong>{r.buyerName}</strong> rated {r.rating}/5
-                        {r.comment && <div style={{ color: "#4a5a52" }}>{r.comment}</div>}
+                        {r.comment && <div style={{ color: "var(--gh-text-2)" }}>{r.comment}</div>}
                       </div>
                     ))}
                   </div>

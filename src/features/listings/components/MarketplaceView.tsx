@@ -152,7 +152,7 @@ export function MarketplaceView({
         </Form>
       </Card>
 
-      <p style={{ margin: "0 0 12px", color: "#4a5a52" }} aria-live="polite">
+      <p style={{ margin: "0 0 12px", color: "var(--gh-text-2)" }} aria-live="polite">
         {total} {total === 1 ? "listing" : "listings"} found
       </p>
 
@@ -169,7 +169,7 @@ export function MarketplaceView({
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     <div>
                       <strong style={{ fontSize: 18 }}>{l.commodityType}</strong>
-                      <div style={{ color: "#4a5a52" }}>{l.gradeQuality}</div>
+                      <div style={{ color: "var(--gh-text-2)" }}>{l.gradeQuality}</div>
                     </div>
                     {l.status === "PARTIALLY_SOLD" && <Tag color="blue">Partially sold</Tag>}
                   </div>
@@ -177,17 +177,17 @@ export function MarketplaceView({
                     style={{
                       fontSize: 22,
                       fontWeight: 600,
-                      color: "#2E7D32",
+                      color: "var(--gh-accent)",
                       margin: "12px 0 4px",
                     }}
                   >
                     {formatPricePerBushel(l.askingPricePerBushel)}
                   </div>
                   <div>{formatBushels(l.availableQuantity)} available</div>
-                  <div style={{ color: "#4a5a52", marginTop: 8 }}>
+                  <div style={{ color: "var(--gh-text-2)", marginTop: 8 }}>
                     <EnvironmentOutlined /> {l.location}
                   </div>
-                  <div style={{ color: "#4a5a52" }}>
+                  <div style={{ color: "var(--gh-text-2)" }}>
                     Seller: {l.seller.name}
                     {l.seller.state ? `, ${l.seller.state}` : ""}
                   </div>

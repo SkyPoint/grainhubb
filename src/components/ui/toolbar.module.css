@@ -7,11 +7,11 @@
 }
 .count {
   font-size: 0.92rem;
-  color: #56665d;
+  color: var(--gh-text-2);
   white-space: nowrap;
 }
 .count b {
-  color: #0f2e23;
+  color: var(--gh-text);
   font-weight: 500;
 }
 .filters {
@@ -26,6 +26,6 @@
 .filters :global(.ant-input),
 .filters :global(.ant-select-selector),
 .filters :global(.ant-input-search-button) {
-  border-color: #dbe7dd;
-  background-color: #fff;
+  border-color: var(--gh-border-2);
+  background-color: var(--gh-surface);
 }

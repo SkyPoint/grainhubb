@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces } from "next/font/google";
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth/guards";
-import { ROLE_HOME } from "@/lib/permissions/roles";
 import { MarketingNav } from "@/features/marketing/components/MarketingNav";
 import { Hero } from "@/features/marketing/components/Hero";
 import { Features } from "@/features/marketing/components/Features";
@@ -10,6 +8,7 @@ import {
   Faq,
   FinalCta,
   HowItWorks,
+  InsideApp,
   MarketingFooter,
   ProblemSolution,
   Roles,
@@ -39,26 +38,27 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  // SRS 10.1: "/" routes an authenticated account to its role dashboard.
+  // Signed-in visitors see the same website; its buttons lead to their own dashboard.
   const user = await getCurrentUser();
-  if (user) redirect(ROLE_HOME[user.role]);
+  const viewer = user ? { role: user.role } : null;
 
   return (
     <div className={`${styles.root} ${display.variable}`}>
       <a href="#main" className={styles.skip}>
         Skip to content
       </a>
-      <MarketingNav />
+      <MarketingNav viewer={viewer} />
       <main id="main">
-        <Hero />
+        <Hero viewer={viewer} />
         <ProblemSolution />
         <Features />
+        <InsideApp />
         <HowItWorks />
         <Roles />
         <Faq />
-        <FinalCta />
+        <FinalCta viewer={viewer} />
       </main>
-      <MarketingFooter />
+      <MarketingFooter viewer={viewer} />
     </div>
   );
 }

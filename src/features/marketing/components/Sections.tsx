@@ -5,6 +5,10 @@ import styles from "../marketing.module.css";
 import { loadSnapshot } from "../data";
 import { bushelsLabel, priceLabel } from "../format";
 import { CardIcon, ListIcon, TagIcon, UserIcon } from "./icons";
+import { ROLE_DASHBOARD_LABEL, ROLE_HOME } from "@/lib/permissions/roles";
+import type { Viewer } from "../viewer";
+import { AppScreens } from "./AppScreens";
+import { FaqItem } from "./FaqItem";
 import { JoinButtons } from "./JoinButtons";
 import { Reveal } from "./Reveal";
 import { RoleShowcase } from "./RoleShowcase";
@@ -41,6 +45,28 @@ export function ProblemSolution() {
             </ul>
           </Reveal>
         </div>
+      </div>
+    </section>
+  );
+}
+
+export function InsideApp() {
+  return (
+    <section
+      id="inside"
+      className={`${styles.section} ${styles.sectionTint}`}
+      aria-labelledby="inside-title"
+    >
+      <div className={styles.container}>
+        <Reveal>
+          <p className={styles.kicker}>Inside the app</p>
+          <h2 id="inside-title" className={styles.h2}>
+            See what you&apos;ll be working with.
+          </h2>
+        </Reveal>
+        <Reveal delay={80}>
+          <AppScreens />
+        </Reveal>
       </div>
     </section>
   );
@@ -186,10 +212,7 @@ export function Faq() {
         </Reveal>
         <div className={styles.faqList}>
           {FAQS.map((f) => (
-            <details key={f.q} className={styles.faqItem}>
-              <summary>{f.q}</summary>
-              <p>{f.a}</p>
-            </details>
+            <FaqItem key={f.q} q={f.q} a={f.a} />
           ))}
         </div>
       </div>
@@ -197,7 +220,7 @@ export function Faq() {
   );
 }
 
-export function FinalCta() {
+export function FinalCta({ viewer }: { viewer: Viewer }) {
   return (
     <section className={styles.finalCta} aria-labelledby="cta-title">
       <Image src="/photos/truck-sunset.webp" alt="" fill sizes="100vw" className={styles.ctaBg} />
@@ -208,7 +231,7 @@ export function FinalCta() {
             Ready to move your grain?
           </h2>
           <p className={styles.lead}>It takes a few minutes to set up your account.</p>
-          <JoinButtons labelId="cta-join-label" />
+          <JoinButtons labelId="cta-join-label" viewer={viewer} />
         </Reveal>
       </div>
     </section>
@@ -233,16 +256,22 @@ const FOOTER_COLS = [
       { href: "/register?role=carrier", label: "Trucking company" },
     ],
   },
-  {
-    title: "Your account",
-    links: [
-      { href: "/login", label: "Sign in" },
-      { href: "/register", label: "Create an account" },
-    ],
-  },
 ];
 
-export function MarketingFooter() {
+/** Account links depend on whether the visitor is signed in. */
+function accountColumn(viewer: Viewer) {
+  return {
+    title: "Your account",
+    links: viewer
+      ? [{ href: ROLE_HOME[viewer.role], label: ROLE_DASHBOARD_LABEL[viewer.role] }]
+      : [
+          { href: "/login", label: "Sign in" },
+          { href: "/register", label: "Create an account" },
+        ],
+  };
+}
+
+export function MarketingFooter({ viewer }: { viewer: Viewer }) {
   return (
     <footer className={styles.footer}>
       <Image src="/photos/photo-1.webp" alt="" fill sizes="100vw" className={styles.footerBg} />
@@ -250,7 +279,13 @@ export function MarketingFooter() {
       <div className={`${styles.container} ${styles.footerMain}`}>
         <div className={styles.footerBrand}>
           <Link href="/" aria-label="GrainHubb home">
-            <Image src="/brand/logo-white.png" alt="GrainHubb" width={78} height={52} />
+            <Image
+              src="/brand/logo-on-dark.png"
+              unoptimized
+              alt="GrainHubb"
+              width={82}
+              height={52}
+            />
           </Link>
           <p className={styles.footerTag}>Buy &bull; Sell &bull; Ship</p>
           <p className={styles.footerBlurb}>
@@ -259,7 +294,7 @@ export function MarketingFooter() {
           </p>
         </div>
         <nav aria-label="Footer" className={styles.footerCols}>
-          {FOOTER_COLS.map((col) => (
+          {[...FOOTER_COLS, accountColumn(viewer)].map((col) => (
             <div key={col.title} className={styles.footerCol}>
               <h3>{col.title}</h3>
               <ul>

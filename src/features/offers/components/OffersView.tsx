@@ -85,7 +85,7 @@ export function OffersView({ role, rows, total, page, pageSize, status, counts }
       render: (_: unknown, r) => (
         <div>
           <strong>{r.listing.commodityType}</strong>
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>{r.listing.gradeQuality}</div>
+          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>{r.listing.gradeQuality}</div>
         </div>
       ),
     },
@@ -95,7 +95,7 @@ export function OffersView({ role, rows, total, page, pageSize, status, counts }
       render: (_: unknown, r) => (
         <div>
           <strong>{formatPricePerBushel(r.offer.proposedPricePerBushel)}</strong>
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>
+          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
             asking {formatPricePerBushel(r.listing.askingPricePerBushel)}
           </div>
         </div>

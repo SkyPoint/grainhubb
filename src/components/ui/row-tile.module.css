@@ -25,41 +25,41 @@
 }
 .text b {
   font-weight: 500;
-  color: #0f2e23;
+  color: var(--gh-text);
 }
 .text span {
   font-size: 0.82rem;
-  color: #46564e;
+  color: var(--gh-text-2);
 }
 .green {
-  background: #e4f3e3;
-  color: #2e7d32;
+  background: var(--gh-tag-green-bg);
+  color: var(--gh-tag-green-fg);
 }
 .gold {
-  background: #fdf0cf;
-  color: #8a5600;
+  background: var(--gh-tag-amber-bg);
+  color: var(--gh-tag-amber-fg);
 }
 .blue {
-  background: #e1edfb;
-  color: #1d63b8;
+  background: var(--gh-tag-blue-bg);
+  color: var(--gh-tag-blue-fg);
 }
 .purple {
-  background: #ece6f9;
-  color: #6a42c2;
+  background: var(--gh-tag-purple-bg);
+  color: var(--gh-tag-purple-fg);
 }
 .teal {
-  background: #dcf3f1;
-  color: #0f7c78;
+  background: var(--gh-tag-teal-bg);
+  color: var(--gh-tag-teal-fg);
 }
 .red {
-  background: #fde5e3;
-  color: #c4281c;
+  background: var(--gh-tag-red-bg);
+  color: var(--gh-tag-red-fg);
 }
 .orange {
-  background: #fde9d9;
-  color: #a34a00;
+  background: var(--gh-tag-orange-bg);
+  color: var(--gh-tag-orange-fg);
 }
 .grey {
-  background: #e9eeea;
-  color: #4a5a52;
+  background: var(--gh-tag-grey-bg);
+  color: var(--gh-tag-grey-fg);
 }

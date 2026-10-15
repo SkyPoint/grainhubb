@@ -38,7 +38,7 @@ export function LoadsView({
       render: (_: unknown, r) => (
         <div>
           {r.listing.commodityType}
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>{r.listing.gradeQuality}</div>
+          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>{r.listing.gradeQuality}</div>
         </div>
       ),
     },
@@ -116,7 +116,7 @@ export function LoadDetail({ load }: { load: TransportLoadView }) {
                 : []),
             ]}
           />
-          <p style={{ color: "#4a5a52", marginBottom: 0, marginTop: 12 }}>
+          <p style={{ color: "var(--gh-text-2)", marginBottom: 0, marginTop: 12 }}>
             If the buyer purchased only part of the load, agree the adjusted transportation cost
             with them directly. You bill the buyer after delivery; GrainHubb does not process
             transportation payments or track delivery.

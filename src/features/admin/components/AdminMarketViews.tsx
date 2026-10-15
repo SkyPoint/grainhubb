@@ -75,7 +75,7 @@ export function OrdersAdminView({
       render: (_: unknown, r) => (
         <div>
           <strong>{r.commodity}</strong>
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>
+          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
             {r.farmerName} to {r.buyerName}
           </div>
         </div>

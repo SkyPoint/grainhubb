@@ -13,7 +13,7 @@ interface Props {
 const SEGMENTS = [
   { key: "available", label: "Available", color: "#6CBF63" },
   { key: "reserved", label: "Reserved", color: "#F2B222" },
-  { key: "sold", label: "Sold", color: "#0F2E23" },
+  { key: "sold", label: "Sold", color: "var(--gh-text)" },
 ] as const;
 
 /** Total = Available + Reserved + Sold (SRS 12.3), shown as a proportional bar plus figures. */
@@ -29,7 +29,7 @@ export function InventoryBreakdown(props: Props) {
           height: 14,
           borderRadius: 7,
           overflow: "hidden",
-          background: "#e8efe9",
+          background: "var(--gh-border)",
           marginBottom: 16,
         }}
       >

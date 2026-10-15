@@ -182,7 +182,7 @@ export function OrderDetailView({
                 },
               ]}
             />
-            <p style={{ color: "#4a5a52", marginBottom: 0, marginTop: 12 }}>
+            <p style={{ color: "var(--gh-text-2)", marginBottom: 0, marginTop: 12 }}>
               Transportation is optional, arranged separately and paid directly to the carrier. It
               is never part of the GrainHubb total.
             </p>
@@ -255,7 +255,7 @@ export function OrderDetailView({
                       minimumFractionDigits: 2,
                     })}
                   </div>
-                  <p style={{ color: "#4a5a52", marginBottom: 0, marginTop: 8 }}>
+                  <p style={{ color: "var(--gh-text-2)", marginBottom: 0, marginTop: 8 }}>
                     Paid directly to the carrier after delivery; not included in the GrainHubb
                     total.
                   </p>
@@ -271,7 +271,7 @@ export function OrderDetailView({
                 children: (
                   <div>
                     <strong>{EVENT_LABEL[e.type] ?? e.type}</strong>
-                    <div style={{ color: "#4a5a52", fontSize: 12 }}>
+                    <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
                       {new Date(e.createdAt).toLocaleString("en-US")}
                     </div>
                   </div>

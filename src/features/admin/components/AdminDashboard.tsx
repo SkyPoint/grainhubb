@@ -98,8 +98,8 @@ export function AdminDashboard({ o }: { o: AdminOverview }) {
   const paidPct = orderTotal ? (os.PAID / orderTotal) * 100 : 0;
   const waitPct = orderTotal ? (os.PENDING_PAYMENT / orderTotal) * 100 : 0;
   const donut = orderTotal
-    ? `conic-gradient(#2e7d32 0 ${paidPct}%, #f2b222 ${paidPct}% ${paidPct + waitPct}%, #c9d4cc ${paidPct + waitPct}% 100%)`
-    : "#e5ece6";
+    ? `conic-gradient(var(--gh-accent) 0 ${paidPct}%, #f2b222 ${paidPct}% ${paidPct + waitPct}%, var(--gh-border-3) ${paidPct + waitPct}% 100%)`
+    : "var(--gh-border)";
   const accounts = l.farmers + l.buyers + l.carriers;
   const pendingShare =
     l.pendingApprovals + l.activeListings
@@ -320,7 +320,7 @@ export function AdminDashboard({ o }: { o: AdminOverview }) {
               </div>
               <ul className={styles.legend}>
                 <li>
-                  <i style={{ background: "#2e7d32" }} aria-hidden />
+                  <i style={{ background: "var(--gh-accent)" }} aria-hidden />
                   Paid <b>{num(os.PAID)}</b>
                 </li>
                 <li>
@@ -328,7 +328,7 @@ export function AdminDashboard({ o }: { o: AdminOverview }) {
                   Awaiting <b>{num(os.PENDING_PAYMENT)}</b>
                 </li>
                 <li>
-                  <i style={{ background: "#c9d4cc" }} aria-hidden />
+                  <i style={{ background: "var(--gh-border-3)" }} aria-hidden />
                   Cancelled <b>{num(os.CANCELLED)}</b>
                 </li>
               </ul>

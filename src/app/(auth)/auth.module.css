@@ -1,7 +1,7 @@
 .stage {
   min-height: 100vh;
   padding: 24px;
-  background: #eef3ef;
+  background: var(--gh-bg);
 }
 .frame {
   display: grid;
@@ -11,8 +11,8 @@
   margin: 0 auto;
   overflow: hidden;
   border-radius: 28px;
-  background: #fff;
-  box-shadow: 0 30px 70px -40px rgba(15, 46, 35, 0.45);
+  background: var(--gh-surface);
+  box-shadow: 0 30px 70px -40px var(--gh-shadow);
 }
 
 /* ---------- photo panel (large screens) ---------- */
@@ -130,13 +130,33 @@
   min-width: 0;
   padding: 22px 20px 32px;
 }
-.mobileLogo {
-  align-self: flex-start;
-  display: inline-flex;
+.panelBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 8px;
-  padding: 10px 16px 6px;
-  border-radius: 16px;
-  background: #0f2e23;
+}
+.mobileLogo {
+  display: inline-flex;
+  border-radius: 8px;
+}
+.mobileLogo img {
+  width: 96px;
+  height: auto;
+}
+.logoDark {
+  display: none !important;
+}
+:global([data-theme="dark"]) .logoColor {
+  display: none !important;
+}
+:global([data-theme="dark"]) .logoDark {
+  display: block !important;
+}
+.mobileLogo:focus-visible {
+  outline: 3px solid var(--gh-focus);
+  outline-offset: 3px;
 }
 
 @media (min-width: 992px) {
@@ -149,6 +169,9 @@
   .mobileLogo {
     display: none;
   }
+  .panelBar {
+    justify-content: flex-end;
+  }
   .panel {
     padding: 28px 56px 36px;
   }
@@ -156,7 +179,7 @@
 @media (max-width: 991px) {
   .stage {
     padding: 0;
-    background: #fff;
+    background: var(--gh-surface);
   }
   .frame {
     min-height: 100vh;

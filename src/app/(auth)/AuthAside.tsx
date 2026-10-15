@@ -66,7 +66,14 @@ export function AuthAside() {
       <div className={styles.asideContent}>
         <div>
           <Link href="/" aria-label="GrainHubb home">
-            <Image src="/brand/logo-white.png" alt="GrainHubb" width={132} height={88} priority />
+            <Image
+              src="/brand/logo-on-dark.png"
+              unoptimized
+              alt="GrainHubb"
+              width={132}
+              height={84}
+              priority
+            />
           </Link>
           <p className={styles.tagline}>Buy · Sell · Ship</p>
         </div>

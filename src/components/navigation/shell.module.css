@@ -3,8 +3,9 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: var(--side) minmax(0, 1fr);
-  background: #f2f6f3;
-  color: #0f2e23;
+  background: var(--gh-bg);
+  color: var(--gh-text);
+  transition: grid-template-columns 0.32s var(--gh-ease);
 }
 .root[data-hidden] {
   grid-template-columns: 0 minmax(0, 1fr);
@@ -17,30 +18,54 @@
   z-index: 40;
   display: flex;
   flex-direction: column;
+  width: var(--side);
   height: 100vh;
   overflow: hidden;
+  background: var(--gh-side-bg);
+  border-right: 1px solid var(--gh-side-border);
+  color: var(--gh-side-text);
+  transition:
+    transform 0.32s var(--gh-ease),
+    visibility 0.32s,
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+:global([data-theme="dark"]) .sidebar {
   background:
-    radial-gradient(120% 60% at 0% 0%, rgba(46, 125, 50, 0.35), transparent 60%),
-    linear-gradient(180deg, #0f3a2b 0%, #0b2a20 55%, #08201a 100%);
-  color: #fff;
+    radial-gradient(120% 60% at 0% 0%, rgba(46, 125, 50, 0.35), transparent 60%), var(--gh-side-bg);
 }
 .root[data-hidden] .sidebar {
   visibility: hidden;
+  transform: translateX(-100%);
 }
 .brand {
   flex: none;
-  padding: 26px 24px 18px;
+  padding: 18px 24px 10px;
+}
+.brand a {
+  display: inline-block;
+  border-radius: 8px;
 }
 .brand img {
-  width: 112px;
+  width: 92px;
   height: auto;
+}
+/* The full-colour logo suits light surfaces; the white one is for the dark theme. */
+.logoDark {
+  display: none;
+}
+:global([data-theme="dark"]) .logoColor {
+  display: none;
+}
+:global([data-theme="dark"]) .logoDark {
+  display: block;
 }
 .nav {
   flex: 1;
   overflow-y: auto;
   padding: 0 14px 12px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: var(--gh-border-2) transparent;
 }
 .group {
   margin-top: 18px;
@@ -51,7 +76,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--gh-side-text-2);
 }
 .link {
   position: relative;
@@ -62,16 +87,22 @@
   margin-bottom: 4px;
   padding: 0 14px;
   border-radius: 14px;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--gh-side-text);
   font-size: 0.98rem;
   font-weight: 500;
   text-decoration: none;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.3s ease,
+    transform 0.25s var(--gh-ease);
 }
 .link:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--gh-side-hover);
+  color: var(--gh-text);
+  transform: translateX(2px);
+}
+:global([data-theme="dark"]) .link:hover {
   color: #fff;
 }
 .linkIcon {
@@ -85,12 +116,14 @@
   color: #0f2e23;
   font-weight: 600;
   box-shadow: 0 10px 24px -10px rgba(242, 178, 34, 0.8);
+  transform: none;
 }
 .link:focus-visible,
 .iconBtn:focus-visible,
 .chip:focus-visible,
-.userCard:focus-visible {
-  outline: 3px solid #f2b222;
+.userCard:focus-visible,
+.brand a:focus-visible {
+  outline: 3px solid var(--gh-focus);
   outline-offset: 2px;
 }
 .userCard {
@@ -98,17 +131,22 @@
   flex: none;
   align-items: center;
   gap: 12px;
-  margin: 8px 14px 18px;
+  margin: 10px 14px 18px;
   padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--gh-side-border);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  background: var(--gh-side-card);
+  color: var(--gh-text);
   text-decoration: none;
-  transition: background-color 0.2s;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+:global([data-theme="dark"]) .userCard {
+  color: #fff;
 }
 .userCard:hover {
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--gh-side-hover);
 }
 .initials {
   flex: none;
@@ -137,7 +175,7 @@
 }
 .userText span {
   font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--gh-side-text-2);
 }
 
 /* ---------- top bar ---------- */
@@ -156,8 +194,11 @@
   gap: 16px;
   min-height: 60px;
   padding: 0 24px;
-  background: #fff;
-  border-bottom: 1px solid #e6eee8;
+  background: var(--gh-surface);
+  border-bottom: 1px solid var(--gh-border);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
 }
 .topLeft,
 .topRight {
@@ -165,6 +206,9 @@
   align-items: center;
   gap: 14px;
   min-width: 0;
+}
+.topRight {
+  gap: 8px;
 }
 .greeting {
   display: flex;
@@ -178,7 +222,7 @@
 }
 .greeting span {
   font-size: 0.78rem;
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 .iconBtn {
   position: relative;
@@ -189,13 +233,20 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: #3a4a42;
+  color: var(--gh-text-2);
   font-size: 17px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.2s var(--gh-ease);
 }
 .iconBtn:hover {
-  background: #e9f1ea;
+  background: var(--gh-tint);
+  color: var(--gh-text);
+}
+.iconBtn:active {
+  transform: scale(0.92);
 }
 .badge {
   position: absolute;
@@ -217,15 +268,18 @@
   align-items: center;
   gap: 8px;
   padding: 3px 10px 3px 3px;
-  border: 1px solid #e6eee8;
+  border: 1px solid var(--gh-border);
   border-radius: 999px;
-  background: #fff;
-  color: #0f2e23;
+  background: var(--gh-surface);
+  color: var(--gh-text);
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
 }
 .chip:hover {
-  background: #f3f8f4;
+  background: var(--gh-tint-2);
+  border-color: var(--gh-border-3);
 }
 .chip .initials {
   width: 32px;
@@ -245,11 +299,11 @@
 }
 .chipText span {
   font-size: 0.72rem;
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 .chipCaret {
   font-size: 11px;
-  color: #46564e;
+  color: var(--gh-text-2);
 }
 .content {
   flex: 1;
@@ -257,9 +311,19 @@
   max-width: 1280px;
   margin: 0 auto;
   padding: 24px 24px 56px;
+  /* Re-mounted on every route change (keyed by pathname), so pages ease in instead of popping. */
+  animation: gh-page-in 0.4s var(--gh-ease) both;
 }
 .backdrop {
   display: none;
+}
+.whoName {
+  display: block;
+  color: var(--gh-text);
+}
+.whoMail {
+  font-size: 12px;
+  color: var(--gh-text-2);
 }
 
 /* ---------- small screens: the sidebar becomes a drawer ---------- */
@@ -275,9 +339,6 @@
     width: min(300px, 86vw);
     visibility: hidden;
     transform: translateX(-100%);
-    transition:
-      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 0.28s;
   }
   .root[data-open] .sidebar {
     visibility: visible;
@@ -290,7 +351,14 @@
     z-index: 35;
     display: block;
     border: 0;
-    background: rgba(8, 30, 22, 0.55);
+    background: var(--gh-overlay);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .root[data-open] .backdrop {
+    opacity: 1;
+    pointer-events: auto;
   }
   .topbar {
     padding: 0 14px;
@@ -313,7 +381,19 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sidebar {
+  .root,
+  .sidebar,
+  .backdrop,
+  .link {
     transition: none !important;
   }
+  .content {
+    animation: none;
+  }
+}
+
+.bareLoading {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
 }

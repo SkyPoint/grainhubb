@@ -19,19 +19,19 @@
 }
 .head p {
   margin: 6px 0 0;
-  color: #46564e;
+  color: var(--gh-text-2);
 }
 .head p span {
-  color: #1f6a2a;
+  color: var(--gh-accent);
   font-weight: 500;
 }
 .ranges {
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border: 1px solid #dbe7dd;
+  border: 1px solid var(--gh-border-2);
   border-radius: 999px;
-  background: #fff;
+  background: var(--gh-surface);
 }
 .range {
   display: inline-flex;
@@ -39,7 +39,7 @@
   min-height: 40px;
   padding: 0 16px;
   border-radius: 999px;
-  color: #46564e;
+  color: var(--gh-text-2);
   font-size: 0.88rem;
   font-weight: 500;
   text-decoration: none;
@@ -49,13 +49,13 @@
     color 0.2s;
 }
 .range:hover {
-  background: #eef5ef;
-  color: #0f2e23;
+  background: var(--gh-tint);
+  color: var(--gh-text);
 }
 .rangeOn,
 .rangeOn:hover {
-  background: #0f2e23;
-  color: #fff;
+  background: var(--gh-solid-bg);
+  color: var(--gh-solid-fg);
   font-weight: 600;
 }
 .range:focus-visible,
@@ -63,42 +63,42 @@
 .mini:focus-visible,
 .viewAll:focus-visible,
 .attn a:focus-visible {
-  outline: 3px solid #f2b222;
+  outline: 3px solid var(--gh-focus);
   outline-offset: 3px;
 }
 
 /* colour tones for icon chips */
 .t_green {
-  background: #e4f3e3;
-  color: #2e7d32;
+  background: var(--gh-tag-green-bg);
+  color: var(--gh-tag-green-fg);
 }
 .t_gold {
-  background: #fdf0cf;
-  color: #8a5600;
+  background: var(--gh-tag-amber-bg);
+  color: var(--gh-tag-amber-fg);
 }
 .t_blue {
-  background: #e1edfb;
-  color: #1d63b8;
+  background: var(--gh-tag-blue-bg);
+  color: var(--gh-tag-blue-fg);
 }
 .t_purple {
-  background: #ece6f9;
-  color: #6a42c2;
+  background: var(--gh-tag-purple-bg);
+  color: var(--gh-tag-purple-fg);
 }
 .t_teal {
-  background: #dcf3f1;
-  color: #0f7c78;
+  background: var(--gh-tag-teal-bg);
+  color: var(--gh-tag-teal-fg);
 }
 .t_red {
-  background: #fde5e3;
-  color: #c4281c;
+  background: var(--gh-tag-red-bg);
+  color: var(--gh-tag-red-fg);
 }
 .t_orange {
-  background: #fde9d9;
-  color: #a34a00;
+  background: var(--gh-tag-orange-bg);
+  color: var(--gh-tag-orange-fg);
 }
 .t_grey {
-  background: #e9eeea;
-  color: #4a5a52;
+  background: var(--gh-tag-grey-bg);
+  color: var(--gh-tag-grey-fg);
 }
 
 /* big stat cards */
@@ -112,18 +112,18 @@
   align-items: center;
   gap: 16px;
   padding: 20px 22px;
-  border: 1px solid #e6eee8;
+  border: 1px solid var(--gh-border);
   border-radius: 18px;
-  background: #fff;
-  color: #0f2e23;
+  background: var(--gh-surface);
+  color: var(--gh-text);
   text-decoration: none;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
 }
 .stat:hover {
-  border-color: #cfe0d2;
-  box-shadow: 0 8px 24px -18px rgba(15, 46, 35, 0.35);
+  border-color: var(--gh-border-3);
+  box-shadow: 0 8px 24px -18px var(--gh-shadow);
 }
 .statIcon {
   flex: none;
@@ -160,7 +160,7 @@
 .statBody small {
   margin-top: 1px;
   font-size: 0.8rem;
-  color: #56665d;
+  color: var(--gh-text-2);
   white-space: nowrap;
 }
 
@@ -178,9 +178,9 @@
   min-width: 0;
 }
 .panel {
-  border: 1px solid #e6eee8;
+  border: 1px solid var(--gh-border);
   border-radius: 18px;
-  background: #fff;
+  background: var(--gh-surface);
   overflow: hidden;
 }
 .panelHead {
@@ -189,7 +189,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 22px;
-  border-bottom: 1px solid #edf2ee;
+  border-bottom: 1px solid var(--gh-border);
 }
 .panelHead h2 {
   display: flex;
@@ -211,7 +211,7 @@
   height: 18px;
 }
 .viewAll {
-  color: #1f6a2a;
+  color: var(--gh-accent);
   font-size: 0.88rem;
   font-weight: 500;
   text-decoration: none;
@@ -233,13 +233,13 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 22px;
-  border-bottom: 1px solid #edf2ee;
-  color: #0f2e23;
+  border-bottom: 1px solid var(--gh-border);
+  color: var(--gh-text);
   text-decoration: none;
   transition: background-color 0.15s;
 }
 .mini:hover {
-  background: #f5faf6;
+  background: var(--gh-tint-2);
 }
 .miniLabel {
   display: flex;
@@ -247,7 +247,7 @@
   gap: 12px;
   min-width: 0;
   font-size: 0.94rem;
-  color: #3a4a42;
+  color: var(--gh-text-2);
 }
 .miniIcon {
   flex: none;
@@ -256,8 +256,8 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #eef4ef;
-  color: #2e7d32;
+  background: var(--gh-tint);
+  color: var(--gh-accent);
 }
 .miniIcon svg {
   width: 17px;
@@ -282,7 +282,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 22px;
-  border-bottom: 1px solid #edf2ee;
+  border-bottom: 1px solid var(--gh-border);
 }
 .feed li:last-child {
   border-bottom: 0;
@@ -298,19 +298,19 @@
 }
 .feedText span {
   font-size: 0.82rem;
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 .feed time {
   flex: none;
   font-size: 0.82rem;
-  color: #56665d;
+  color: var(--gh-text-2);
   white-space: nowrap;
 }
 .none {
   margin: 0;
   padding: 28px;
   text-align: center;
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 /* side cards */
 .pending {
@@ -321,7 +321,7 @@
   font-size: 2.2rem;
   font-weight: 500;
   line-height: 1.05;
-  color: #c06100;
+  color: var(--gh-tag-orange-fg);
 }
 .pendingRow {
   display: flex;
@@ -329,13 +329,13 @@
   justify-content: space-between;
   gap: 12px;
   margin: 6px 0 16px;
-  color: #46564e;
+  color: var(--gh-text-2);
 }
 .progress {
   height: 10px;
   overflow: hidden;
   border-radius: 5px;
-  background: #fbe9d4;
+  background: var(--gh-tag-orange-bg);
 }
 .progress i {
   display: block;
@@ -363,7 +363,7 @@
   position: absolute;
   inset: 17px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--gh-surface);
 }
 .donut span {
   position: relative;
@@ -399,7 +399,7 @@
   list-style: none;
 }
 .attn li {
-  border-bottom: 1px solid #edf2ee;
+  border-bottom: 1px solid var(--gh-border);
 }
 .attn li:last-child {
   border-bottom: 0;
@@ -415,7 +415,7 @@
   transition: background-color 0.15s;
 }
 .attn a:hover {
-  background: #f5faf6;
+  background: var(--gh-tint-2);
 }
 .clear {
   display: flex;
@@ -423,7 +423,7 @@
   gap: 10px;
   margin: 0;
   padding: 22px;
-  color: #1f6a2a;
+  color: var(--gh-accent);
   font-weight: 500;
 }
 
@@ -435,7 +435,7 @@
     grid-template-columns: repeat(2, 1fr);
   }
   .mini:nth-child(odd) {
-    border-right: 1px solid #edf2ee;
+    border-right: 1px solid var(--gh-border);
   }
 }
 @media (min-width: 1280px) {

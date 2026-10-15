@@ -51,7 +51,9 @@ export function PasswordForm({ wide = false }: { wide?: boolean }) {
           </Form.Item>
         </Col>
       </Row>
-      {wide && <p style={{ margin: "-8px 0 16px", fontSize: 13, color: "#56665d" }}>{hint}</p>}
+      {wide && (
+        <p style={{ margin: "-8px 0 16px", fontSize: 13, color: "var(--gh-text-2)" }}>{hint}</p>
+      )}
       <Button type="primary" htmlType="submit">
         Update password
       </Button>

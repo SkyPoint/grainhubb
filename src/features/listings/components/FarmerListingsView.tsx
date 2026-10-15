@@ -52,7 +52,7 @@ export function FarmerListingsView({ rows, total, page, pageSize, status, counts
           <Link href={`/farmer/listings/${r.id}`}>
             <strong>{v}</strong>
           </Link>
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>{r.gradeQuality}</div>
+          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>{r.gradeQuality}</div>
         </div>
       ),
     },

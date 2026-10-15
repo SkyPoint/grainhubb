@@ -12,6 +12,7 @@ import {
   DashboardOutlined,
   DollarOutlined,
   DownOutlined,
+  GlobalOutlined,
   ExperimentOutlined,
   FileTextOutlined,
   LogoutOutlined,
@@ -25,9 +26,12 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import type { UserRole } from "@/lib/constants/enums";
-import { ROLE_LABEL } from "@/lib/permissions/roles";
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/permissions/roles";
 import { logoutAction } from "@/features/auth/actions";
-import { NAV_ITEMS, type NavIcon, type NavItem } from "./nav-config";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { Bone } from "@/components/ui/Skeletons";
+import { NAV_ITEMS, SITE_NAV_ITEM, type NavIcon, type NavItem } from "./nav-config";
+import { HomeHrefContext } from "./shell-context";
 import styles from "./shell.module.css";
 
 const ICONS: Record<NavIcon, ReactNode> = {
@@ -44,12 +48,15 @@ const ICONS: Record<NavIcon, ReactNode> = {
   reviews: <StarOutlined />,
   mail: <MailOutlined />,
   audit: <AuditOutlined />,
+  site: <GlobalOutlined />,
 };
 
 interface AppShellProps {
   user: { email: string; role: UserRole };
   extraNav?: NavItem[];
   unread?: number;
+  /** Shown while the session loads: the real sidebar with placeholder name and date. */
+  pending?: boolean;
   children: ReactNode;
 }
 
@@ -87,13 +94,19 @@ function displayName(email: string) {
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
-export function AppShell({ user, extraNav = [], unread = 0, children }: AppShellProps) {
+export function AppShell({
+  user,
+  extraNav = [],
+  unread = 0,
+  pending = false,
+  children,
+}: AppShellProps) {
   const pathname = usePathname();
   const isDesktop = useIsDesktop();
   const today = useToday();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const items = [...NAV_ITEMS[user.role], ...extraNav];
+  const items = [...NAV_ITEMS[user.role], ...extraNav, SITE_NAV_ITEM];
   const active = items.find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
   const groups = items.reduce<{ name: string; items: NavItem[] }[]>((acc, i) => {
     const g = acc.find((x) => x.name === i.group);
@@ -101,7 +114,7 @@ export function AppShell({ user, extraNav = [], unread = 0, children }: AppShell
     else acc.push({ name: i.group, items: [i] });
     return acc;
   }, []);
-  const name = displayName(user.email);
+  const name = pending ? "" : displayName(user.email);
   const navOpen = isDesktop ? !hidden : drawerOpen;
 
   useEffect(() => {
@@ -121,7 +134,26 @@ export function AppShell({ user, extraNav = [], unread = 0, children }: AppShell
     >
       <aside id="app-sidebar" className={styles.sidebar} aria-label="Sidebar">
         <div className={styles.brand}>
-          <Image src="/brand/logo-white.png" alt="GrainHubb" width={112} height={75} priority />
+          <Link href="/" aria-label="GrainHubb website">
+            <Image
+              src="/brand/logo-color.png"
+              unoptimized
+              alt="GrainHubb"
+              width={128}
+              height={87}
+              priority
+              className={styles.logoColor}
+            />
+            <Image
+              src="/brand/logo-on-dark.png"
+              unoptimized
+              alt="GrainHubb"
+              width={128}
+              height={82}
+              priority
+              className={styles.logoDark}
+            />
+          </Link>
         </div>
 
         <nav aria-label="Main" className={styles.nav}>
@@ -151,20 +183,20 @@ export function AppShell({ user, extraNav = [], unread = 0, children }: AppShell
         >
           <span className={styles.initials}>{name.slice(0, 2).toUpperCase()}</span>
           <span className={styles.userText}>
-            <b>{name}</b>
+            <b>{pending ? <Bone w={80} h={13} /> : name}</b>
             <span>{ROLE_LABEL[user.role]}</span>
           </span>
         </Link>
       </aside>
 
-      {drawerOpen && (
-        <button
-          type="button"
-          className={styles.backdrop}
-          aria-label="Close menu"
-          onClick={() => setDrawerOpen(false)}
-        />
-      )}
+      <button
+        type="button"
+        className={styles.backdrop}
+        aria-label="Close menu"
+        tabIndex={drawerOpen ? 0 : -1}
+        aria-hidden={!drawerOpen}
+        onClick={() => setDrawerOpen(false)}
+      />
 
       <div className={styles.main}>
         <header className={styles.topbar}>
@@ -180,12 +212,22 @@ export function AppShell({ user, extraNav = [], unread = 0, children }: AppShell
               <MenuOutlined />
             </button>
             <div className={styles.greeting}>
-              <strong>Hello, {name}</strong>
-              <span suppressHydrationWarning>{today || " "}</span>
+              {pending ? (
+                <>
+                  <Bone w={120} h={14} />
+                  <Bone w={170} h={11} style={{ marginTop: 6 }} />
+                </>
+              ) : (
+                <>
+                  <strong>Hello, {name}</strong>
+                  <span suppressHydrationWarning>{today || " "}</span>
+                </>
+              )}
             </div>
           </div>
 
           <div className={styles.topRight}>
+            <ThemeToggle />
             <Link
               href="/account/notifications"
               className={styles.iconBtn}
@@ -209,14 +251,17 @@ export function AppShell({ user, extraNav = [], unread = 0, children }: AppShell
                     disabled: true,
                     label: (
                       <span style={{ display: "block", lineHeight: 1.3 }}>
-                        <strong style={{ display: "block", color: "#0F2E23" }}>
-                          {ROLE_LABEL[user.role]}
-                        </strong>
-                        <span style={{ fontSize: 12, color: "#4a5a52" }}>{user.email}</span>
+                        <strong className={styles.whoName}>{ROLE_LABEL[user.role]}</strong>
+                        <span className={styles.whoMail}>{user.email}</span>
                       </span>
                     ),
                   },
                   { type: "divider" },
+                  {
+                    key: "site",
+                    icon: <GlobalOutlined />,
+                    label: <Link href="/">Visit website</Link>,
+                  },
                   {
                     key: "profile",
                     icon: <UserOutlined />,
@@ -234,7 +279,7 @@ export function AppShell({ user, extraNav = [], unread = 0, children }: AppShell
               <button type="button" className={styles.chip} aria-label="Account menu">
                 <span className={styles.initials}>{name.slice(0, 2).toUpperCase()}</span>
                 <span className={styles.chipText}>
-                  <b>{name}</b>
+                  <b>{pending ? <Bone w={64} h={12} /> : name}</b>
                   <span>{ROLE_LABEL[user.role]}</span>
                 </span>
                 <DownOutlined className={styles.chipCaret} />
@@ -243,7 +288,11 @@ export function AppShell({ user, extraNav = [], unread = 0, children }: AppShell
           </div>
         </header>
 
-        <main className={styles.content}>{children}</main>
+        <main key={pathname} className={styles.content}>
+          <HomeHrefContext.Provider value={ROLE_HOME[user.role]}>
+            {children}
+          </HomeHrefContext.Provider>
+        </main>
       </div>
     </div>
   );

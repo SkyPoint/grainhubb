@@ -1,9 +1,11 @@
 "use server";
 
 import { AuthError } from "next-auth";
+import { eq, sql } from "drizzle-orm";
 import { loginSchema, registerSchema } from "./schemas";
 import { runAction, type ActionResult } from "@/server/actions/safe-action";
 import { db } from "@/server/db";
+import { users } from "@/server/db/schema";
 import { signIn, signOut } from "@/server/auth/auth";
 import { registerAccount } from "@/server/services/accounts";
 import { recordAudit } from "@/server/services/audit";
@@ -36,8 +38,13 @@ export async function loginAction(raw: unknown): Promise<ActionResult<{ redirect
       rateLimitKey: (i) => i.email.toLowerCase(),
       handler: async ({ input }) => {
         await establishSession(input.email, input.password);
-        // Role-aware landing: "/" resolves the signed-in user's dashboard.
-        return { redirectTo: "/" };
+        // Role-aware landing. "/" is the public website, so send the user to their own dashboard.
+        const [row] = await db
+          .select({ role: users.role })
+          .from(users)
+          .where(eq(sql`lower(${users.email})`, input.email.trim().toLowerCase()))
+          .limit(1);
+        return { redirectTo: row ? ROLE_HOME[row.role] : "/" };
       },
     },
     raw,

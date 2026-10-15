@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "@/components/navigation/nav-config";
+import { HomeHrefContext } from "@/components/navigation/shell-context";
 import styles from "./page-header.module.css";
 
 const ALL_ITEMS = Object.values(NAV_ITEMS).flat();
@@ -28,11 +29,12 @@ export function PageHeader({
   extra?: ReactNode;
 }) {
   const section = useSection();
+  const home = useContext(HomeHrefContext);
   return (
     <header className={styles.wrap}>
       {section && (
         <nav aria-label="Breadcrumb" className={styles.crumbs}>
-          <Link href="/" className={styles.home} aria-label="Home">
+          <Link href={home} className={styles.home} aria-label="Dashboard home">
             <svg
               width="15"
               height="15"

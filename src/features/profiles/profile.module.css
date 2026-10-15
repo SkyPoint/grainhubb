@@ -7,9 +7,9 @@
   align-items: center;
   gap: 22px;
   padding: 20px 24px;
-  border: 1px solid #e6eee8;
+  border: 1px solid var(--gh-border);
   border-radius: 18px;
-  background: #fff;
+  background: var(--gh-surface);
 }
 .avatar {
   flex: none;
@@ -33,7 +33,7 @@
 }
 .facts dt {
   font-size: 0.78rem;
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 .facts dd {
   display: flex;

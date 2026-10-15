@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import styles from "../marketing.module.css";
 import { HeroListings, ListingsSkeleton } from "./HeroListings";
 import { LeafIcon, ShieldIcon, TagIcon, TruckIcon } from "./icons";
+import type { Viewer } from "../viewer";
 import { JoinButtons } from "./JoinButtons";
 
 const STATS: { title: string; caption: string; icon: ReactNode }[] = [
@@ -16,7 +17,7 @@ const STATS: { title: string; caption: string; icon: ReactNode }[] = [
   { title: "Safe payments", caption: "Checked before an order paid", icon: <ShieldIcon /> },
 ];
 
-export function Hero() {
+export function Hero({ viewer }: { viewer: Viewer }) {
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
       <Image
@@ -41,7 +42,7 @@ export function Hero() {
             GrainHubb connects farmers, buyers and trucking companies. Farmers list their grain,
             buyers purchase it or make an offer, and truckers bid to haul it.
           </p>
-          <JoinButtons labelId="join-label" />
+          <JoinButtons labelId="join-label" viewer={viewer} />
         </div>
 
         <div className={styles.heroCard}>

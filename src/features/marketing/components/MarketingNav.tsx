@@ -3,16 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { ROLE_DASHBOARD_LABEL, ROLE_HOME, ROLE_SHORT } from "@/lib/permissions/roles";
+import type { Viewer } from "../viewer";
 import styles from "../marketing.module.css";
 
 const LINKS = [
   { href: "#platform", label: "Platform" },
+  { href: "#inside", label: "Inside the app" },
   { href: "#how", label: "How it works" },
   { href: "#roles", label: "Who it's for" },
   { href: "#faq", label: "FAQ" },
 ] as const;
 
-export function MarketingNav() {
+export function MarketingNav({ viewer }: { viewer: Viewer }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -56,11 +60,32 @@ export function MarketingNav() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const dashboard = viewer
+    ? { href: ROLE_HOME[viewer.role], label: ROLE_DASHBOARD_LABEL[viewer.role] }
+    : null;
+
   return (
     <header className={`${styles.nav} ${scrolled || open ? styles.navSolid : ""}`}>
       <div className={`${styles.container} ${styles.navInner}`}>
         <Link href="/" className={styles.brand} aria-label="GrainHubb home">
-          <Image src="/brand/logo-white.png" alt="" width={69} height={46} priority />
+          <Image
+            src="/brand/logo-on-dark.png"
+            unoptimized
+            alt=""
+            width={72}
+            height={46}
+            priority
+            className={styles.logoWhite}
+          />
+          <Image
+            src="/brand/logo-color.png"
+            unoptimized
+            alt=""
+            width={68}
+            height={46}
+            priority
+            className={styles.logoColor}
+          />
         </Link>
 
         <nav aria-label="Primary" className={styles.navLinks}>
@@ -76,9 +101,28 @@ export function MarketingNav() {
         </nav>
 
         <div className={styles.navActions}>
-          <Link href="/login" className={`${styles.btn} ${styles.btnOutline} ${styles.btnSm}`}>
-            Sign in
-          </Link>
+          <ThemeToggle tone="nav" />
+          {dashboard ? (
+            <Link
+              href={dashboard.href}
+              className={`${styles.btn} ${styles.btnDash} ${styles.btnSm}`}
+              data-testid="nav-dashboard"
+              title={dashboard.label}
+              aria-label={dashboard.label}
+            >
+              <span className={styles.dashText}>
+                <small>{ROLE_SHORT[viewer!.role]}</small>
+                <b>Dashboard</b>
+              </span>
+              <span aria-hidden className={styles.dashArrow}>
+                &rarr;
+              </span>
+            </Link>
+          ) : (
+            <Link href="/login" className={`${styles.btn} ${styles.btnOutline} ${styles.btnSm}`}>
+              Sign in
+            </Link>
+          )}
           <button
             ref={toggleRef}
             type="button"
@@ -93,24 +137,38 @@ export function MarketingNav() {
         </div>
       </div>
 
-      <div id="mobile-menu" className={styles.mobileMenu} hidden={!open}>
-        <nav aria-label="Mobile" className={styles.container}>
-          {LINKS.map((l) => (
-            <a key={l.href} href={l.href} onClick={() => setOpen(false)}>
-              {l.label}
-            </a>
-          ))}
-          <Link href="/login" onClick={() => setOpen(false)}>
-            Sign in
-          </Link>
-          <Link
-            href="/register"
-            className={`${styles.btn} ${styles.btnGold}`}
-            onClick={() => setOpen(false)}
-          >
-            Create account
-          </Link>
-        </nav>
+      <div id="mobile-menu" className={styles.mobileMenu} data-open={open || undefined}>
+        <div>
+          <nav aria-label="Mobile" className={styles.container}>
+            {LINKS.map((l) => (
+              <a key={l.href} href={l.href} onClick={() => setOpen(false)}>
+                {l.label}
+              </a>
+            ))}
+            {dashboard ? (
+              <Link
+                href={dashboard.href}
+                className={`${styles.btn} ${styles.btnGold}`}
+                onClick={() => setOpen(false)}
+              >
+                {dashboard.label}
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" onClick={() => setOpen(false)}>
+                  Sign in
+                </Link>
+                <Link
+                  href="/register"
+                  className={`${styles.btn} ${styles.btnGold}`}
+                  onClick={() => setOpen(false)}
+                >
+                  Create account
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
       </div>
     </header>
   );

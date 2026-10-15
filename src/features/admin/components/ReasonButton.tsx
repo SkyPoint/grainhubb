@@ -86,7 +86,7 @@ export function ReasonButton({
           onChange={(e) => setReason(e.target.value)}
           style={{ marginTop: 8, marginBottom: 24 }}
         />
-        {error && <div style={{ color: "#cf1322" }}>{error}</div>}
+        {error && <div style={{ color: "var(--gh-danger)" }}>{error}</div>}
       </Modal>
     </>
   );

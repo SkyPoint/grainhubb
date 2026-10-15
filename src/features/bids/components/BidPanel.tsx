@@ -96,7 +96,7 @@ export function BidPanel({ listingId, listingOpen, bid, otherBidCount }: Props) 
       extra={live && <StatusTag status={live.status} />}
       data-testid="bid-panel"
     >
-      <p style={{ marginTop: 0, color: "#4a5a52" }}>
+      <p style={{ marginTop: 0, color: "var(--gh-text-2)" }}>
         Set your own price for the whole load. Transportation is billed directly to the buyer after
         delivery and is never part of the GrainHubb checkout. If a buyer takes only part of the
         load, you agree the adjusted cost with them directly.{" "}

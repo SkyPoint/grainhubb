@@ -21,6 +21,22 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   ADMIN: "Administrator",
 };
 
+/** Short role name for compact buttons. */
+export const ROLE_SHORT: Record<UserRole, string> = {
+  FARMER: "Farmer",
+  BUYER: "Buyer",
+  TRANSPORT: "Carrier",
+  ADMIN: "Admin",
+};
+
+/** Label for the "go to my dashboard" buttons on the public website. */
+export const ROLE_DASHBOARD_LABEL: Record<UserRole, string> = {
+  FARMER: "Farmer dashboard",
+  BUYER: "Buyer dashboard",
+  TRANSPORT: "Carrier dashboard",
+  ADMIN: "Admin dashboard",
+};
+
 /** Roles that can self-register publicly. Admins are created by seed/CLI only. */
 export const SELF_REGISTER_ROLES = [
   "FARMER",

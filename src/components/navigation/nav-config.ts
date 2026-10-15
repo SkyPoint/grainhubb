@@ -14,7 +14,8 @@ export type NavIcon =
   | "lab"
   | "reviews"
   | "mail"
-  | "audit";
+  | "audit"
+  | "site";
 
 export interface NavItem {
   key: string;
@@ -24,6 +25,15 @@ export interface NavItem {
   /** Section label shown above the item in the sidebar. */
   group: string;
 }
+
+/** Same for every role: leads to the public website. Never highlighted as the active page. */
+export const SITE_NAV_ITEM: NavItem = {
+  key: "site",
+  label: "Visit website",
+  href: "/",
+  icon: "site",
+  group: "Website",
+};
 
 /** Only routes that exist are listed; later phases append Listings, Offers, Orders, Bids... */
 export const NAV_ITEMS: Record<UserRole, NavItem[]> = {

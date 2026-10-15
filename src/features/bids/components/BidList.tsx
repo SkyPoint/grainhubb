@@ -41,7 +41,7 @@ export function BidList({ bids, footnote }: { bids: PublicBidView[]; footnote?: 
 
   return (
     <Card title="Transportation options" data-testid="bid-list">
-      <p style={{ marginTop: 0, color: "#4a5a52" }}>
+      <p style={{ marginTop: 0, color: "var(--gh-text-2)" }}>
         {footnote ??
           "Paid separately to the transportation provider - not included in GrainHubb checkout."}
       </p>

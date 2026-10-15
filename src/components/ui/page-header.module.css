@@ -14,22 +14,22 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #e6f0e7;
-  color: #2e7d32;
+  background: var(--gh-tint);
+  color: var(--gh-accent);
   transition: background-color 0.2s;
 }
 .home:hover {
-  background: #d4e6d6;
+  background: var(--gh-tint-3);
 }
 .home:focus-visible {
-  outline: 3px solid #f2b222;
+  outline: 3px solid var(--gh-focus);
   outline-offset: 2px;
 }
 .sep {
-  color: #8a9a91;
+  color: var(--gh-text-3);
 }
 .crumb {
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 .row {
   display: flex;
@@ -44,11 +44,11 @@
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1.25;
-  color: #0f2e23;
+  color: var(--gh-text);
 }
 .subtitle {
   margin: 4px 0 0;
   font-size: 0.92rem;
-  color: #56665d;
+  color: var(--gh-text-2);
   line-height: 1.5;
 }

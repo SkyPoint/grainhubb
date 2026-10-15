@@ -306,8 +306,8 @@ export function ReviewsAdminView({
       title: "Review",
       render: (_: unknown, r) => (
         <div style={{ maxWidth: 380 }}>
-          <div>{r.comment ?? <em style={{ color: "#4a5a52" }}>No comment</em>}</div>
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>
+          <div>{r.comment ?? <em style={{ color: "var(--gh-text-2)" }}>No comment</em>}</div>
+          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
             {r.buyerName} about {r.targetName} ({r.targetType === "FARMER" ? "seller" : "carrier"})
           </div>
         </div>
@@ -408,7 +408,7 @@ export function PaymentsAdminView({
           <Tag color={r.kind === "REFUND_REQUIRED" ? "red" : "orange"}>
             {r.kind === "REFUND_REQUIRED" ? "Refund required" : "Amount mismatch"}
           </Tag>
-          <div style={{ fontSize: 12, color: "#4a5a52" }}>{r.detail}</div>
+          <div style={{ fontSize: 12, color: "var(--gh-text-2)" }}>{r.detail}</div>
         </div>
       ),
     },

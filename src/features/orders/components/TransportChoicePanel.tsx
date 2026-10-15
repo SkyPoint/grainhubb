@@ -70,7 +70,7 @@ export function TransportChoicePanel({
                 gap: 12,
                 flexWrap: "wrap",
                 padding: "10px 12px",
-                border: "1px solid #e3ece4",
+                border: "1px solid var(--gh-border)",
                 borderRadius: 10,
               }}
             >
@@ -90,7 +90,9 @@ export function TransportChoicePanel({
                 <div>
                   Quote <strong>{usd(o.quotedAmount)}</strong> (whole load)
                 </div>
-                {o.notes && <div style={{ color: "#4a5a52", fontSize: 13 }}>{o.notes}</div>}
+                {o.notes && (
+                  <div style={{ color: "var(--gh-text-2)", fontSize: 13 }}>{o.notes}</div>
+                )}
               </div>
               <Popconfirm
                 title={`Choose ${o.companyName}?`}

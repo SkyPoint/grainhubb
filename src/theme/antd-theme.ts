@@ -1,38 +1,30 @@
-import type { ThemeConfig } from "antd";
+import { theme, type ThemeConfig } from "antd";
 import { brand } from "./tokens";
 
-export const antdTheme: ThemeConfig = {
+export type ThemeMode = "light" | "dark";
+
+const base: ThemeConfig["token"] = {
+  colorPrimary: brand.green,
+  colorInfo: brand.green,
+  colorSuccess: brand.leaf,
+  colorWarning: brand.grain,
+  colorLink: brand.green,
+  colorError: "#cf1322",
+  borderRadius: 10,
+  fontFamily: "var(--font-poppins), system-ui, -apple-system, 'Segoe UI', sans-serif",
+};
+
+const light: ThemeConfig = {
   token: {
-    colorPrimary: brand.green,
-    colorInfo: brand.green,
-    colorSuccess: brand.leaf,
-    colorWarning: brand.grain,
-    colorLink: brand.green,
+    ...base,
     colorTextBase: brand.forest,
     // Antd's default grey text is below WCAG AA contrast on our light backgrounds.
     colorTextSecondary: "#33433b",
     colorTextDescription: "#4a5a52",
     colorTextTertiary: "#4a5a52",
     colorTextPlaceholder: "#5b6b62",
-    colorError: "#cf1322",
-    borderRadius: 10,
-    fontFamily: "var(--font-poppins), system-ui, -apple-system, 'Segoe UI', sans-serif",
   },
   components: {
-    Layout: { headerBg: brand.forest, siderBg: brand.forest, triggerBg: brand.green },
-    Menu: {
-      darkItemBg: brand.forest,
-      darkSubMenuItemBg: brand.forest,
-      darkItemSelectedBg: "rgba(242, 178, 34, 0.16)",
-      darkItemSelectedColor: brand.grain,
-      darkItemHoverBg: "rgba(255, 255, 255, 0.08)",
-      darkItemColor: "rgba(255, 255, 255, 0.85)",
-      itemBorderRadius: 10,
-      itemHeight: 46,
-      itemMarginInline: 12,
-      itemMarginBlock: 4,
-      iconSize: 17,
-    },
     Button: { fontWeight: 500, controlHeightLG: 48 },
     Input: { controlHeightLG: 48 },
     Form: { labelHeight: 24, verticalLabelPadding: "0 0 6px", itemMarginBottom: 20 },
@@ -44,3 +36,46 @@ export const antdTheme: ThemeConfig = {
     },
   },
 };
+
+/** Dark mode uses the brand Forest as the surface and Leaf as the interactive green. */
+const dark: ThemeConfig = {
+  algorithm: theme.darkAlgorithm,
+  token: {
+    ...base,
+    colorPrimary: brand.leaf,
+    colorInfo: brand.leaf,
+    colorLink: brand.leaf,
+    colorSuccess: brand.leaf,
+    colorError: "#ff7875",
+    colorBgBase: brand.forest,
+    colorBgLayout: "#08201a",
+    colorBgContainer: brand.forest,
+    colorBgElevated: "#123a2c",
+    colorBorder: "#265a45",
+    colorBorderSecondary: "#1d4636",
+    colorText: "#eaf3ec",
+    colorTextSecondary: "#b6c9bd",
+    colorTextDescription: "#8aa196",
+    colorTextTertiary: "#8aa196",
+    colorTextPlaceholder: "#7f978b",
+  },
+  components: {
+    // Leaf-green buttons carry Forest text, which keeps contrast well above 4.5:1.
+    Button: {
+      fontWeight: 500,
+      controlHeightLG: 48,
+      primaryColor: brand.forest,
+      primaryShadow: "none",
+    },
+    Input: { controlHeightLG: 48 },
+    Form: { labelHeight: 24, verticalLabelPadding: "0 0 6px", itemMarginBottom: 20 },
+    Table: {
+      headerBg: "#123a2c",
+      borderColor: "#1d4636",
+      rowHoverBg: "#16412f",
+      cellPaddingBlock: 16,
+    },
+  },
+};
+
+export const getAntdTheme = (mode: ThemeMode): ThemeConfig => (mode === "dark" ? dark : light);

@@ -56,7 +56,7 @@ export function MyBidsView({ rows, total, page, pageSize, status, counts }: Prop
           <Link href={`/transport/bids/${r.bid.id}`}>
             <strong>{r.listing.commodityType}</strong>
           </Link>
-          <div style={{ color: "#4a5a52", fontSize: 12 }}>
+          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
             {r.listing.gradeQuality} - {r.listing.location}
           </div>
         </div>

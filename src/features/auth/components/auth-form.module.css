@@ -3,12 +3,12 @@
   margin: 0;
   text-align: right;
   font-size: 0.85rem;
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 .prompt a {
   margin-left: 4px;
   font-weight: 600;
-  color: #1f6a2a;
+  color: var(--gh-accent);
   text-underline-offset: 3px;
 }
 
@@ -24,12 +24,12 @@
   font-size: 1.9rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: #0f2e23;
+  color: var(--gh-text);
 }
 .lead {
   margin: 0 0 24px;
   line-height: 1.55;
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 
 .secure {
@@ -39,8 +39,8 @@
   margin: 22px 0 0;
   padding: 14px 16px;
   border-radius: 14px;
-  background: #eef6ef;
-  color: #1f6a2a;
+  background: var(--gh-tint);
+  color: var(--gh-accent);
 }
 .secure svg {
   flex: none;
@@ -52,30 +52,30 @@
   flex-direction: column;
   font-size: 0.84rem;
   line-height: 1.4;
-  color: #46564e;
+  color: var(--gh-text-2);
 }
 .secure b {
   font-size: 0.88rem;
   font-weight: 500;
-  color: #0f2e23;
+  color: var(--gh-text);
 }
 
 .hint {
   margin: -4px 0 16px;
   font-size: 0.8rem;
-  color: #56665d;
+  color: var(--gh-text-2);
 }
 
 /* Rounded fields with a soft border, matching the cards. */
 .form :global(.ant-input-affix-wrapper),
 .form :global(.ant-input-outlined),
 .form :global(.ant-select-selector) {
-  border-color: #dfe8e1;
+  border-color: var(--gh-border-2);
   border-radius: 12px;
 }
 .form :global(.ant-input-prefix) {
   margin-inline-end: 10px;
-  color: #6b7b72;
+  color: var(--gh-text-3);
 }
 
 /* role dropdown: a calm green field */
@@ -83,13 +83,13 @@
   width: 100%;
 }
 .roleSelect :global(.ant-select-selector) {
-  background: #eaf4ec !important;
-  border-color: #cfe3d3 !important;
+  background: var(--gh-tint) !important;
+  border-color: var(--gh-border-3) !important;
   border-radius: 12px !important;
 }
 .roleSelect b {
   font-weight: 600;
-  color: #0f2e23;
+  color: var(--gh-text);
 }
 
 /* Show/hide-password icon: a comfortable tap target (WCAG 2.2 target size). */
