@@ -4,6 +4,7 @@ import styles from "../marketing.module.css";
 import type { Viewer } from "../viewer";
 import { CheckCircleIcon, TagIcon, TruckIcon } from "./icons";
 import { HeroTicker, TickerFallback } from "./HeroTicker";
+import { HeroVideo } from "./HeroVideo";
 import { JoinButtons } from "./JoinButtons";
 
 /** One deal, start to finish: what happens on GrainHubb in three notifications. */
@@ -39,20 +40,12 @@ export function Hero({ viewer }: { viewer: Viewer }) {
         sizes="100vw"
         className={styles.heroBg}
       />
-      <video
-        className={styles.heroVideo}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
+      {/* The client's original footage at its full 4K resolution, looping with a dissolve. */}
+      <HeroVideo
+        src="/video/hero-4k.mp4"
         poster="/video/hero-poster.webp"
-        aria-hidden
-        tabIndex={-1}
-      >
-        {/* The client's original footage at its full 4K resolution, for every screen. */}
-        <source src="/video/hero-4k.mp4" type="video/mp4" />
-      </video>
+        className={styles.heroVideo}
+      />
       <div className={styles.heroShade} aria-hidden />
 
       <div className={`${styles.container} ${styles.heroMain}`}>
@@ -62,12 +55,16 @@ export function Hero({ viewer }: { viewer: Viewer }) {
             Farmers · Buyers · Carriers
           </p>
           <h1 id="hero-title" className={styles.heroTitle}>
-            The smarter way to trade{" "}
-            <span className={styles.heroAccent}>
-              grain.
-              <svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden>
-                <path d="M4 17 C 60 5, 150 4, 216 13" />
-              </svg>
+            {/* Always exactly two lines; the size follows the width of the text column. */}
+            <span className={styles.titleLine}>The smarter way</span>{" "}
+            <span className={styles.titleLine}>
+              to trade{" "}
+              <span className={styles.heroAccent}>
+                grain.
+                <svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden>
+                  <path d="M4 17 C 60 5, 150 4, 216 13" />
+                </svg>
+              </span>
             </span>
           </h1>
           <p className={styles.heroLead}>

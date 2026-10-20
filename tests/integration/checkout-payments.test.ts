@@ -522,6 +522,9 @@ describe("payment webhook processing", () => {
       .from(s.paymentWebhookEvents)
       .where(eq(s.paymentWebhookEvents.providerEventId, "evt_refund_1"));
     expect(ev.error).toContain("REFUND_REQUIRED");
+
+    // money was taken, so the seller can open the order from the "Refund needed" notification
+    expect(await getFarmerOrder(db, listing.farmerProfileId, order.id)).not.toBeNull();
   });
 
   it("payment racing the expiry job: exactly one consistent outcome", async () => {

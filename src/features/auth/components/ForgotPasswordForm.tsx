@@ -37,7 +37,7 @@ export function ForgotPasswordForm() {
             <Alert
               type="success"
               showIcon
-              title={`If an account exists for ${sentTo}, we have sent a link to reset the password. It works once and expires in 60 minutes.`}
+              title={`If ${sentTo} is registered with GrainHubb, a reset link is on its way. It works once and expires in 60 minutes. Addresses that are not registered do not get an email.`}
               style={{ marginBottom: 16 }}
             />
             <p className={styles.hint}>

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
@@ -498,10 +498,15 @@ export async function getBuyerOrders(
 
 /**
  * Client rule: an order only exists once it is paid. A checkout the buyer has not paid for (or that
- * expired or was cancelled unpaid) is never shown to the seller as an order.
+ * expired or was cancelled unpaid) is never shown to the seller as an order. An order whose payment
+ * arrived after it expired is shown, because money was taken and the seller has to refund it.
  */
 export const SELLER_VISIBLE_ORDER_STATUSES = ["PAID", "COMPLETED"] as const satisfies OrderStatus[];
-const sellerVisible = () => inArray(s.orders.orderStatus, [...SELLER_VISIBLE_ORDER_STATUSES]);
+const sellerVisible = () =>
+  or(
+    inArray(s.orders.orderStatus, [...SELLER_VISIBLE_ORDER_STATUSES]),
+    sql`exists (select 1 from ${s.paymentAttempts} pa where pa.order_id = ${s.orders.id} and pa.status = 'SUCCEEDED')`,
+  );
 
 export async function getFarmerOrders(
   db: Db,

@@ -16,7 +16,7 @@ interface Copy {
 }
 
 const LOGIN: Copy = {
-  photo: "/photos/photo-1.webp",
+  photo: "/photos/adobestock-276359933.jpeg",
   position: "30% 50%",
   headline: (
     <>
@@ -32,7 +32,7 @@ const LOGIN: Copy = {
 };
 
 const REGISTER: Copy = {
-  photo: "/photos/grain-hero.webp",
+  photo: "/photos/grainhubb-grain-photo-1.jpeg",
   position: "60% 50%",
   headline: (
     <>

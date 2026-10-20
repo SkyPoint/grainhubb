@@ -19,6 +19,8 @@ import {
   MAX_EMAIL_ATTEMPTS,
   processOutbox,
   type SendMail,
+  deleteNotifications,
+  getNotification,
 } from "@/server/services/notifications";
 import { db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
 
@@ -185,6 +187,44 @@ describe("in-app inbox", () => {
     await markRead(db, farmer.user.id);
     expect(await getUnreadCount(db, farmer.user.id)).toBe(0);
     expect((await getNotifications(db, farmer.user.id)).every((x) => x.read)).toBe(true);
+  });
+
+  it("marks a single notification read, leaving the others unread", async () => {
+    const { farmer, l } = await listing();
+    const buyer = await makeBuyer();
+    await submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 4, quantity: 10 });
+    await submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 4.1, quantity: 10 });
+    const [first, second] = await getNotifications(db, farmer.user.id);
+    await markRead(db, farmer.user.id, [first.id]);
+    expect((await getNotification(db, farmer.user.id, first.id))?.read).toBe(true);
+    expect((await getNotification(db, farmer.user.id, second.id))?.read).toBe(false);
+    expect(await getUnreadCount(db, farmer.user.id)).toBe(1);
+  });
+
+  it("deletes only the owner's notifications, and 'delete read' keeps unread ones", async () => {
+    const { farmer, l } = await listing();
+    const buyer = await makeBuyer();
+    await submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 4, quantity: 10 });
+    await submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 4.1, quantity: 10 });
+    await submitOffer(db, buyer.profile.id, l.id, { pricePerBushel: 4.2, quantity: 10 });
+    const [a, b, c] = await getNotifications(db, farmer.user.id);
+
+    // someone else cannot delete (or even see) the farmer's notification
+    await deleteNotifications(db, buyer.user.id, { ids: [a.id] });
+    expect(await getNotification(db, buyer.user.id, a.id)).toBeNull();
+    expect(await getNotification(db, farmer.user.id, a.id)).not.toBeNull();
+
+    await deleteNotifications(db, farmer.user.id, { ids: [a.id] });
+    expect(await getNotification(db, farmer.user.id, a.id)).toBeNull();
+
+    await markRead(db, farmer.user.id, [b.id]);
+    await deleteNotifications(db, farmer.user.id, { onlyRead: true });
+    const left = (await getNotifications(db, farmer.user.id)).map((n) => n.id);
+    expect(left).toEqual([c.id]); // the unread one stays
+
+    // an empty request deletes nothing
+    await deleteNotifications(db, farmer.user.id, {});
+    expect(await getNotifications(db, farmer.user.id)).toHaveLength(1);
   });
 });
 

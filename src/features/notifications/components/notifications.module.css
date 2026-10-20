@@ -1,0 +1,116 @@
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.card {
+  overflow: hidden;
+  border: 1px solid var(--gh-border);
+  border-radius: 18px;
+  background: var(--gh-surface);
+}
+.empty {
+  padding: 40px 0;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 12px;
+  border-bottom: 1px solid var(--gh-border);
+}
+.item:last-child {
+  border-bottom: 0;
+}
+.item[data-unread] {
+  background: var(--gh-tint-2);
+}
+.item:hover {
+  background: var(--gh-hover);
+}
+.open {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 8px 16px 20px;
+  color: var(--gh-text);
+  text-decoration: none;
+}
+.open:focus-visible {
+  outline: 3px solid var(--gh-focus);
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--gh-border-3);
+}
+.item[data-unread] .dot {
+  background: var(--gh-green);
+  box-shadow: 0 0 0 4px var(--gh-tint);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.text b {
+  font-weight: 500;
+}
+.item[data-unread] .text b {
+  font-weight: 600;
+}
+.text span {
+  font-size: 0.86rem;
+  color: var(--gh-text-2);
+}
+.open time {
+  align-self: start;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--gh-text-2);
+  white-space: nowrap;
+}
+.rowActions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 599px) {
+  .open {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-left: 14px;
+  }
+  .open time {
+    grid-column: 2;
+    margin-top: 0;
+  }
+}
+
+/* No motion on this page: rows change state instantly. */
+.card,
+.card * {
+  transition: none !important;
+  animation: none !important;
+}

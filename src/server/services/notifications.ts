@@ -194,6 +194,47 @@ export async function getUnreadCount(db: Db, userId: string): Promise<number> {
   return row?.n ?? 0;
 }
 
+/** One notification, only if it belongs to the user. */
+export async function getNotification(
+  db: Db,
+  userId: string,
+  id: string,
+): Promise<NotificationRow | null> {
+  const [r] = await db
+    .select()
+    .from(s.notifications)
+    .where(and(eq(s.notifications.id, id), eq(s.notifications.userId, userId)));
+  if (!r) return null;
+  return {
+    id: r.id,
+    type: r.type,
+    title: r.title,
+    body: r.body,
+    entityType: r.relatedEntityType,
+    entityId: r.relatedEntityId,
+    read: r.readAt !== null,
+    createdAt: r.createdAt,
+  };
+}
+
+/** Deletes the given notifications, or every read one when `onlyRead` is set. Scoped to the owner. */
+export async function deleteNotifications(
+  db: Db,
+  userId: string,
+  opts: { ids?: string[]; onlyRead?: boolean },
+): Promise<void> {
+  if (!opts.onlyRead && !(opts.ids && opts.ids.length > 0)) return;
+  await db
+    .delete(s.notifications)
+    .where(
+      and(
+        eq(s.notifications.userId, userId),
+        opts.ids && opts.ids.length > 0 ? inArray(s.notifications.id, opts.ids) : undefined,
+        opts.onlyRead ? sql`${s.notifications.readAt} is not null` : undefined,
+      ),
+    );
+}
+
 /** Marks the given notifications (or all, when ids omitted) read. Scoped to the owner. */
 export async function markRead(db: Db, userId: string, ids?: string[]): Promise<void> {
   const owner = eq(s.notifications.userId, userId);

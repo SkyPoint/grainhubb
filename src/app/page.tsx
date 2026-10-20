@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     title: "GrainHubb | Buy, sell and ship grain",
     description: "The marketplace where farmers, buyers and trucking companies meet.",
     type: "website",
-    images: [{ url: "/photos/grain-hero.webp", width: 1920, height: 1280 }],
+    images: [{ url: "/photos/grainhubb-grain-photo-1.jpeg", width: 1920, height: 1280 }],
   },
   twitter: { card: "summary_large_image" },
 };

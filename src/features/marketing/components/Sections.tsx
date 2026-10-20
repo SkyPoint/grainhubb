@@ -16,7 +16,13 @@ import { RoleShowcase } from "./RoleShowcase";
 export function ProblemSolution() {
   return (
     <section className={`${styles.section} ${styles.problem}`} aria-labelledby="problem-title">
-      <Image src="/photos/photo-2.webp" alt="" fill sizes="100vw" className={styles.problemBg} />
+      <Image
+        src="/photos/adobestock-296640317.jpeg"
+        alt=""
+        fill
+        sizes="100vw"
+        className={styles.problemBg}
+      />
       <div className={styles.problemShade} aria-hidden />
       <div className={`${styles.container} ${styles.problemInner}`}>
         <Reveal>
@@ -102,7 +108,13 @@ const STEPS: { n: string; title: string; body: string; icon: ReactNode }[] = [
 export function HowItWorks() {
   return (
     <section id="how" className={`${styles.section} ${styles.how}`} aria-labelledby="how-title">
-      <Image src="/photos/grain-hero.webp" alt="" fill sizes="100vw" className={styles.howBg} />
+      <Image
+        src="/photos/grainhubb-grain-photo-1.jpeg"
+        alt=""
+        fill
+        sizes="100vw"
+        className={styles.howBg}
+      />
       <div className={styles.howShade} aria-hidden />
       <div className={`${styles.container} ${styles.howInner}`}>
         <Reveal>
@@ -223,7 +235,13 @@ export function Faq() {
 export function FinalCta({ viewer }: { viewer: Viewer }) {
   return (
     <section className={styles.finalCta} aria-labelledby="cta-title">
-      <Image src="/photos/truck-sunset.webp" alt="" fill sizes="100vw" className={styles.ctaBg} />
+      <Image
+        src="/photos/truck-with-grain-at-sunset.jpg"
+        alt=""
+        fill
+        sizes="100vw"
+        className={styles.ctaBg}
+      />
       <div className={styles.ctaShade} aria-hidden />
       <div className={`${styles.container} ${styles.ctaInner}`}>
         <Reveal>
@@ -274,7 +292,13 @@ function accountColumn(viewer: Viewer) {
 export function MarketingFooter({ viewer }: { viewer: Viewer }) {
   return (
     <footer className={styles.footer}>
-      <Image src="/photos/photo-1.webp" alt="" fill sizes="100vw" className={styles.footerBg} />
+      <Image
+        src="/photos/adobestock-276359933.jpeg"
+        alt=""
+        fill
+        sizes="100vw"
+        className={styles.footerBg}
+      />
       <div className={styles.footerShade} aria-hidden />
       <div className={`${styles.container} ${styles.footerMain}`}>
         <div className={styles.footerBrand}>

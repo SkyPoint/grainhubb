@@ -256,10 +256,14 @@
   display: grid;
   place-items: center;
   background: transparent;
-  border: 1px solid var(--nav-line);
-  border-radius: 10px;
+  border: 0;
+  border-radius: 50%;
   color: var(--nav-fg);
   cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+.menuBtn:hover {
+  background: color-mix(in srgb, var(--nav-fg) 12%, transparent);
 }
 .burger,
 .burger::before,
@@ -336,9 +340,12 @@
     --nav-h-solid: 76px;
     --logo-h-solid: 52px;
   }
+}
+/* The full link row needs about 1100px; narrower screens use the menu button so nothing squashes. */
+@media (min-width: 1100px) {
   .navInner {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   }
   .navLinks {
     display: flex;
@@ -352,10 +359,15 @@
     display: none;
   }
 }
-@media (max-width: 899px) {
+@media (max-width: 1099px) {
   .navActions .btn {
     display: none;
   }
+}
+/* button labels never break onto two lines */
+.btn,
+.navLinks a {
+  white-space: nowrap;
 }
 
 /* ---------- typography ---------- */
@@ -453,7 +465,10 @@
   padding-bottom: 40px;
 }
 .heroCopy {
-  max-width: 44rem;
+  width: 100%;
+  max-width: 48rem;
+  /* the title sizes itself from this column's width */
+  container-type: inline-size;
 }
 .heroCopy > * {
   animation: rise 0.8s var(--ease) both;
@@ -1814,6 +1829,11 @@ html:has(.root) {
 /* A slow drift on the footage adds depth without distracting. */
 .heroVideo {
   animation: heroDrift 26s var(--ease) both;
+  transition: opacity 1.2s ease;
+}
+/* End of each pass: fade onto the opening frame underneath, so the loop dissolves instead of jumping */
+.heroVideo[data-fade="out"] {
+  opacity: 0;
 }
 @keyframes heroDrift {
   from {
@@ -1823,10 +1843,11 @@ html:has(.root) {
 
 .heroTitle {
   margin: 0;
-  max-width: 13ch;
-  font-size: clamp(2.5rem, 10vw, 3.4rem);
+  /* Fill the text column on two lines, up to the original desktop size (6.2rem). "The smarter way"
+     is about 8.3em wide, so 100cqi / 8.6 keeps it on one line with a little room to spare. */
+  font-size: min(6.2rem, calc(100cqi / 8.6));
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1.04;
   letter-spacing: -0.045em;
   text-wrap: balance;
   text-shadow: var(--h-title-shadow);
@@ -1941,10 +1962,6 @@ html:has(.root) {
 }
 
 @media (min-width: 960px) {
-  .heroTitle {
-    max-width: 15ch;
-    font-size: clamp(3.6rem, 6vw, 6.2rem);
-  }
   .heroCtas {
     margin-top: 40px;
   }
@@ -2328,4 +2345,144 @@ html:has(.root) {
 }
 :global([data-theme="light"]) .heroShade::before {
   display: none;
+}
+
+.titleLine {
+  display: block;
+  white-space: nowrap;
+}
+
+/* ======================================================================
+   Scrolled nav: the bar lifts off the page into a floating glass pill,
+   with the links grouped in their own inner pill. Everything eases.
+   ====================================================================== */
+.nav {
+  --pill-bg: rgba(15, 46, 35, 0.8);
+  --pill-line: rgba(255, 255, 255, 0.14);
+  --pill-shadow: 0 22px 48px -26px rgba(0, 0, 0, 0.7);
+  --links-bg: rgba(255, 255, 255, 0.06);
+  --links-line: rgba(255, 255, 255, 0.14);
+  padding-top: 0;
+  transition:
+    padding-top 0.5s var(--ease),
+    color 0.35s ease;
+}
+:global([data-theme="light"]) .nav {
+  --pill-bg: rgba(255, 255, 255, 0.86);
+  --pill-line: rgba(15, 46, 35, 0.08);
+  --pill-shadow: 0 22px 48px -28px rgba(15, 46, 35, 0.35);
+  --links-bg: rgba(15, 46, 35, 0.03);
+  --links-line: rgba(15, 46, 35, 0.1);
+}
+/* the full-width bar background is gone: the pill carries the surface now */
+.navSolid,
+:global([data-theme="light"]) .navSolid {
+  padding-top: 12px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.navInner {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background-color: transparent;
+  transition:
+    height 0.45s var(--ease),
+    width 0.5s var(--ease),
+    max-width 0.5s var(--ease),
+    padding 0.5s var(--ease),
+    border-radius 0.5s var(--ease),
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    box-shadow 0.5s var(--ease);
+}
+.navSolid .navInner {
+  width: calc(100% - 24px);
+  max-width: 1180px;
+  padding-inline: 22px 10px;
+  border-color: var(--pill-line);
+  border-radius: 999px;
+  background-color: var(--pill-bg);
+  box-shadow: var(--pill-shadow);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+}
+/* links sit in their own soft inner pill once the bar floats */
+.navLinks {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition:
+    padding 0.5s var(--ease),
+    gap 0.5s var(--ease),
+    background-color 0.4s ease,
+    border-color 0.4s ease;
+}
+.navSolid .navLinks {
+  gap: 6px;
+  padding: 5px;
+  border-color: var(--links-line);
+  background-color: var(--links-bg);
+}
+.navLinks a {
+  border-radius: 999px;
+  transition:
+    color 0.25s ease,
+    background-size 0.3s var(--ease),
+    background-color 0.25s ease,
+    padding 0.5s var(--ease);
+}
+.navSolid .navLinks a {
+  padding: 8px 16px;
+  background-image: none;
+}
+.navSolid .navLinks a:hover,
+.navSolid .navLinks a[aria-current="location"] {
+  background-color: var(--links-line);
+}
+/* the mobile menu opens as a matching rounded panel under the pill */
+.navSolid .mobileMenu > div {
+  width: calc(100% - 24px);
+  margin: 8px auto 0;
+  border: 1px solid var(--pill-line);
+  border-radius: 24px;
+  background: var(--pill-bg);
+  box-shadow: var(--pill-shadow);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+}
+.navSolid .mobileMenu nav {
+  padding-inline: 20px;
+}
+@media (max-width: 1099px) {
+  .navSolid .navInner {
+    padding-inline: 16px 8px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .navSolid .navInner,
+  .navSolid .mobileMenu > div {
+    background: var(--forest);
+  }
+  :global([data-theme="light"]) .navSolid .navInner,
+  :global([data-theme="light"]) .navSolid .mobileMenu > div {
+    background: #fff;
+  }
+}
+
+/* "grain." gets its own halo so the gold never melts into the wheat behind it */
+.heroAccent {
+  text-shadow:
+    0 2px 22px rgba(0, 0, 0, 0.75),
+    0 0 8px rgba(0, 0, 0, 0.5),
+    0 0 2px rgba(0, 0, 0, 0.6);
+}
+:global([data-theme="light"]) .heroAccent {
+  color: #9a6400;
+  text-shadow:
+    0 0 22px rgba(255, 255, 255, 1),
+    0 0 10px rgba(255, 255, 255, 0.95),
+    0 0 3px rgba(255, 255, 255, 0.95);
 }

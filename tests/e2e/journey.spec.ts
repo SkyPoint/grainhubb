@@ -343,6 +343,26 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   const inbox = page.getByTestId("notification-list");
   await expect(inbox).toContainText("New offer on");
   await expect(inbox).toContainText("review");
+  // one notification can be marked read on its own
+  const markOne = page.getByRole("button", { name: /^Mark ".*" as read$/ });
+  await expect(markOne.first()).toBeVisible();
+  const unreadBefore = await markOne.count();
+  await markOne.first().click();
+  await expect(markOne).toHaveCount(unreadBefore - 1);
+  // clicking a notification opens what it is about
+  await inbox
+    .getByRole("link", { name: /New offer on/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/farmer\/offers/);
+  // and one can be deleted
+  await page.goto("/account/notifications");
+  // the list shows the latest 50, so check that this particular notification is gone
+  const firstRow = page.getByTestId("notification-list").getByRole("listitem").first();
+  const openHref = await firstRow.getByRole("link").first().getAttribute("href");
+  await firstRow.getByRole("button", { name: /^Delete "/ }).click();
+  await expect(page.getByText("Notification deleted")).toBeVisible();
+  await expect(page.locator(`a[href="${openHref}"]`)).toHaveCount(0);
 
   // ================================================================== 12. admin oversight + moderation
   const { ctx: aCtx, page: a } = await as(browser, admin);

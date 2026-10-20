@@ -188,7 +188,7 @@ function FeatureTiles({ snap }: { snap: Snap }) {
         title="See what's available at a glance"
         body="Every listing shows how much grain is left to buy, how much a buyer is already holding, and how much has sold. It updates as deals happen, so you're never guessing."
         delay={0}
-        photo="/photos/photo-1.webp"
+        photo="/photos/adobestock-276359933.jpeg"
         alt="Golden wheat in the evening light"
         position="60% 40%"
         chip={chipFor(snap, liveStock)}
@@ -202,7 +202,7 @@ function FeatureTiles({ snap }: { snap: Snap }) {
         title="Pay the asking price, or offer less"
         body="Buy at the asking price and your bushels are held while you check out. Or make a lower offer: the seller simply accepts or declines."
         delay={80}
-        photo="/photos/photo-3.webp"
+        photo="/photos/adobestock-305407613.jpeg"
         alt="Corn being poured into a truck"
         position="45% 30%"
         chip={chipFor(snap, livePrice)}
@@ -216,7 +216,7 @@ function FeatureTiles({ snap }: { snap: Snap }) {
         title="Find a truck after the sale"
         body="Trucking companies bid on the load. Compare quotes and ratings, pick one or use your own. Freight is paid straight to the carrier."
         delay={160}
-        photo="/photos/grain-truck.webp"
+        photo="/photos/grain-truck.jpg"
         alt="A grain tanker truck parked at a grain elevator"
         position="40% 45%"
       >

@@ -137,7 +137,10 @@ export function RoleDashboard({
               <li key={a.id}>
                 <span className={styles.feedDot} aria-hidden />
                 <div className={styles.feedText}>
-                  <b>{a.href ? <Link href={a.href}>{a.title}</Link> : a.title}</b>
+                  <b>
+                    {/* a plain link: opening marks it read, then forwards to what it is about */}
+                    <a href={`/account/notifications/${a.id}/open`}>{a.title}</a>
+                  </b>
                   {a.body && <span>{a.body}</span>}
                 </div>
                 <time dateTime={new Date(a.createdAt).toISOString()}>{ago(a.createdAt)}</time>
