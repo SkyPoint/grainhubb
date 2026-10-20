@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
@@ -496,6 +496,13 @@ export async function getBuyerOrders(
   };
 }
 
+/**
+ * Client rule: an order only exists once it is paid. A checkout the buyer has not paid for (or that
+ * expired or was cancelled unpaid) is never shown to the seller as an order.
+ */
+export const SELLER_VISIBLE_ORDER_STATUSES = ["PAID", "COMPLETED"] as const satisfies OrderStatus[];
+const sellerVisible = () => inArray(s.orders.orderStatus, [...SELLER_VISIBLE_ORDER_STATUSES]);
+
 export async function getFarmerOrders(
   db: Db,
   farmerProfileId: string,
@@ -503,6 +510,7 @@ export async function getFarmerOrders(
 ): Promise<Page<OrderListRow>> {
   const where = and(
     eq(s.orders.farmerProfileId, farmerProfileId),
+    sellerVisible(),
     q.status ? eq(s.orders.orderStatus, q.status) : undefined,
   );
   const [rows, [count]] = await Promise.all([
@@ -620,7 +628,9 @@ export async function getFarmerOrder(db: Db, farmerProfileId: string, orderId: s
     })
     .from(s.orders)
     .innerJoin(s.buyerProfiles, eq(s.orders.buyerProfileId, s.buyerProfiles.id))
-    .where(and(eq(s.orders.id, orderId), eq(s.orders.farmerProfileId, farmerProfileId)));
+    .where(
+      and(eq(s.orders.id, orderId), eq(s.orders.farmerProfileId, farmerProfileId), sellerVisible()),
+    );
   return row ? loadOrderDetail(db, row.order, row.company || row.name) : null;
 }
 
@@ -631,7 +641,7 @@ export async function getOrderCounts(
   const where =
     "buyerProfileId" in who
       ? eq(s.orders.buyerProfileId, who.buyerProfileId)
-      : eq(s.orders.farmerProfileId, who.farmerProfileId);
+      : and(eq(s.orders.farmerProfileId, who.farmerProfileId), sellerVisible());
   const rows = await db
     .select({ status: s.orders.orderStatus, n: sql<number>`count(*)::int` })
     .from(s.orders)

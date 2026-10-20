@@ -43,16 +43,11 @@ export default async function FarmerDashboard() {
           icon: "listings",
         },
         { label: "Pending offers", value: offers.PENDING, href: "/farmer/offers", icon: "offers" },
-        {
-          label: "Awaiting payment",
-          value: orders.PENDING_PAYMENT,
-          href: "/farmer/orders",
-          icon: "payment",
-        },
-        { label: "Paid orders", value: orders.PAID, href: "/farmer/orders", icon: "paid" },
+        { label: "Sold out listings", value: counts.SOLD, href: "/farmer/listings", icon: "paid" },
+        { label: "Paid orders", value: orders.PAID, href: "/farmer/orders", icon: "payment" },
       ]}
       emptyTitle="No activity yet"
-      emptyHint="Offers, orders and payment updates will show up here as they happen."
+      emptyHint="Offers and paid orders will show up here as they happen."
       activity={activity}
     />
   );

@@ -81,8 +81,10 @@ test("direct purchase reserves stock, shows a countdown, and cancelling releases
   await expect(page.getByText("250 bu").first()).toBeVisible();
   // ...and can no longer be cancelled outright (a reservation exists)
   await expect(page.getByRole("button", { name: "Cancel listing" })).toHaveCount(0);
+  // ...but an unpaid checkout is not an order: the seller does not see it in Orders
   await page.goto("/farmer/orders");
-  await expect(page.getByText(name)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+  await expect(page.getByText(name)).toHaveCount(0);
 
   // Buyer cancels: stock returns
   await b.goto(orderUrl);
@@ -252,13 +254,12 @@ test("access control: orders, lab and cron are protected", async ({ page, browse
   await expect(o.getByText("Page not found")).toBeVisible();
   await other.close();
 
-  // The seller can see the order but cannot cancel it (buyer-only action)
+  // The order is unpaid, so for the seller it does not exist yet: not listed, and its page is not found
   await f.goto("/farmer/orders");
-  await f
-    .getByRole("link", { name: /GH-\d+/ })
-    .first()
-    .click();
-  await expect(f.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
+  await expect(f.getByRole("heading", { name: "Orders" })).toBeVisible();
+  await expect(f.getByText(name)).toHaveCount(0);
+  await f.goto(orderUrl.replace("/buyer/orders/", "/farmer/orders/"));
+  await expect(f.getByText("Page not found")).toBeVisible();
 
   // tidy
   await page.goto(orderUrl);

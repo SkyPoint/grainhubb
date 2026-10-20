@@ -36,7 +36,7 @@ export default async function BuyerDashboard() {
       stats={[
         { label: "Active offers", value: offers.PENDING, href: "/buyer/offers", icon: "offers" },
         {
-          label: "Awaiting payment",
+          label: "Checkouts to complete",
           value: orders.PENDING_PAYMENT,
           href: "/buyer/orders",
           icon: "payment",

@@ -9,6 +9,9 @@ import {
   cancelOrder,
   directPurchase,
   expireReservations,
+  getFarmerOrder,
+  getFarmerOrders,
+  getOrderCounts,
   type PurchaseOptions,
 } from "@/server/services/orders";
 import { getPaymentState, processPaymentEvent, startCheckout } from "@/server/services/payments";
@@ -546,5 +549,52 @@ describe("payment webhook processing", () => {
       const o = await orderRow(order.id);
       expect(["PAID", "CANCELLED"]).toContain(o.orderStatus);
     }
+  });
+});
+
+describe("client rule: an order only exists once it is paid (seller's view)", () => {
+  const page = { page: 1, pageSize: 50 };
+
+  it("an unpaid checkout is invisible to the seller; the same order appears once paid", async () => {
+    const { farmer, listing } = await market();
+    const { buyer, order } = await orderFor(listing.id);
+
+    // reserved but unpaid: not an order for the seller
+    expect((await getFarmerOrders(db, farmer.profile.id, page)).total).toBe(0);
+    expect(await getFarmerOrder(db, farmer.profile.id, order.id)).toBeNull();
+    expect((await getOrderCounts(db, { farmerProfileId: farmer.profile.id })).PENDING_PAYMENT).toBe(
+      0,
+    );
+
+    await payFor(buyer, order.id);
+
+    const after = await getFarmerOrders(db, farmer.profile.id, page);
+    expect(after.total).toBe(1);
+    expect(after.rows[0].order.id).toBe(order.id);
+    expect((await getFarmerOrder(db, farmer.profile.id, order.id))?.order.orderStatus).toBe("PAID");
+    expect((await getOrderCounts(db, { farmerProfileId: farmer.profile.id })).PAID).toBe(1);
+  });
+
+  it("a checkout cancelled or expired before payment never shows up for the seller", async () => {
+    const { farmer, listing } = await market();
+    const { buyer, order } = await orderFor(listing.id);
+    await cancelOrder(db, asBuyer(buyer), order.id);
+    const second = await orderFor(listing.id);
+    await expireReservations(db, {
+      now: new Date(Date.now() + 24 * 60 * 60_000),
+      listingId: listing.id,
+    });
+    expect((await getFarmerOrders(db, farmer.profile.id, page)).total).toBe(0);
+    expect(await getFarmerOrder(db, farmer.profile.id, second.order.id)).toBeNull();
+    const counts = await getOrderCounts(db, { farmerProfileId: farmer.profile.id });
+    expect(counts.CANCELLED + counts.PENDING_PAYMENT).toBe(0);
+  });
+
+  it("the buyer still sees their own unpaid checkout so they can pay it", async () => {
+    const { listing } = await market();
+    const { buyer } = await orderFor(listing.id);
+    expect((await getOrderCounts(db, { buyerProfileId: buyer.profile.id })).PENDING_PAYMENT).toBe(
+      1,
+    );
   });
 });

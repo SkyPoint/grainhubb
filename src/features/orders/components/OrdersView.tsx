@@ -104,17 +104,20 @@ export function OrdersView({ role, rows, total, page, pageSize, status, counts }
       <PageHeader
         title={role === "buyer" ? "My orders" : "Orders"}
         subtitle={
-          role === "buyer" ? "Your purchases and their progress." : "Purchases of your grain."
+          role === "buyer" ? "Your purchases and their progress." : "Paid purchases of your grain."
         }
       />
-      <Tabs
-        activeKey={status ?? "ALL"}
-        onChange={(k) => go({ status: k === "ALL" ? undefined : k, page: 1 })}
-        items={[
-          { key: "ALL", label: `All (${all})` },
-          ...ORDER_STATUSES.map((s) => ({ key: s, label: `${humanize(s)} (${counts[s]})` })),
-        ]}
-      />
+      {/* Farmers only ever see paid orders, so status tabs are for the buyer's own list. */}
+      {role === "buyer" && (
+        <Tabs
+          activeKey={status ?? "ALL"}
+          onChange={(k) => go({ status: k === "ALL" ? undefined : k, page: 1 })}
+          items={[
+            { key: "ALL", label: `All (${all})` },
+            ...ORDER_STATUSES.map((s) => ({ key: s, label: `${humanize(s)} (${counts[s]})` })),
+          ]}
+        />
+      )}
       <Table<OrderRowView>
         rowKey={(r) => r.order.id}
         columns={columns}
@@ -122,7 +125,7 @@ export function OrdersView({ role, rows, total, page, pageSize, status, counts }
         scroll={{ x: "max-content" }}
         locale={{
           emptyText: (
-            <Empty description="No orders yet">
+            <Empty description={role === "buyer" ? "No orders yet" : "No paid orders yet"}>
               {role === "buyer" && (
                 <Link href="/buyer/marketplace">
                   <Button type="primary">Browse the marketplace</Button>
