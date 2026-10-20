@@ -56,6 +56,8 @@ test.describe("sign in", () => {
   test("signing out ends the session", async ({ page }) => {
     await login(page, "buyer@grainhubb.local");
     await expect(page).toHaveURL(/\/buyer\/dashboard/);
+    // wait until the dashboard has finished loading, as a person would before signing out
+    await expect(page.getByRole("heading", { name: "Buyer dashboard" })).toBeVisible();
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByText("Sign out").click();
     await expect(page).toHaveURL(/\/login/);
@@ -69,7 +71,7 @@ test.describe("registration", () => {
     const email = `e2e-buyer-${Date.now()}@example.com`;
     await page.goto("/register");
     await page.getByLabel("Full name").fill("E2E Buyer");
-    await page.getByLabel("Phone").fill("402-555-0111");
+    await page.getByLabel("Phone", { exact: true }).fill("402-555-0111");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
     await page.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
@@ -81,7 +83,7 @@ test.describe("registration", () => {
   test("duplicate email is rejected with a field error", async ({ page }) => {
     await page.goto("/register");
     await page.getByLabel("Full name").fill("Dup");
-    await page.getByLabel("Phone").fill("402-555-0111");
+    await page.getByLabel("Phone", { exact: true }).fill("402-555-0111");
     await page.getByLabel("Email").fill("buyer@grainhubb.local");
     await page.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
     await page.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
@@ -90,8 +92,8 @@ test.describe("registration", () => {
   });
 
   test("transport registration asks for company fields", async ({ page }) => {
-    await page.goto("/register");
-    await page.getByText("Transportation", { exact: true }).click();
+    await page.goto("/register?role=carrier");
+    await page.waitForLoadState("networkidle");
     await expect(page.getByLabel("Company name")).toBeVisible();
     await expect(page.getByLabel("Contact name")).toBeVisible();
   });

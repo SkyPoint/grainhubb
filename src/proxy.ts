@@ -29,5 +29,7 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|brand|photos|icon.png|apple-icon.png).*)"],
+  matcher: [
+    "/((?!api|_next/static|_next/image|brand|photos|screens|video|icon.png|apple-icon.png).*)",
+  ],
 };

@@ -31,7 +31,10 @@ async function cancelListing(page: Page, listingId: string) {
   // Retry: the button is visible in SSR HTML slightly before React hydrates it.
   await expect(async () => {
     await page.getByRole("button", { name: "Cancel listing" }).first().click();
-    await page.getByRole("button", { name: "Cancel listing" }).last().click({ timeout: 2000 });
+    await page
+      .getByRole("tooltip")
+      .getByRole("button", { name: "Cancel listing" })
+      .click({ timeout: 2000 });
     await expect(page.getByText("Listing cancelled")).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 25_000 });
 }
@@ -177,11 +180,11 @@ test("another company cannot open someone else's bid", async ({ page, browser })
   // Register a second carrier and try the first one's bid URL
   const other = await browser.newContext();
   const o = await other.newPage();
-  await o.goto("/register");
-  await o.getByText("Transportation", { exact: true }).click();
+  await o.goto("/register?role=carrier");
+  await o.waitForLoadState("networkidle");
   await o.getByLabel("Company name").fill("Second Haulers");
   await o.getByLabel("Contact name").fill("Sam");
-  await o.getByLabel("Phone").fill("319-555-0888");
+  await o.getByLabel("Phone", { exact: true }).fill("319-555-0888");
   await o.getByLabel("Email").fill(`e2e-carrier-${Date.now()}@example.com`);
   await o.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
   await o.getByLabel("Confirm password").fill("E2E-Passw0rd-long");

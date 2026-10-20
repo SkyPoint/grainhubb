@@ -1,70 +1,103 @@
 import Image from "next/image";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import styles from "../marketing.module.css";
-import { HeroListings, ListingsSkeleton } from "./HeroListings";
-import { LeafIcon, ShieldIcon, TagIcon, TruckIcon } from "./icons";
 import type { Viewer } from "../viewer";
+import { CheckCircleIcon, TagIcon, TruckIcon } from "./icons";
+import { HeroTicker, TickerFallback } from "./HeroTicker";
 import { JoinButtons } from "./JoinButtons";
 
-const STATS: { title: string; caption: string; icon: ReactNode }[] = [
-  { title: "Up-to-date stock", caption: "Stocks updated instanly", icon: <LeafIcon /> },
+/** One deal, start to finish: what happens on GrainHubb in three notifications. */
+const DEAL = [
+  { icon: <TagIcon />, title: "New offer received", sub: "4,000 bu Corn at $4.80/bu", time: "now" },
   {
-    title: "Buy or make an offer",
-    caption: "Pay asked price or bid lower",
-    icon: <TagIcon />,
+    icon: <CheckCircleIcon />,
+    title: "Accepted and paid",
+    sub: "Order GH-1042 · $19,200",
+    time: "2 min",
   },
-  { title: "Truckers bid to haul", caption: "Pick the quote you like", icon: <TruckIcon /> },
-  { title: "Safe payments", caption: "Checked before an order paid", icon: <ShieldIcon /> },
+  {
+    icon: <TruckIcon />,
+    title: "Carrier selected",
+    sub: "Heartland Freight · $1,250 quote",
+    time: "5 min",
+  },
 ];
 
+/**
+ * Cinematic hero: the field footage fills the screen, the title sits low on the left like a film
+ * title, and live prices run along the bottom instead of a card covering the video.
+ */
 export function Hero({ viewer }: { viewer: Viewer }) {
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
+      {/* Still frame: shown to visitors who prefer reduced motion, and while the video loads. */}
       <Image
-        src="/photos/photo-3.webp"
+        src="/video/hero-poster.webp"
         alt=""
         fill
         priority
         sizes="100vw"
         className={styles.heroBg}
       />
+      <video
+        className={styles.heroVideo}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        poster="/video/hero-poster.webp"
+        aria-hidden
+        tabIndex={-1}
+      >
+        {/* The client's original footage at its full 4K resolution, for every screen. */}
+        <source src="/video/hero-4k.mp4" type="video/mp4" />
+      </video>
       <div className={styles.heroShade} aria-hidden />
 
       <div className={`${styles.container} ${styles.heroMain}`}>
         <div className={styles.heroCopy}>
-          <p className={styles.tagline}>
-            Buy <i aria-hidden /> Sell <i aria-hidden /> Ship
+          <p className={styles.heroPill}>
+            <span className={styles.liveDot} aria-hidden />
+            Farmers · Buyers · Carriers
           </p>
-          <h1 id="hero-title" className={styles.display}>
-            The smarter way to trade <span>grain.</span>
+          <h1 id="hero-title" className={styles.heroTitle}>
+            The smarter way to trade{" "}
+            <span className={styles.heroAccent}>
+              grain.
+              <svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden>
+                <path d="M4 17 C 60 5, 150 4, 216 13" />
+              </svg>
+            </span>
           </h1>
-          <p className={styles.lead}>
-            GrainHubb connects farmers, buyers and trucking companies. Farmers list their grain,
-            buyers purchase it or make an offer, and truckers bid to haul it.
+          <p className={styles.heroLead}>
+            Farmers list. Buyers purchase or make an offer. Truckers bid to haul it.
           </p>
-          <JoinButtons labelId="join-label" viewer={viewer} />
+          <JoinButtons labelId="join-label" viewer={viewer} variant="hero" />
         </div>
 
-        <div className={styles.heroCard}>
-          <Suspense fallback={<ListingsSkeleton />}>
-            <HeroListings />
-          </Suspense>
-        </div>
+        <aside className={styles.deal} aria-label="Example of a deal on GrainHubb">
+          <p className={styles.dealLabel}>A deal, start to finish</p>
+          <ol className={styles.dealList}>
+            {DEAL.map((d, i) => (
+              <li key={d.title} style={{ ["--i" as string]: i }}>
+                <span className={styles.dealIcon} aria-hidden>
+                  {d.icon}
+                </span>
+                <span className={styles.dealText}>
+                  <b>{d.title}</b>
+                  <span>{d.sub}</span>
+                </span>
+                <time className={styles.dealTime}>{d.time}</time>
+              </li>
+            ))}
+          </ol>
+        </aside>
       </div>
 
-      <ul className={`${styles.container} ${styles.heroStats}`} aria-label="Platform highlights">
-        {STATS.map((s) => (
-          <li key={s.title}>
-            <span className={styles.statIcon} aria-hidden>
-              {s.icon}
-            </span>
-            <div>
-              <b>{s.title}</b>
-              <span>{s.caption}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Suspense fallback={<TickerFallback />}>
+        <HeroTicker />
+      </Suspense>
     </section>
   );
 }

@@ -64,18 +64,17 @@ export function AuthAside() {
       />
       <div className={styles.asideShade} aria-hidden />
       <div className={styles.asideContent}>
-        <div>
+        <div className={styles.asideBrand}>
           <Link href="/" aria-label="GrainHubb home">
             <Image
-              src="/brand/logo-on-dark.png"
+              src="/brand/logo-color.png"
               unoptimized
               alt="GrainHubb"
               width={132}
-              height={84}
+              height={90}
               priority
             />
           </Link>
-          <p className={styles.tagline}>Buy · Sell · Ship</p>
         </div>
 
         <div className={styles.asideCopy}>

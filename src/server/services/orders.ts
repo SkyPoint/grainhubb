@@ -21,7 +21,6 @@ export interface PurchaseOptions {
    * Reservation window for an ACCEPTED OFFER (defaults to reservationMinutes). Offers themselves
    * never expire; this only bounds how long accepted-but-unpaid stock stays held.
    */
-  offerReservationMinutes?: number;
   /** Platform fee as a percentage of the commodity amount (0 when not enabled). */
   platformFeePercent: number;
   /** Injectable clock for tests and the lab. */

@@ -7,7 +7,13 @@ import { describe, expect, it } from "vitest";
  * limit, unless it is on the short public allow-list. A new action that forgets either fails here.
  */
 const ROOT = join(process.cwd(), "src");
-const PUBLIC_ACTIONS = new Set(["loginAction", "registerAction", "logoutAction"]);
+const PUBLIC_ACTIONS = new Set([
+  "loginAction",
+  "registerAction",
+  "logoutAction",
+  "forgotPasswordAction",
+  "resetPasswordAction",
+]);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

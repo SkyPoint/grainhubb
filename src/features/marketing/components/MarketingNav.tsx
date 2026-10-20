@@ -69,22 +69,23 @@ export function MarketingNav({ viewer }: { viewer: Viewer }) {
       <div className={`${styles.container} ${styles.navInner}`}>
         <Link href="/" className={styles.brand} aria-label="GrainHubb home">
           <Image
-            src="/brand/logo-on-dark.png"
-            unoptimized
-            alt=""
-            width={72}
-            height={46}
-            priority
-            className={styles.logoWhite}
-          />
-          <Image
             src="/brand/logo-color.png"
             unoptimized
             alt=""
-            width={68}
-            height={46}
+            width={202}
+            height={138}
             priority
             className={styles.logoColor}
+          />
+          {/* Client's white logo: only on the solid bar in dark theme (crossfades in on scroll). */}
+          <Image
+            src="/brand/logo-white-trim.png"
+            unoptimized
+            alt=""
+            width={216}
+            height={138}
+            priority
+            className={styles.logoWhite}
           />
         </Link>
 
@@ -119,9 +120,17 @@ export function MarketingNav({ viewer }: { viewer: Viewer }) {
               </span>
             </Link>
           ) : (
-            <Link href="/login" className={`${styles.btn} ${styles.btnOutline} ${styles.btnSm}`}>
-              Sign in
-            </Link>
+            <>
+              <Link href="/login" className={`${styles.btn} ${styles.btnOutline} ${styles.btnSm}`}>
+                Sign in
+              </Link>
+              <Link
+                href="/register"
+                className={`${styles.btn} ${styles.btnGold} ${styles.btnSm} ${styles.navStart}`}
+              >
+                Get started
+              </Link>
+            </>
           )}
           <button
             ref={toggleRef}

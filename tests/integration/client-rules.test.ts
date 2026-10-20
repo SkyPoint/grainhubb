@@ -308,7 +308,7 @@ describe("offers: several open, never expire, selected one proceeds", () => {
     );
   });
 
-  it("an accepted offer's reservation uses its own (longer) window", async () => {
+  it("an accepted offer is held only for the normal checkout window (no separate long window)", async () => {
     const { listing, farmerCtx } = await setup();
     const buyer = await makeBuyer();
     const offer = await submitOffer(db, buyer.profile.id, listing.id, {
@@ -319,20 +319,18 @@ describe("offers: several open, never expire, selected one proceeds", () => {
     const { order } = await respondToOffer(db, farmerCtx, offer.id, "ACCEPT", {
       ...OPTS,
       now: t0,
-      offerReservationMinutes: 1440,
     });
     const [res] = await db
       .select()
       .from(s.inventoryReservations)
       .where(eq(s.inventoryReservations.orderId, order!.id));
-    expect(res.expiresAt.getTime() - t0.getTime()).toBe(1440 * 60_000);
+    expect(res.expiresAt.getTime() - t0.getTime()).toBe(30 * 60_000);
 
     const { reservation } = await directPurchase(db, asBuyer(await makeBuyer()), listing.id, 10, {
       ...OPTS,
       now: t0,
-      offerReservationMinutes: 1440,
     });
-    expect(reservation.expiresAt.getTime() - t0.getTime()).toBe(30 * 60_000); // direct buys keep the short window
+    expect(reservation.expiresAt.getTime() - t0.getTime()).toBe(30 * 60_000); // same window as an accepted offer
   });
 
   it("when the listing sells out, leftover pending offers are closed", async () => {

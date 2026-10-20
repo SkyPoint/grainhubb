@@ -39,7 +39,10 @@ async function cancelListing(page: Page, listingId: string) {
   await clickUntil(
     async () => {
       await page.getByRole("button", { name: "Cancel listing" }).first().click();
-      await page.getByRole("button", { name: "Cancel listing" }).last().click({ timeout: 2000 });
+      await page
+        .getByRole("tooltip")
+        .getByRole("button", { name: "Cancel listing" })
+        .click({ timeout: 2000 });
     },
     () => expect(page.getByText("Listing cancelled")).toBeVisible({ timeout: 3000 }),
   );
@@ -86,7 +89,10 @@ test("direct purchase reserves stock, shows a countdown, and cancelling releases
   await clickUntil(
     async () => {
       await b.getByRole("button", { name: "Cancel order" }).first().click();
-      await b.getByRole("button", { name: "Cancel order" }).last().click({ timeout: 2000 });
+      await b
+        .getByRole("tooltip")
+        .getByRole("button", { name: "Cancel order" })
+        .click({ timeout: 2000 });
     },
     () =>
       expect(b.getByText("Order cancelled and bushels released")).toBeVisible({ timeout: 3000 }),
@@ -161,7 +167,10 @@ test("offer flow: validation, farmer accepts, order is created at the offer pric
   await clickUntil(
     async () => {
       await b.getByRole("button", { name: "Cancel order" }).first().click();
-      await b.getByRole("button", { name: "Cancel order" }).last().click({ timeout: 2000 });
+      await b
+        .getByRole("tooltip")
+        .getByRole("button", { name: "Cancel order" })
+        .click({ timeout: 2000 });
     },
     () =>
       expect(b.getByText("Order cancelled and bushels released")).toBeVisible({ timeout: 3000 }),
@@ -233,7 +242,7 @@ test("access control: orders, lab and cron are protected", async ({ page, browse
   await o.goto("/register");
   await o.waitForLoadState("networkidle");
   await o.getByLabel("Full name").fill("Other Buyer");
-  await o.getByLabel("Phone").fill("402-555-0999");
+  await o.getByLabel("Phone", { exact: true }).fill("402-555-0999");
   await o.getByLabel("Email").fill(`e2e-buyer2-${Date.now()}@example.com`);
   await o.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
   await o.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
@@ -256,7 +265,10 @@ test("access control: orders, lab and cron are protected", async ({ page, browse
   await clickUntil(
     async () => {
       await page.getByRole("button", { name: "Cancel order" }).first().click();
-      await page.getByRole("button", { name: "Cancel order" }).last().click({ timeout: 2000 });
+      await page
+        .getByRole("tooltip")
+        .getByRole("button", { name: "Cancel order" })
+        .click({ timeout: 2000 });
     },
     () =>
       expect(page.getByText("Order cancelled and bushels released")).toBeVisible({ timeout: 3000 }),

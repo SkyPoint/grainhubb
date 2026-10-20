@@ -124,6 +124,8 @@
 .stat:hover {
   border-color: var(--gh-border-3);
   box-shadow: 0 8px 24px -18px var(--gh-shadow);
+  /* keep the card's own text colour: the global link-hover green fails contrast here */
+  color: var(--gh-text);
 }
 .statIcon {
   flex: none;
@@ -240,6 +242,8 @@
 }
 .mini:hover {
   background: var(--gh-tint-2);
+  /* keep the card's own text colour: the global link-hover green fails contrast here */
+  color: var(--gh-text);
 }
 .miniLabel {
   display: flex;

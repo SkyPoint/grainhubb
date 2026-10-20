@@ -40,6 +40,8 @@ export interface EmailTemplates {
   LISTING_CANCELLED: { commodity: string; link: string };
   LISTING_REMOVED: { commodity: string; reason: string; link: string };
   REFUND_NEEDED: { orderNumber: number; commodity: string; amount: string; link: string };
+  PASSWORD_RESET: { link: string; minutes: number };
+  PASSWORD_CHANGED: { link: string };
 }
 
 export type TemplateName = keyof EmailTemplates;
@@ -173,6 +175,25 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
       "Orders that were already paid or reserved are not affected.",
     ],
     cta: { label: "View listing", href: p.link },
+  }),
+  PASSWORD_RESET: (p) => ({
+    subject: "Reset your GrainHubb password",
+    heading: "Reset your password",
+    lines: [
+      "We received a request to reset the password for your GrainHubb account.",
+      `This link works once and expires in ${p.minutes} minutes.`,
+      "If you did not ask for this, you can ignore this email. Your password will not change.",
+    ],
+    cta: { label: "Choose a new password", href: p.link },
+  }),
+  PASSWORD_CHANGED: (p) => ({
+    subject: "Your GrainHubb password was changed",
+    heading: "Password changed",
+    lines: [
+      "The password for your GrainHubb account was just changed, and you were signed out everywhere.",
+      "If this was not you, reset your password again right away.",
+    ],
+    cta: { label: "Sign in", href: p.link },
   }),
 };
 

@@ -36,7 +36,7 @@ async function registerBuyer(browser: Browser, email: string, phone: string) {
   await p.goto("/register");
   await p.waitForLoadState("networkidle");
   await p.getByLabel("Full name").fill("Second Buyer");
-  await p.getByLabel("Phone").fill(phone);
+  await p.getByLabel("Phone", { exact: true }).fill(phone);
   await p.getByLabel("Email").fill(email);
   await p.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await p.getByLabel("Confirm password").fill(SEED_PASSWORD);
@@ -238,9 +238,10 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   await clickUntil(
     async () => {
       await page.getByRole("button", { name: "Decline" }).first().click();
+      // click the button inside the confirmation popup, not another row's button
       await page
+        .getByRole("tooltip")
         .getByRole("button", { name: "Decline", exact: true })
-        .last()
         .click({ timeout: 2000 });
     },
     () => expect(page.getByText("Offer declined")).toBeVisible({ timeout: 3000 }),
@@ -248,9 +249,10 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   await clickUntil(
     async () => {
       await page.getByRole("button", { name: "Accept" }).first().click();
+      // click the button inside the confirmation popup, not another row's button
       await page
+        .getByRole("tooltip")
         .getByRole("button", { name: "Accept", exact: true })
-        .last()
         .click({ timeout: 2000 });
     },
     () => expect(page.getByText("Offer accepted")).toBeVisible({ timeout: 3000 }),
@@ -355,11 +357,16 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   await a.goto("/admin/orders?status=PENDING_PAYMENT");
   await expect(a.getByText(commodity).first()).toBeVisible();
   await clickUntil(
-    () => a.getByRole("button", { name: "Cancel", exact: true }).first().click({ timeout: 2000 }),
+    () =>
+      a
+        .getByRole("row", { name: new RegExp(commodity) })
+        .getByRole("button", { name: "Cancel", exact: true })
+        .first()
+        .click({ timeout: 2000 }),
     () => expect(a.getByRole("dialog")).toBeVisible({ timeout: 2000 }),
   );
   await a.getByPlaceholder("Reason (required)").fill("Journey test cleanup");
-  await a.getByRole("button", { name: "Cancel order" }).click();
+  await a.getByRole("dialog").getByRole("button", { name: "Cancel order" }).click();
   await expect(a.getByText("Order cancelled").first()).toBeVisible({ timeout: 15_000 });
   await page.goto(`/farmer/listings/${listingId}`);
   await expect(page.getByText("600 bu").first()).toBeVisible(); // 200 + 400 released
@@ -392,9 +399,10 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   await clickUntil(
     async () => {
       await page.getByRole("button", { name: "Cancel unpurchased portion" }).first().click();
+      // click the button inside the confirmation popup, not another row's button
       await page
-        .getByRole("button", { name: "Cancel unpurchased portion" })
-        .last()
+        .getByRole("tooltip")
+        .getByRole("button", { name: "Cancel unpurchased portion", exact: true })
         .click({ timeout: 2000 });
     },
     () => expect(page.getByText("Unpurchased portion cancelled")).toBeVisible({ timeout: 3000 }),

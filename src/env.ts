@@ -31,7 +31,6 @@ const schema = z.object({
     .default("false")
     .transform((v) => v === "true" || v === "1"),
   RESERVATION_EXPIRY_MINUTES: z.coerce.number().int().positive().default(30),
-  OFFER_RESERVATION_EXPIRY_MINUTES: z.coerce.number().int().positive().default(1440),
   /** Admin Inventory Lab (teaching/diagnostic tool). Always off in production unless set to 1. */
   DEV_LAB_ENABLED: z.enum(["1", "0"]).optional(),
   CRON_SECRET: z.string().min(8),

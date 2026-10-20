@@ -175,7 +175,7 @@ export async function respondToOffer(
         pricePerBushel: offer.proposedPricePerBushel,
         offerId: offer.id,
       },
-      { ...opts, reservationMinutes: opts.offerReservationMinutes ?? opts.reservationMinutes },
+      opts,
       t,
     );
 

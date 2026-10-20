@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces } from "next/font/google";
 import { getCurrentUser } from "@/server/auth/guards";
+import { logger } from "@/server/logging/logger";
 import { MarketingNav } from "@/features/marketing/components/MarketingNav";
 import { Hero } from "@/features/marketing/components/Hero";
 import { Features } from "@/features/marketing/components/Features";
@@ -19,6 +20,7 @@ import styles from "@/features/marketing/marketing.module.css";
 const display = Fraunces({
   subsets: ["latin"],
   weight: ["600", "700"],
+  style: ["normal", "italic"],
   variable: "--font-display",
   display: "swap",
 });
@@ -39,7 +41,11 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   // Signed-in visitors see the same website; its buttons lead to their own dashboard.
-  const user = await getCurrentUser();
+  // If the database is unreachable the public site must still load, so treat that as signed out.
+  const user = await getCurrentUser().catch((err) => {
+    logger.error({ err }, "homepage could not check the session");
+    return null;
+  });
   const viewer = user ? { role: user.role } : null;
 
   return (

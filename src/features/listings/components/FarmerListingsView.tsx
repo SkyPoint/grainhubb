@@ -96,7 +96,7 @@ export function FarmerListingsView({ rows, total, page, pageSize, status, counts
         subtitle="Create and manage your grain listings."
         extra={
           <Link href="/farmer/listings/new">
-            <Button type="primary" icon={<PlusOutlined />}>
+            <Button type="primary" icon={<PlusOutlined aria-hidden />}>
               New listing
             </Button>
           </Link>

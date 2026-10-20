@@ -142,16 +142,6 @@ export function AppShell({
               width={128}
               height={87}
               priority
-              className={styles.logoColor}
-            />
-            <Image
-              src="/brand/logo-on-dark.png"
-              unoptimized
-              alt="GrainHubb"
-              width={128}
-              height={82}
-              priority
-              className={styles.logoDark}
             />
           </Link>
         </div>
@@ -208,6 +198,9 @@ export function AppShell({
               aria-expanded={navOpen}
               aria-controls="app-sidebar"
               onClick={toggle}
+              // While the session loads this shell is replaced a moment later, so a menu opened now
+              // would vanish. The real button takes over as soon as the page is ready.
+              disabled={pending}
             >
               <MenuOutlined />
             </button>
@@ -242,6 +235,7 @@ export function AppShell({
               )}
             </Link>
             <Dropdown
+              disabled={pending}
               trigger={["click"]}
               placement="bottomRight"
               menu={{
@@ -276,7 +270,12 @@ export function AppShell({
                 ],
               }}
             >
-              <button type="button" className={styles.chip} aria-label="Account menu">
+              <button
+                type="button"
+                className={styles.chip}
+                aria-label="Account menu"
+                disabled={pending}
+              >
                 <span className={styles.initials}>{name.slice(0, 2).toUpperCase()}</span>
                 <span className={styles.chipText}>
                   <b>{pending ? <Bone w={64} h={12} /> : name}</b>

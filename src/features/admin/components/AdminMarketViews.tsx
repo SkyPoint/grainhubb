@@ -103,7 +103,7 @@ export function OrdersAdminView({
         r.orderStatus === "PENDING_PAYMENT" && r.paymentStatus === "PENDING" ? (
           <ReasonButton
             label="Cancel"
-            icon={<CloseCircleOutlined />}
+            icon={<CloseCircleOutlined aria-hidden />}
             title={`Cancel order GH-${r.orderNumber}?`}
             okText="Cancel order"
             danger
@@ -176,7 +176,7 @@ export function OffersAdminView({
         r.status === "PENDING" ? (
           <ReasonButton
             label="Close"
-            icon={<CloseOutlined />}
+            icon={<CloseOutlined aria-hidden />}
             title="Close this offer?"
             okText="Close offer"
             danger
@@ -245,7 +245,7 @@ export function BidsAdminView({
         r.status === "ACTIVE" ? (
           <ReasonButton
             label="Withdraw"
-            icon={<RollbackOutlined />}
+            icon={<RollbackOutlined aria-hidden />}
             title="Withdraw this bid?"
             okText="Withdraw bid"
             danger

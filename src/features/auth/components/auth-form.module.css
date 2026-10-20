@@ -1,17 +1,4 @@
 /* top-right "New here?" / "Already have an account?" line */
-.prompt {
-  margin: 0;
-  text-align: right;
-  font-size: 0.85rem;
-  color: var(--gh-text-2);
-}
-.prompt a {
-  margin-left: 4px;
-  font-weight: 600;
-  color: var(--gh-accent);
-  text-underline-offset: 3px;
-}
-
 /* the form block sits in the vertical middle of the panel */
 .wrap {
   width: 100%;
@@ -110,4 +97,24 @@
 .cta svg {
   width: 18px;
   height: 18px;
+}
+
+.forgot {
+  margin: -8px 0 16px;
+  text-align: right;
+  font-size: 0.88rem;
+}
+.forgot a,
+.linkBtn {
+  color: var(--gh-accent);
+  font-weight: 500;
+}
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
 }

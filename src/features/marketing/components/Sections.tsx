@@ -280,11 +280,11 @@ export function MarketingFooter({ viewer }: { viewer: Viewer }) {
         <div className={styles.footerBrand}>
           <Link href="/" aria-label="GrainHubb home">
             <Image
-              src="/brand/logo-on-dark.png"
+              src="/brand/logo-white-trim.png"
               unoptimized
               alt="GrainHubb"
-              width={82}
-              height={52}
+              width={219}
+              height={140}
             />
           </Link>
           <p className={styles.footerTag}>Buy &bull; Sell &bull; Ship</p>

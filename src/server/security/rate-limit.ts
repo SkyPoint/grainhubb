@@ -10,6 +10,8 @@ import { RateLimitError } from "../errors";
 const POLICIES = {
   login: { points: 10, duration: 15 * 60 },
   register: { points: 8, duration: 60 * 60 },
+  /** Reset-link requests and attempts: stops mail flooding and token guessing. */
+  passwordReset: { points: 5, duration: 15 * 60 },
   /** Generic authenticated mutation guard. */
   mutation: { points: 120, duration: 60 },
   /** Offers / bids / checkout style actions. */

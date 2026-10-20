@@ -10,7 +10,43 @@ const JOIN = [
 ] as const;
 
 /** Role-based call to action used by the hero and the closing section. Signed-in visitors get their dashboard instead. */
-export function JoinButtons({ labelId, viewer }: { labelId: string; viewer?: Viewer }) {
+export function JoinButtons({
+  labelId,
+  viewer,
+  variant = "default",
+}: {
+  labelId: string;
+  viewer?: Viewer;
+  /** "hero": one bright primary action (Farmer) with glass pills for the other roles. */
+  variant?: "default" | "hero";
+}) {
+  if (variant === "hero") {
+    return (
+      <div className={styles.heroCtas} role="group" aria-labelledby={labelId}>
+        <span id={labelId} className={styles.srOnly}>
+          {viewer ? "Your account" : "Join GrainHubb as a"}
+        </span>
+        {viewer ? (
+          <Link href={ROLE_HOME[viewer.role]} className={styles.ctaPrimary}>
+            Open your {ROLE_DASHBOARD_LABEL[viewer.role].toLowerCase()}
+            <span aria-hidden>&rarr;</span>
+          </Link>
+        ) : (
+          <>
+            <Link href="/register?role=farmer" className={styles.ctaPrimary}>
+              Join as a Farmer <span aria-hidden>&rarr;</span>
+            </Link>
+            <Link href="/register?role=buyer" className={styles.ctaGlass}>
+              Buyer
+            </Link>
+            <Link href="/register?role=carrier" className={styles.ctaGlass}>
+              Carrier
+            </Link>
+          </>
+        )}
+      </div>
+    );
+  }
   if (viewer) {
     return (
       <div className={styles.join}>

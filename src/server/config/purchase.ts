@@ -7,7 +7,6 @@ export function purchaseOptions(): PurchaseOptions {
   const env = getEnv();
   return {
     reservationMinutes: env.RESERVATION_EXPIRY_MINUTES,
-    offerReservationMinutes: env.OFFER_RESERVATION_EXPIRY_MINUTES,
     platformFeePercent: env.PLATFORM_FEE_PERCENT,
   };
 }

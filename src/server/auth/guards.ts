@@ -8,6 +8,7 @@ import { users } from "../db/schema";
 import type { AccountStatus, UserRole } from "@/lib/constants/enums";
 import { ROLE_HOME } from "@/lib/permissions/roles";
 import { ForbiddenError, UnauthorizedError } from "../errors";
+import { logger } from "../logging/logger";
 
 export interface CurrentUser {
   id: string;
@@ -45,8 +46,15 @@ export async function requireRole(...roles: UserRole[]): Promise<CurrentUser> {
   return user;
 }
 
+/**
+ * For the sign-in / sign-up pages. If the session cannot be checked (database unreachable), show the
+ * form rather than an error page: this only decides whether to skip the form, never grants access.
+ */
 export async function redirectIfSignedIn(): Promise<void> {
-  const user = await getCurrentUser();
+  const user = await getCurrentUser().catch((err) => {
+    logger.error({ err }, "could not check the session on a public auth page");
+    return null;
+  });
   if (user) redirect(ROLE_HOME[user.role]);
 }
 

@@ -54,14 +54,6 @@
   padding: 40px 44px 44px;
   gap: 28px;
 }
-.tagline {
-  margin: 14px 0 0 6px;
-  font-size: 0.74rem;
-  font-weight: 500;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.9);
-}
 .asideCopy {
   max-width: 28rem;
 }
@@ -137,6 +129,118 @@
   gap: 12px;
   margin-bottom: 8px;
 }
+.barLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+/* round "back to website" button */
+.backLink {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--gh-border);
+  border-radius: 50%;
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  text-decoration: none;
+  box-shadow: 0 6px 16px -12px var(--gh-shadow);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.3s var(--gh-ease);
+}
+.backLink svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s var(--gh-ease);
+}
+.backLink:hover {
+  border-color: var(--gh-border-3);
+  background: var(--gh-tint);
+}
+.backLink:hover svg {
+  transform: translateX(-3px);
+}
+.backLink:focus-visible,
+.promptCta:focus-visible {
+  outline: 3px solid var(--gh-focus);
+  outline-offset: 2px;
+}
+/* prompt + theme toggle grouped in one quiet pill */
+.barPill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 2px 2px 2px 16px;
+  border: 1px solid var(--gh-border);
+  border-radius: 999px;
+  background: var(--gh-surface);
+  box-shadow: 0 6px 16px -12px var(--gh-shadow);
+}
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--gh-text-2);
+  white-space: nowrap;
+}
+.promptCta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--gh-tint);
+  color: var(--gh-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+.promptCta:hover {
+  background: var(--gh-solid-bg);
+  color: var(--gh-solid-fg);
+}
+.barDivider {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px 0 6px;
+  background: var(--gh-border-2);
+}
+.barPill :global(button) {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .promptText {
+    display: none;
+  }
+  .barPill {
+    padding-left: 4px;
+  }
+}
 .mobileLogo {
   display: inline-flex;
   border-radius: 8px;
@@ -145,15 +249,7 @@
   width: 96px;
   height: auto;
 }
-.logoDark {
-  display: none !important;
-}
-:global([data-theme="dark"]) .logoColor {
-  display: none !important;
-}
-:global([data-theme="dark"]) .logoDark {
-  display: block !important;
-}
+
 .mobileLogo:focus-visible {
   outline: 3px solid var(--gh-focus);
   outline-offset: 3px;
@@ -169,9 +265,6 @@
   .mobileLogo {
     display: none;
   }
-  .panelBar {
-    justify-content: flex-end;
-  }
   .panel {
     padding: 28px 56px 36px;
   }
@@ -186,4 +279,23 @@
     border-radius: 0;
     box-shadow: none;
   }
+}
+
+/* Soft light behind the logo so its dark wordmark and fine tagline read over the photo. */
+.asideBrand {
+  position: relative;
+  align-self: flex-start;
+}
+.asideBrand::before {
+  content: "";
+  position: absolute;
+  inset: -70px -110px -60px -90px;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at 42% 46%,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.4) 38%,
+    transparent 70%
+  );
+  pointer-events: none;
 }

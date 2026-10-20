@@ -87,7 +87,7 @@ export function MarketplaceView({
               <Form.Item name="q" label="Search">
                 <Input
                   allowClear
-                  prefix={<SearchOutlined />}
+                  prefix={<SearchOutlined aria-hidden />}
                   placeholder="Commodity, grade, location..."
                 />
               </Form.Item>
@@ -108,7 +108,11 @@ export function MarketplaceView({
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="location" label="Location">
-                <Input allowClear prefix={<EnvironmentOutlined />} placeholder="City or state" />
+                <Input
+                  allowClear
+                  prefix={<EnvironmentOutlined aria-hidden />}
+                  placeholder="City or state"
+                />
               </Form.Item>
             </Col>
             <Col xs={12} md={4}>
@@ -167,11 +171,19 @@ export function MarketplaceView({
               <Link href={`${detailBase}/${l.id}`} style={{ display: "block", height: "100%" }}>
                 <Card hoverable style={{ height: "100%" }} data-testid="listing-card">
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <div>
+                    {/* min-width 0 lets a long commodity name wrap instead of pushing the tag out */}
+                    <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                       <strong style={{ fontSize: 18 }}>{l.commodityType}</strong>
                       <div style={{ color: "var(--gh-text-2)" }}>{l.gradeQuality}</div>
                     </div>
-                    {l.status === "PARTIALLY_SOLD" && <Tag color="blue">Partially sold</Tag>}
+                    {l.status === "PARTIALLY_SOLD" && (
+                      <Tag
+                        color="blue"
+                        style={{ flex: "none", marginInlineEnd: 0, alignSelf: "flex-start" }}
+                      >
+                        Partially sold
+                      </Tag>
+                    )}
                   </div>
                   <div
                     style={{

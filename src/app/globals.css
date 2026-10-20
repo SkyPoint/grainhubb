@@ -34,7 +34,7 @@
 
   --gh-side-bg: #ffffff;
   --gh-side-text: #2c3f35;
-  --gh-side-text-2: #6b7b72;
+  --gh-side-text-2: #56665d;
   --gh-side-hover: #eef5ef;
   --gh-side-border: #e6eee8;
   --gh-side-card: #f6f9f7;
@@ -83,7 +83,7 @@
 
   --gh-side-bg: linear-gradient(180deg, #0f3a2b 0%, #0b2a20 55%, #08201a 100%);
   --gh-side-text: rgba(255, 255, 255, 0.88);
-  --gh-side-text-2: rgba(255, 255, 255, 0.55);
+  --gh-side-text-2: rgba(255, 255, 255, 0.66);
   --gh-side-hover: rgba(255, 255, 255, 0.09);
   --gh-side-border: rgba(255, 255, 255, 0.12);
   --gh-side-card: rgba(255, 255, 255, 0.06);
@@ -267,10 +267,10 @@ html.gh-theme-switching *::after {
     fill 0.35s ease,
     box-shadow 0.35s ease !important;
 }
+/* Slide only (no fade): content is never semi-transparent, so it is always readable at full contrast. */
 @keyframes gh-page-in {
   from {
-    opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

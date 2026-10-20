@@ -70,7 +70,10 @@ test.describe("farmer listing lifecycle and marketplace visibility", () => {
     // Farmer cancels; the listing vanishes for buyers
     await expect(async () => {
       await page.getByRole("button", { name: "Cancel listing" }).first().click();
-      await page.getByRole("button", { name: "Cancel listing" }).last().click({ timeout: 2000 });
+      await page
+        .getByRole("tooltip")
+        .getByRole("button", { name: "Cancel listing" })
+        .click({ timeout: 2000 });
       await expect(page.getByText("Listing cancelled")).toBeVisible({ timeout: 3000 });
     }).toPass({ timeout: 25_000 });
     await buyerPage.goto(`/buyer/marketplace?q=${name}`);
@@ -87,7 +90,10 @@ test.describe("farmer listing lifecycle and marketplace visibility", () => {
 
     await expect(async () => {
       await page.getByRole("button", { name: "Cancel listing" }).first().click();
-      await page.getByRole("button", { name: "Cancel listing" }).last().click({ timeout: 2000 });
+      await page
+        .getByRole("tooltip")
+        .getByRole("button", { name: "Cancel listing" })
+        .click({ timeout: 2000 });
       await expect(page.getByText("Listing cancelled")).toBeVisible({ timeout: 3000 });
     }).toPass({ timeout: 25_000 });
 
@@ -127,7 +133,7 @@ test.describe("access control", () => {
     await other.getByRole("combobox", { name: "Signing up as" }).click();
     await other.getByTitle("Farmer / Seller").click();
     await other.getByLabel("Full name").fill("Other Farmer");
-    await other.getByLabel("Phone").fill("515-555-0999");
+    await other.getByLabel("Phone", { exact: true }).fill("515-555-0999");
     await other.getByLabel("Email").fill(email);
     await other.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
     await other.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
@@ -146,7 +152,10 @@ test.describe("access control", () => {
     await page.goto(listingUrl);
     await expect(async () => {
       await page.getByRole("button", { name: "Cancel listing" }).first().click();
-      await page.getByRole("button", { name: "Cancel listing" }).last().click({ timeout: 2000 });
+      await page
+        .getByRole("tooltip")
+        .getByRole("button", { name: "Cancel listing" })
+        .click({ timeout: 2000 });
       await expect(page.getByText("Listing cancelled")).toBeVisible({ timeout: 3000 });
     }).toPass({ timeout: 25_000 });
   });

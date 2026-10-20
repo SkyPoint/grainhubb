@@ -43,6 +43,13 @@
       "when": 1791804377455,
       "tag": "0005_payment_issue_resolution",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792416920840,
+      "tag": "0006_password_reset_tokens",
+      "breakpoints": true
     }
   ]
 }

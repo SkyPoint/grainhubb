@@ -28,7 +28,7 @@ test("admin pages are closed to everyone else", async ({ page }) => {
 
 test("admin dashboard and navigation work", async ({ page }) => {
   await admin(page);
-  await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   for (const [path, heading] of [
     ["/admin/users", "Users"],
     ["/admin/listings", "Listings"],
@@ -100,7 +100,7 @@ test("admin suspends a user, who is signed out at once and cannot sign in; react
     await p.goto("/register");
     await p.waitForLoadState("networkidle");
     await p.getByLabel("Full name").fill("E2E Suspendable");
-    await p.getByLabel("Phone").fill("402-555-0112");
+    await p.getByLabel("Phone", { exact: true }).fill("402-555-0112");
     await p.getByLabel("Email").fill(email);
     await p.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
     await p.getByLabel("Confirm password").fill(SEED_PASSWORD);
@@ -117,7 +117,7 @@ test("admin suspends a user, who is signed out at once and cannot sign in; react
     () => expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 }),
   );
   await page.getByPlaceholder("Reason (required)").fill("Abuse report");
-  await page.getByRole("button", { name: "Suspend", exact: true }).last().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Suspend", exact: true }).click();
   await expect(page.getByText("Suspended", { exact: true }).first()).toBeVisible({
     timeout: 15_000,
   });
@@ -131,7 +131,7 @@ test("admin suspends a user, who is signed out at once and cannot sign in; react
     () => page.getByRole("button", { name: "Reactivate" }).click({ timeout: 2000 }),
     () => expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 }),
   );
-  await page.getByRole("button", { name: "Reactivate", exact: true }).last().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reactivate", exact: true }).click();
   await expect(page.getByText("Active", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   await loginAs(u, email, /\/buyer\/dashboard/);
   await uCtx.close();

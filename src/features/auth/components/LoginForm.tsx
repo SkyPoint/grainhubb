@@ -43,9 +43,6 @@ export function LoginForm() {
 
   return (
     <>
-      <p className={styles.prompt}>
-        New to GrainHubb? <Link href="/register">Create account</Link>
-      </p>
       <div className={styles.wrap}>
         <h1 className={styles.title}>Welcome back</h1>
         <p className={styles.lead}>Sign in to your GrainHubb account</p>
@@ -72,7 +69,7 @@ export function LoginForm() {
               <Input
                 type="email"
                 autoComplete="email"
-                prefix={<MailOutlined />}
+                prefix={<MailOutlined aria-hidden />}
                 placeholder="you@example.com"
               />
             </Form.Item>
@@ -81,8 +78,14 @@ export function LoginForm() {
               label="Password"
               rules={[{ required: true, message: "Password is required" }]}
             >
-              <Input.Password autoComplete="current-password" prefix={<LockOutlined />} />
+              <Input.Password
+                autoComplete="current-password"
+                prefix={<LockOutlined aria-hidden />}
+              />
             </Form.Item>
+            <p className={styles.forgot}>
+              <Link href="/forgot-password">Forgot password?</Link>
+            </p>
             <Button type="primary" htmlType="submit" size="large" block loading={loading}>
               <span className={styles.cta}>
                 Sign in

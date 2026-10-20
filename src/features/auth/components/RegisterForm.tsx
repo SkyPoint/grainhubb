@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   EnvironmentOutlined,
@@ -59,9 +58,6 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
 
   return (
     <>
-      <p className={styles.prompt}>
-        Already have an account? <Link href="/login">Sign in</Link>
-      </p>
       <div className={styles.wrap}>
         <h1 className={styles.title}>Create your account</h1>
         <p className={styles.lead}>Tell us a bit about you to get started.</p>
@@ -86,7 +82,7 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
                 className={styles.roleSelect}
                 aria-label="Signing up as"
                 options={ROLE_OPTIONS}
-                prefix={<UserOutlined />}
+                prefix={<UserOutlined aria-hidden />}
                 labelRender={(o) => (
                   <>
                     Signing up as <b>{o.label}</b>
@@ -104,7 +100,7 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
                       label="Company name"
                       rules={required("Company name")}
                     >
-                      <Input autoComplete="organization" prefix={<ShopOutlined />} />
+                      <Input autoComplete="organization" prefix={<ShopOutlined aria-hidden />} />
                     </Form.Item>
                   </Col>
                   <Col {...pairCol}>
@@ -113,7 +109,7 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
                       label="Contact name"
                       rules={required("Contact name")}
                     >
-                      <Input autoComplete="name" prefix={<UserOutlined />} />
+                      <Input autoComplete="name" prefix={<UserOutlined aria-hidden />} />
                     </Form.Item>
                   </Col>
                 </>
@@ -121,7 +117,7 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
                 <>
                   <Col {...pairCol}>
                     <Form.Item name="fullName" label="Full name" rules={required("Full name")}>
-                      <Input autoComplete="name" prefix={<UserOutlined />} />
+                      <Input autoComplete="name" prefix={<UserOutlined aria-hidden />} />
                     </Form.Item>
                   </Col>
                   <Col {...pairCol}>
@@ -129,14 +125,14 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
                       name={role === "FARMER" ? "farmName" : "companyName"}
                       label={role === "FARMER" ? "Farm name (optional)" : "Company (optional)"}
                     >
-                      <Input autoComplete="organization" prefix={<ShopOutlined />} />
+                      <Input autoComplete="organization" prefix={<ShopOutlined aria-hidden />} />
                     </Form.Item>
                   </Col>
                 </>
               )}
               <Col {...pairCol}>
                 <Form.Item name="phone" label="Phone" rules={required("Phone")}>
-                  <Input type="tel" autoComplete="tel" prefix={<PhoneOutlined />} />
+                  <Input type="tel" autoComplete="tel" prefix={<PhoneOutlined aria-hidden />} />
                 </Form.Item>
               </Col>
               <Col {...pairCol}>
@@ -144,7 +140,7 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
                   <Input
                     type="email"
                     autoComplete="email"
-                    prefix={<MailOutlined />}
+                    prefix={<MailOutlined aria-hidden />}
                     placeholder="you@example.com"
                   />
                 </Form.Item>
@@ -153,29 +149,35 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
                 <>
                   <Col {...pairCol}>
                     <Form.Item name="dotNumber" label="USDOT number (optional)">
-                      <Input prefix={<FileTextOutlined />} />
+                      <Input prefix={<FileTextOutlined aria-hidden />} />
                     </Form.Item>
                   </Col>
                   <Col {...pairCol}>
                     <Form.Item name="mcNumber" label="MC number (optional)">
-                      <Input prefix={<FileTextOutlined />} />
+                      <Input prefix={<FileTextOutlined aria-hidden />} />
                     </Form.Item>
                   </Col>
                 </>
               )}
               <Col {...pairCol}>
                 <Form.Item name="city" label="City (optional)">
-                  <Input autoComplete="address-level2" prefix={<EnvironmentOutlined />} />
+                  <Input
+                    autoComplete="address-level2"
+                    prefix={<EnvironmentOutlined aria-hidden />}
+                  />
                 </Form.Item>
               </Col>
               <Col {...pairCol}>
                 <Form.Item name="state" label="State (optional)">
-                  <Input autoComplete="address-level1" prefix={<GlobalOutlined />} />
+                  <Input autoComplete="address-level1" prefix={<GlobalOutlined aria-hidden />} />
                 </Form.Item>
               </Col>
               <Col {...pairCol}>
                 <Form.Item name="password" label="Password" rules={required("Password")}>
-                  <Input.Password autoComplete="new-password" prefix={<LockOutlined />} />
+                  <Input.Password
+                    autoComplete="new-password"
+                    prefix={<LockOutlined aria-hidden />}
+                  />
                 </Form.Item>
               </Col>
               <Col {...pairCol}>
@@ -193,7 +195,10 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
                     }),
                   ]}
                 >
-                  <Input.Password autoComplete="new-password" prefix={<LockOutlined />} />
+                  <Input.Password
+                    autoComplete="new-password"
+                    prefix={<LockOutlined aria-hidden />}
+                  />
                 </Form.Item>
               </Col>
             </Row>

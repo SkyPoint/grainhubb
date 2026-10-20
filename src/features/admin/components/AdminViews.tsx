@@ -123,7 +123,7 @@ export function UsersView({
           <ReasonButton
             label="Reactivate"
             positive
-            icon={<CheckCircleOutlined />}
+            icon={<CheckCircleOutlined aria-hidden />}
             title={`Reactivate ${r.email}?`}
             okText="Reactivate"
             required={false}
@@ -135,7 +135,7 @@ export function UsersView({
         ) : (
           <ReasonButton
             label="Suspend"
-            icon={<StopOutlined />}
+            icon={<StopOutlined aria-hidden />}
             title={`Suspend ${r.email}?`}
             okText="Suspend"
             danger
@@ -230,7 +230,7 @@ export function ListingsAdminView({
             {r.status === "PENDING" && <ApproveButton listingId={r.id} />}
             <ReasonButton
               label="Remove"
-              icon={<DeleteOutlined />}
+              icon={<DeleteOutlined aria-hidden />}
               title={`Remove ${r.commodityType} from sale?`}
               okText="Remove listing"
               danger
@@ -332,7 +332,7 @@ export function ReviewsAdminView({
           {r.moderationStatus === "VISIBLE" ? (
             <ReasonButton
               label="Hide"
-              icon={<EyeInvisibleOutlined />}
+              icon={<EyeInvisibleOutlined aria-hidden />}
               title="Hide this review?"
               okText="Hide review"
               danger
@@ -345,7 +345,7 @@ export function ReviewsAdminView({
             <ReasonButton
               label="Restore"
               positive
-              icon={<EyeOutlined />}
+              icon={<EyeOutlined aria-hidden />}
               title="Make this review visible again?"
               okText="Restore"
               required={false}
@@ -423,7 +423,7 @@ export function PaymentsAdminView({
           {r.kind === "REFUND_REQUIRED" && (
             <ReasonButton
               label="Refund buyer"
-              icon={<RollbackOutlined />}
+              icon={<RollbackOutlined aria-hidden />}
               title="Refund the buyer through the payment provider?"
               okText="Issue refund"
               danger
@@ -437,7 +437,7 @@ export function PaymentsAdminView({
           <ReasonButton
             label="Mark handled"
             positive
-            icon={<CheckOutlined />}
+            icon={<CheckOutlined aria-hidden />}
             title="Mark this problem as handled"
             okText="Mark handled"
             successMessage="Marked as handled"
@@ -530,7 +530,7 @@ export function EmailsAdminView({ rows }: { rows: AdminEmailRow[] }) {
             } else message.error(res.error);
           }}
         >
-          <Button size="small" icon={<ReloadOutlined />}>
+          <Button size="small" icon={<ReloadOutlined aria-hidden />}>
             Retry
           </Button>
         </Popconfirm>
@@ -617,7 +617,7 @@ function ApproveButton({ listingId }: { listingId: string }) {
     <Button
       size="small"
       type="primary"
-      icon={<CheckOutlined />}
+      icon={<CheckOutlined aria-hidden />}
       onClick={async () => {
         const r = await approveListingAction({ listingId });
         if (r.ok) {
