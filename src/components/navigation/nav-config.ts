@@ -73,6 +73,13 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
     },
     { key: "offers", label: "My offers", href: "/buyer/offers", icon: "offers", group: "Buying" },
     { key: "orders", label: "My orders", href: "/buyer/orders", icon: "orders", group: "Buying" },
+    {
+      key: "freight",
+      label: "Freight quotes",
+      href: "/buyer/freight",
+      icon: "loads",
+      group: "Buying",
+    },
     { key: "profile", label: "Profile", href: "/account/profile", icon: "user", group: "Account" },
   ],
   TRANSPORT: [

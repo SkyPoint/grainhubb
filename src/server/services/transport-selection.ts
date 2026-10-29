@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
 import { bidsNotSelected, freightRequested, transportSelected } from "./events";
+import type { BidStatus } from "@/lib/constants/enums";
 import type { DeliveryDestinationInput } from "@/features/orders/schemas";
 import type { Page } from "./listings";
 import { getRatingSummaries, type RatingSummary } from "./reviews";
@@ -242,6 +243,173 @@ export async function selectTransport(
     await transportSelected(tx, orderId, bidId);
     await bidsNotSelected(tx, order, others);
   });
+}
+
+// ------------------------------------------------------------------ buyer: all freight quotes in one place
+
+export type FreightQuotesView = "all" | "open" | "chosen";
+
+export interface BuyerFreightQuote {
+  bidId: string;
+  companyName: string;
+  quotedAmount: string;
+  notes: string | null;
+  status: BidStatus;
+  createdAt: Date;
+  rating: RatingSummary;
+}
+
+export interface BuyerFreightLoad {
+  orderId: string;
+  orderNumber: number | null;
+  commodityType: string;
+  gradeQuality: string;
+  quantity: string;
+  pickupLocation: string;
+  destination: { city: string | null; state: string | null; postalCode: string | null };
+  requestedAt: Date | null;
+  selectedBidId: string | null;
+  /** Every quote that was not withdrawn, cheapest first. */
+  quotes: BuyerFreightQuote[];
+}
+
+export interface BuyerFreightPage extends Page<BuyerFreightLoad> {
+  counts: Record<FreightQuotesView, number>;
+  /** Paid orders whose buyer has not asked carriers for quotes (and has no carrier). */
+  notRequested: number;
+}
+
+/**
+ * Every load the buyer has sent out for quotes, with the quotes on each: one place to compare
+ * carriers across orders. Buyer-scoped; carrier contact details are not part of it.
+ */
+export async function getBuyerFreightQuotes(
+  db: Db,
+  buyerProfileId: string,
+  q: { view: FreightQuotesView; page: number; pageSize: number },
+): Promise<BuyerFreightPage> {
+  const mine = and(
+    eq(s.orders.buyerProfileId, buyerProfileId),
+    inArray(s.orders.orderStatus, [...PURCHASED]),
+  );
+  const requested = and(mine, isNotNull(s.orders.freightRequestedAt));
+  const byView: Record<FreightQuotesView, SQL | undefined> = {
+    all: requested,
+    open: and(requested, isNull(s.orders.selectedTransportationBidId)),
+    chosen: and(requested, isNotNull(s.orders.selectedTransportationBidId)),
+  };
+  const countOf = (where: SQL | undefined) =>
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(s.orders)
+      .where(where)
+      .then(([r]) => r.n);
+
+  const [rows, all, open, chosen, notRequested] = await Promise.all([
+    db
+      .select({
+        orderId: s.orders.id,
+        orderNumber: s.orders.orderNumber,
+        quantity: s.orders.purchasedQuantity,
+        city: s.orders.deliveryCity,
+        state: s.orders.deliveryState,
+        postalCode: s.orders.deliveryPostalCode,
+        requestedAt: s.orders.freightRequestedAt,
+        selectedBidId: s.orders.selectedTransportationBidId,
+        commodityType: s.listings.commodityType,
+        gradeQuality: s.listings.gradeQuality,
+        pickupLocation: s.listings.location,
+      })
+      .from(s.orders)
+      .innerJoin(s.listings, eq(s.orders.listingId, s.listings.id))
+      .where(byView[q.view])
+      .orderBy(desc(s.orders.freightRequestedAt), desc(s.orders.id))
+      .limit(q.pageSize)
+      .offset((q.page - 1) * q.pageSize),
+    countOf(byView.all),
+    countOf(byView.open),
+    countOf(byView.chosen),
+    countOf(
+      and(mine, isNull(s.orders.freightRequestedAt), isNull(s.orders.selectedTransportationBidId)),
+    ),
+  ]);
+
+  const ids = rows.map((r) => r.orderId);
+  const bids = ids.length
+    ? await db
+        .select({
+          orderId: s.transportationBids.orderId,
+          bidId: s.transportationBids.id,
+          companyId: s.transportCompanyProfiles.id,
+          companyName: s.transportCompanyProfiles.companyName,
+          quotedAmount: s.transportationBids.quotedAmount,
+          notes: s.transportationBids.notes,
+          status: s.transportationBids.status,
+          createdAt: s.transportationBids.createdAt,
+        })
+        .from(s.transportationBids)
+        .innerJoin(
+          s.transportCompanyProfiles,
+          eq(s.transportationBids.transportCompanyProfileId, s.transportCompanyProfiles.id),
+        )
+        .where(
+          and(
+            inArray(s.transportationBids.orderId, ids),
+            ne(s.transportationBids.status, "WITHDRAWN"),
+          ),
+        )
+        .orderBy(asc(s.transportationBids.quotedAmount), asc(s.transportationBids.createdAt))
+    : [];
+  const ratings = await getRatingSummaries(db, "TRANSPORT_COMPANY", [
+    ...new Set(bids.map((b) => b.companyId)),
+  ]);
+
+  return {
+    rows: rows.map((r) => ({
+      orderId: r.orderId,
+      orderNumber: r.orderNumber,
+      commodityType: r.commodityType,
+      gradeQuality: r.gradeQuality,
+      quantity: r.quantity,
+      pickupLocation: r.pickupLocation,
+      destination: { city: r.city, state: r.state, postalCode: r.postalCode },
+      requestedAt: r.requestedAt,
+      selectedBidId: r.selectedBidId,
+      quotes: bids
+        .filter((b) => b.orderId === r.orderId)
+        .map((b) => ({
+          bidId: b.bidId,
+          companyName: b.companyName,
+          quotedAmount: b.quotedAmount,
+          notes: b.notes,
+          status: b.status,
+          createdAt: b.createdAt,
+          rating: ratings.get(b.companyId) ?? { average: null, count: 0 },
+        })),
+    })),
+    total: { all, open, chosen }[q.view],
+    page: q.page,
+    pageSize: q.pageSize,
+    counts: { all, open, chosen },
+    notRequested,
+  };
+}
+
+/** Loads with at least one quote and no carrier chosen yet: what the buyer should act on. */
+export async function countFreightAwaitingChoice(db: Db, buyerProfileId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(distinct ${s.orders.id})::int` })
+    .from(s.orders)
+    .innerJoin(s.transportationBids, eq(s.transportationBids.orderId, s.orders.id))
+    .where(
+      and(
+        eq(s.orders.buyerProfileId, buyerProfileId),
+        inArray(s.orders.orderStatus, [...PURCHASED]),
+        isNull(s.orders.selectedTransportationBidId),
+        eq(s.transportationBids.status, "ACTIVE"),
+      ),
+    );
+  return row.n;
 }
 
 // ------------------------------------------------------------------ buyer: who is my carrier

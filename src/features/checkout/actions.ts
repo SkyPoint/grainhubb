@@ -44,6 +44,7 @@ export async function selectTransportAction(raw: unknown): Promise<ActionResult>
           metadata: { bidId: input.bidId },
         });
         revalidatePath(`/buyer/orders/${input.orderId}`);
+        revalidatePath("/buyer/freight");
         revalidatePath("/transport/loads");
         revalidatePath("/transport/freight");
         revalidatePath("/transport/bids");
@@ -77,6 +78,7 @@ export async function requestFreightAction(raw: unknown): Promise<ActionResult> 
           entityId: input.orderId,
         });
         revalidatePath(`/buyer/orders/${input.orderId}`);
+        revalidatePath("/buyer/freight");
         revalidatePath("/transport/freight");
         return undefined;
       },

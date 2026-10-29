@@ -62,6 +62,12 @@ export const respondOfferSchema = z.object({
 const page = z.coerce.number().int().min(1).max(10_000).catch(1);
 const pageSize = z.coerce.number().int().min(5).max(50).catch(10);
 
+export const freightQuotesQuerySchema = z.object({
+  view: z.enum(["all", "open", "chosen"]).catch("all"),
+  page,
+  pageSize,
+});
+
 export const orderListQuerySchema = z.object({
   status: z.enum(ORDER_STATUSES).optional().catch(undefined),
   page,

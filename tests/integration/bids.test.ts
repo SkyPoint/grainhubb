@@ -11,8 +11,13 @@ import {
   updateBid,
   withdrawBid,
 } from "@/server/services/bids";
-import { directPurchase } from "@/server/services/orders";
-import { requestFreightQuotes, selectTransport } from "@/server/services/transport-selection";
+import { directPurchase, finalizeOrderPaid } from "@/server/services/orders";
+import {
+  countFreightAwaitingChoice,
+  getBuyerFreightQuotes,
+  requestFreightQuotes,
+  selectTransport,
+} from "@/server/services/transport-selection";
 import type { BidFormInput } from "@/features/bids/schemas";
 import {
   DESTINATION,
@@ -354,5 +359,75 @@ describe("requestFreightQuotes", () => {
       .from(s.notifications)
       .where(eq(s.notifications.userId, farmer.user.id));
     expect(forFarmer.some((n) => n.type === "NEW_BID")).toBe(false);
+  });
+});
+
+describe("buyer's freight quotes page", () => {
+  it("lists every requested load with all its quotes, cheapest first, scoped to the buyer", async () => {
+    const a = await makePaidOrder();
+    const who = a.who;
+    // a second paid load for the same buyer, on another listing
+    const listing2 = await makeListing(a.farmer.profile.id);
+    const { order: second } = await directPurchase(db, who, listing2.id, 100, {
+      reservationMinutes: 30,
+      platformFeePercent: 0,
+    });
+    await finalizeOrderPaid(db, second.id);
+    await requestFreightQuotes(db, who, second.id, DESTINATION);
+    // and a paid order without a freight request
+    const listing3 = await makeListing(a.farmer.profile.id);
+    const { order: third } = await directPurchase(db, who, listing3.id, 100, {
+      reservationMinutes: 30,
+      platformFeePercent: 0,
+    });
+    await finalizeOrderPaid(db, third.id);
+
+    const [c1, c2, c3] = [await makeTransport(), await makeTransport(), await makeTransport()];
+    await placeBid(db, c1.profile.id, a.order.id, bid({ quotedAmount: 900, notes: "Hopper" }));
+    const cheap = await placeBid(db, c2.profile.id, a.order.id, bid({ quotedAmount: 700 }));
+    const gone = await placeBid(db, c3.profile.id, a.order.id, bid({ quotedAmount: 100 }));
+    await withdrawBid(db, c3.profile.id, gone.id);
+
+    const page = await getBuyerFreightQuotes(db, a.buyer.profile.id, {
+      view: "all",
+      page: 1,
+      pageSize: 10,
+    });
+    expect(page.counts).toEqual({ all: 2, open: 2, chosen: 0 });
+    expect(page.notRequested).toBe(1);
+    const first = page.rows.find((r) => r.orderId === a.order.id)!;
+    expect(first.destination).toEqual({ city: "Omaha", state: "NE", postalCode: "68102" });
+    expect(first.quotes.map((q) => q.quotedAmount)).toEqual(["700.00", "900.00"]); // withdrawn hidden
+    expect(first.quotes[1]).toMatchObject({ notes: "Hopper", status: "ACTIVE" });
+    expect(page.rows.find((r) => r.orderId === second.id)!.quotes).toEqual([]);
+    expect(JSON.stringify(page)).not.toMatch(/555-0300|Carl|@test\.dev/); // no carrier contact
+    expect(await countFreightAwaitingChoice(db, a.buyer.profile.id)).toBe(1);
+
+    // another buyer sees none of it
+    const stranger = await makeBuyer();
+    const theirs = await getBuyerFreightQuotes(db, stranger.profile.id, {
+      view: "all",
+      page: 1,
+      pageSize: 10,
+    });
+    expect(theirs.rows).toEqual([]);
+
+    // after choosing, the load moves to "chosen" and shows who won
+    await selectTransport(db, who, a.order.id, cheap.id);
+    const open = await getBuyerFreightQuotes(db, a.buyer.profile.id, {
+      view: "open",
+      page: 1,
+      pageSize: 10,
+    });
+    expect(open.rows.map((r) => r.orderId)).toEqual([second.id]);
+    const chosen = await getBuyerFreightQuotes(db, a.buyer.profile.id, {
+      view: "chosen",
+      page: 1,
+      pageSize: 10,
+    });
+    expect(chosen.counts).toEqual({ all: 2, open: 1, chosen: 1 });
+    expect(chosen.rows[0].selectedBidId).toBe(cheap.id);
+    expect(chosen.rows[0].quotes.map((q) => q.status)).toEqual(["SELECTED", "NOT_SELECTED"]);
+    expect(await countFreightAwaitingChoice(db, a.buyer.profile.id)).toBe(0);
   });
 });

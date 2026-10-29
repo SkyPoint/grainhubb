@@ -40,11 +40,15 @@ export function FreightLoadsView({
       ),
     },
     { title: "Bushels", render: (_: unknown, r) => formatBushels(r.load.quantity) },
-    { title: "Pickup", responsive: ["md"], render: (_: unknown, r) => r.load.pickupLocation },
     {
-      title: "Delivery",
-      responsive: ["sm"],
-      render: (_: unknown, r) => destinationText(r.load.destination),
+      // The route is what carriers price, so it is shown at every screen size.
+      title: "Route",
+      render: (_: unknown, r) => (
+        <div style={{ fontSize: 13 }}>
+          <div>{r.load.pickupLocation}</div>
+          <div style={{ color: "var(--gh-text-2)" }}>to {destinationText(r.load.destination)}</div>
+        </div>
+      ),
     },
     {
       title: "Bids",

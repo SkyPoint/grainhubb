@@ -2,22 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Alert,
-  App,
-  Button,
-  Card,
-  Col,
-  Form,
-  Input,
-  Popconfirm,
-  Rate,
-  Row,
-  Typography,
-} from "antd";
+import { Alert, App, Button, Card, Col, Form, Input, Rate, Row, Typography } from "antd";
 import { applyFieldErrors } from "@/features/auth/components/form-utils";
-import { requestFreightAction, selectTransportAction } from "@/features/checkout/actions";
+import { requestFreightAction } from "@/features/checkout/actions";
 import type { DeliveryDestinationInput } from "../schemas";
+import { ChooseCarrierButton } from "./ChooseCarrierButton";
 
 export interface TransportOption {
   bidId: string;
@@ -59,7 +48,6 @@ export function FreightPanel({ orderId, data }: { orderId: string; data: Freight
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
 
   const showForm = !data.requested || editing;
 
@@ -79,18 +67,6 @@ export function FreightPanel({ orderId, data }: { orderId: string; data: Freight
     );
     applyFieldErrors(form, fieldErrors);
     if (!Object.keys(fieldErrors).length) setError(r.error);
-  }
-
-  async function choose(bidId: string) {
-    setBusy(bidId);
-    const r = await selectTransportAction({ orderId, bidId });
-    setBusy(null);
-    if (r.ok) {
-      message.success("Carrier selected");
-      router.refresh();
-    } else {
-      message.error(r.error);
-    }
   }
 
   const d = data.destination;
@@ -240,16 +216,11 @@ export function FreightPanel({ orderId, data }: { orderId: string; data: Freight
                   )}
                 </div>
                 {data.canSelect && (
-                  <Popconfirm
-                    title={`Choose ${o.companyName}?`}
-                    description="This is final: it cannot be changed or cancelled. They will receive your name, phone and delivery address."
-                    okText="Choose carrier"
-                    onConfirm={() => choose(o.bidId)}
-                  >
-                    <Button type="primary" loading={busy === o.bidId} disabled={busy !== null}>
-                      Choose
-                    </Button>
-                  </Popconfirm>
+                  <ChooseCarrierButton
+                    orderId={orderId}
+                    bidId={o.bidId}
+                    companyName={o.companyName}
+                  />
                 )}
               </div>
             ))}

@@ -7,15 +7,17 @@ import { db } from "@/server/db";
 import { getOfferCounts } from "@/server/services/offers";
 import { getOrderCounts } from "@/server/services/orders";
 import { getBuyerProfileId } from "@/server/services/profiles";
+import { countFreightAwaitingChoice } from "@/server/services/transport-selection";
 
 export const metadata: Metadata = { title: "Buyer dashboard" };
 
 export default async function BuyerDashboard() {
   const user = await requireRole("BUYER");
   const buyerProfileId = await getBuyerProfileId(db, user.id);
-  const [offers, orders] = await Promise.all([
+  const [offers, orders, freight] = await Promise.all([
     getOfferCounts(db, { buyerProfileId }),
     getOrderCounts(db, { buyerProfileId }),
+    countFreightAwaitingChoice(db, buyerProfileId),
   ]);
   const activity = (await getNotifications(db, user.id, 5)).map((n) => ({
     id: n.id,
@@ -42,6 +44,12 @@ export default async function BuyerDashboard() {
           icon: "payment",
         },
         { label: "Paid orders", value: orders.PAID, href: "/buyer/orders", icon: "paid" },
+        {
+          label: "Freight quotes to review",
+          value: freight,
+          href: "/buyer/freight?view=open",
+          icon: "loads",
+        },
       ]}
       emptyTitle="No activity yet"
       emptyHint="Your offers, orders and payment updates will show up here."

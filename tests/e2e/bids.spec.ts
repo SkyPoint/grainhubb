@@ -240,3 +240,47 @@ test("another company sees only a count, never the other quote, and nothing afte
   await bCtx.close();
   await cancelListing(page, listingId);
 });
+
+test("the buyer sees every freight quote on one page and can choose from it", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const name = `E2EQuotes${Date.now()}`;
+  const { listingId, orderId, bCtx, b } = await paidLoad(page, browser, name);
+  await requestFreight(b, orderId);
+  const { ctx: cCtx, page: c } = await as(browser, carrier);
+  await submitBid(c, orderId, "820");
+
+  // The dashboard points the buyer at quotes waiting for a decision
+  await b.goto("/buyer/dashboard");
+  await clickUntilUrl(
+    b,
+    () => b.getByRole("link", { name: /Freight quotes to review/ }).click(),
+    /\/buyer\/freight\?view=open$/,
+  );
+  const card = b.getByTestId("freight-load-card").filter({ hasText: name });
+  await expect(card).toContainText("Omaha, NE, 68102");
+  await expect(card).toContainText("Prairie Haulers LLC");
+  await expect(card).toContainText("$820.00");
+  await expect(b.getByText("319-555-0199")).toHaveCount(0); // no carrier contact before choosing
+
+  // Choose right here: the load leaves "Awaiting your choice"...
+  await b.waitForLoadState("networkidle");
+  await expect(async () => {
+    await card.getByRole("button", { name: "Choose" }).click();
+    await b.getByRole("button", { name: "Choose carrier" }).click({ timeout: 2000 });
+    await expect(b.getByText("Prairie Haulers LLC selected")).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 25_000 });
+  await expect(card).toHaveCount(0);
+
+  // ...and shows under "Carrier chosen"
+  await b.goto("/buyer/freight?view=chosen");
+  await expect(b.getByTestId("freight-load-card").filter({ hasText: name })).toContainText(
+    "Chosen",
+  );
+
+  await cCtx.close();
+  await bCtx.close();
+  await cancelListing(page, listingId);
+});

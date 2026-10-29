@@ -16,6 +16,7 @@ function revalidateBids(orderId: string | null) {
   if (orderId) {
     revalidatePath(`/transport/freight/${orderId}`);
     revalidatePath(`/buyer/orders/${orderId}`);
+    revalidatePath("/buyer/freight");
   }
 }
 
