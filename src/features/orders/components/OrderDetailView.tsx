@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatBushels, formatPricePerBushel } from "@/lib/format";
 import { cancelOrderAction } from "../actions";
-import { TransportChoicePanel, type TransportOption } from "./TransportChoicePanel";
+import { FreightPanel, type FreightPanelData } from "./FreightPanel";
 import { ReviewPanel } from "@/features/reviews/components/ReviewPanel";
 import type { OrderReviewState } from "@/server/services/reviews";
 
@@ -38,8 +38,8 @@ export interface OrderDetailData {
     city: string | null;
     state: string | null;
   } | null;
-  /** Buyer view only: carriers to choose from (paid orders without a choice yet). */
-  carrierOptions?: TransportOption[] | null;
+  /** Buyer view only: freight quotes (paid orders without a carrier yet). */
+  freight?: FreightPanelData | null;
   /** Buyer view only: review state once paid. */
   reviews?: OrderReviewState | null;
   /** Buyer view only: the carrier the buyer selected (business contact + quote). */
@@ -63,6 +63,8 @@ const EVENT_LABEL: Record<string, string> = {
   PAYMENT_FAILED: "Payment failed",
   PAYMENT_CANCELLED: "Payment cancelled",
   TRANSPORT_SELECTED: "Carrier selected",
+  FREIGHT_REQUESTED: "Freight quotes requested",
+  DESTINATION_UPDATED: "Delivery destination changed",
 };
 
 function Countdown({ to }: { to: Date }) {
@@ -183,8 +185,8 @@ export function OrderDetailView({
               ]}
             />
             <p style={{ color: "var(--gh-text-2)", marginBottom: 0, marginTop: 12 }}>
-              Transportation is optional, arranged separately and paid directly to the carrier. It
-              is never part of the GrainHubb total.
+              Transportation is optional, quoted by carriers once the grain is paid for, and paid
+              directly to the carrier. It is never part of the GrainHubb total.
             </p>
             {role === "buyer" && reserved && (
               <div style={{ marginTop: 16 }}>
@@ -212,8 +214,8 @@ export function OrderDetailView({
           </Card>
         </Col>
         <Col xs={24} lg={10}>
-          {role === "buyer" && data.carrierOptions && (
-            <TransportChoicePanel orderId={order.id} options={data.carrierOptions} />
+          {role === "buyer" && data.freight && (
+            <FreightPanel orderId={order.id} data={data.freight} />
           )}
           {role === "buyer" && data.reviews && (
             <ReviewPanel orderId={order.id} state={data.reviews} />
@@ -241,7 +243,7 @@ export function OrderDetailView({
               )}
             </Card>
           )}
-          {role === "buyer" && (
+          {role === "buyer" && (data.carrier || (!pending && !data.freight)) && (
             <Card title="Transportation" style={{ marginBottom: 16 }} data-testid="order-carrier">
               {data.carrier ? (
                 <div>
@@ -261,7 +263,7 @@ export function OrderDetailView({
                   </p>
                 </div>
               ) : (
-                <span>No carrier selected: you are arranging your own transportation.</span>
+                <span>No transportation: this order was cancelled.</span>
               )}
             </Card>
           )}

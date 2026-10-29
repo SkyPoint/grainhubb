@@ -27,6 +27,8 @@ describe("state machines", () => {
     expect(bidMachine.canTransition("ACTIVE", "SELECTED")).toBe(true);
     expect(bidMachine.canTransition("SELECTED", "WITHDRAWN")).toBe(false);
     expect(bidMachine.canTransition("ACTIVE", "WITHDRAWN")).toBe(true);
+    expect(bidMachine.canTransition("ACTIVE", "NOT_SELECTED")).toBe(true);
+    expect(bidMachine.isTerminal("NOT_SELECTED")).toBe(true);
   });
 
   it("sold and cancelled listings are final", () => {

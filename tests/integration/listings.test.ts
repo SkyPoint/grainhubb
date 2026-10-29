@@ -13,7 +13,7 @@ import {
   updateListing,
 } from "@/server/services/listings";
 import { marketplaceQuerySchema, type ListingFormInput } from "@/features/listings/schemas";
-import { db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
+import { db, makeBuyer, makeFarmer, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
@@ -124,7 +124,6 @@ describe("cancelListing", () => {
   it("cancels, closes pending offers and withdraws live bids", async () => {
     const { profile: farmer } = await makeFarmer();
     const { profile: buyer } = await makeBuyer();
-    const { profile: carrier } = await makeTransport();
     const l = await createListing(db, farmer.id, input(), { requireApproval: false });
 
     const [offer] = await db
@@ -136,23 +135,13 @@ describe("cancelListing", () => {
         requestedQuantity: "100",
       })
       .returning();
-    const [bid] = await db
-      .insert(s.transportationBids)
-      .values({ listingId: l.id, transportCompanyProfileId: carrier.id, quotedAmount: "700" })
-      .returning();
 
     const cancelled = await cancelListing(db, farmer.id, l.id);
     expect(cancelled.kind).toBe("FULL");
     expect(cancelled.listing.status).toBe("CANCELLED");
 
     const [o] = await db.select().from(s.offers).where(eq(s.offers.id, offer.id));
-    const [b] = await db
-      .select()
-      .from(s.transportationBids)
-      .where(eq(s.transportationBids.id, bid.id));
     expect(o.status).toBe("CANCELLED");
-    expect(b.status).toBe("WITHDRAWN");
-    expect(b.withdrawnAt).not.toBeNull();
   });
 
   it("with purchases, only the UNPURCHASED portion is cancelled (kind REMAINDER)", async () => {

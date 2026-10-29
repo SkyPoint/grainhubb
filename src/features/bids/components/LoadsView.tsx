@@ -45,6 +45,11 @@ export function LoadsView({
     { title: "Quantity", responsive: ["sm"], render: (_: unknown, r) => formatBushels(r.quantity) },
     { title: "Pickup", responsive: ["md"], render: (_: unknown, r) => r.listing.location },
     {
+      title: "Delivery",
+      responsive: ["md"],
+      render: (_: unknown, r) => place(r.destination.city, r.destination.state) || "-",
+    },
+    {
       title: "Buyer",
       responsive: ["md"],
       render: (_: unknown, r) => r.buyer?.name ?? "-",
@@ -85,6 +90,12 @@ export function LoadsView({
 
 export function LoadDetail({ load }: { load: TransportLoadView }) {
   const pickupAddress = place(load.farmer.addressLine, load.farmer.city, load.farmer.state);
+  const deliveryAddress = place(
+    load.destination.addressLine,
+    load.destination.city,
+    load.destination.state,
+    load.destination.postalCode,
+  );
   return (
     <>
       <PageHeader
@@ -97,7 +108,7 @@ export function LoadDetail({ load }: { load: TransportLoadView }) {
         }
       />
       <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
-        <Card title="Cargo and pickup" data-testid="load-cargo">
+        <Card title="Cargo and route" data-testid="load-cargo">
           <Descriptions
             bordered
             size="small"
@@ -106,9 +117,10 @@ export function LoadDetail({ load }: { load: TransportLoadView }) {
               { key: "q", label: "Bushels purchased", children: formatBushels(load.quantity) },
               { key: "l", label: "Pickup location", children: load.listing.location },
               { key: "a", label: "Pickup availability", children: load.listing.pickupAvailability },
+              { key: "d", label: "Delivery address", children: deliveryAddress || "-" },
               {
                 key: "quote",
-                label: "Your quote (whole load)",
+                label: "Your quote",
                 children: <strong>{usd(load.quotedAmount)}</strong>,
               },
               ...(load.selectedAt
@@ -117,9 +129,8 @@ export function LoadDetail({ load }: { load: TransportLoadView }) {
             ]}
           />
           <p style={{ color: "var(--gh-text-2)", marginBottom: 0, marginTop: 12 }}>
-            If the buyer purchased only part of the load, agree the adjusted transportation cost
-            with them directly. You bill the buyer after delivery; GrainHubb does not process
-            transportation payments or track delivery.
+            You bill the buyer after delivery; GrainHubb does not process transportation payments or
+            track delivery.
           </p>
         </Card>
 

@@ -134,6 +134,10 @@ describe("carrier privacy: toTransportLoadView", () => {
     buyerName: "Maria Lopez",
     buyerCompany: "Lopez Feed",
     buyerPhone: "402-555-0178",
+    deliveryAddressLine: "88 Elevator Rd",
+    deliveryCity: "Omaha",
+    deliveryState: "NE",
+    deliveryPostalCode: "68102",
     selectedAt: new Date(),
   };
 
@@ -147,10 +151,20 @@ describe("carrier privacy: toTransportLoadView", () => {
     });
   });
 
+  it("shares the full delivery address with the selected carrier", () => {
+    expect(toTransportLoadView(row).destination).toEqual({
+      addressLine: "88 Elevator Rd",
+      city: "Omaha",
+      state: "NE",
+      postalCode: "68102",
+    });
+  });
+
   it("defence in depth: never includes the buyer when payment is not confirmed", () => {
     const v = toTransportLoadView({ ...row, paymentStatus: "PENDING" });
     expect(v.buyer).toBeNull();
-    expect(JSON.stringify(v)).not.toMatch(/Maria|402-555|Lopez/);
+    expect(v.destination.addressLine).toBeNull();
+    expect(JSON.stringify(v)).not.toMatch(/Maria|402-555|Lopez|Elevator Rd/);
   });
 
   it("never carries emails, payment amounts, provider data or delivery state", () => {
@@ -159,6 +173,7 @@ describe("carrier privacy: toTransportLoadView", () => {
       [
         "bidNotes",
         "buyer",
+        "destination",
         "farmer",
         "listing",
         "orderId",

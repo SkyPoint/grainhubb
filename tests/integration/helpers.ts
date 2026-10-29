@@ -1,6 +1,8 @@
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@/server/db/schema";
+import { directPurchase, finalizeOrderPaid } from "@/server/services/orders";
+import { requestFreightQuotes } from "@/server/services/transport-selection";
 import { TEST_DATABASE_URL } from "./global-setup";
 
 export const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 10 });
@@ -66,4 +68,29 @@ export async function makeListing(farmerProfileId: string, total = "1000.000") {
     })
     .returning();
   return listing;
+}
+
+export const DESTINATION = {
+  addressLine: "88 Elevator Rd",
+  city: "Omaha",
+  state: "NE",
+  postalCode: "68102",
+};
+
+/**
+ * A paid order. With `freight` (the default) the buyer has also given a destination, so the load is
+ * open for carrier bids (client rule: freight is bid only after the purchase).
+ */
+export async function makePaidOrder(opts: { quantity?: number; freight?: boolean } = {}) {
+  const farmer = await makeFarmer();
+  const buyer = await makeBuyer();
+  const listing = await makeListing(farmer.profile.id);
+  const who = { profileId: buyer.profile.id, userId: buyer.user.id };
+  const { order } = await directPurchase(db, who, listing.id, opts.quantity ?? 300, {
+    reservationMinutes: 30,
+    platformFeePercent: 0,
+  });
+  await finalizeOrderPaid(db, order.id);
+  if (opts.freight !== false) await requestFreightQuotes(db, who, order.id, DESTINATION);
+  return { farmer, buyer, listing, order, who };
 }

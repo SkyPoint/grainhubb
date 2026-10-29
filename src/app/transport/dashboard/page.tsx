@@ -4,7 +4,7 @@ import { notificationHref } from "@/features/notifications/links";
 import { RoleDashboard } from "@/components/ui/RoleDashboard";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
-import { getTransportBidCounts } from "@/server/services/bids";
+import { countOpenFreightLoads, getTransportBidCounts } from "@/server/services/bids";
 import { getAwardedLoadCount } from "@/server/services/transport-selection";
 import { getTransportProfileId } from "@/server/services/profiles";
 
@@ -13,9 +13,10 @@ export const metadata: Metadata = { title: "Transportation dashboard" };
 export default async function TransportDashboard() {
   const user = await requireRole("TRANSPORT");
   const companyId = await getTransportProfileId(db, user.id);
-  const [counts, loads] = await Promise.all([
+  const [counts, loads, open] = await Promise.all([
     getTransportBidCounts(db, companyId),
     getAwardedLoadCount(db, companyId),
+    countOpenFreightLoads(db),
   ]);
   const activity = (await getNotifications(db, user.id, 5)).map((n) => ({
     id: n.id,
@@ -27,15 +28,16 @@ export default async function TransportDashboard() {
   return (
     <RoleDashboard
       title="Transportation dashboard"
-      subtitle="Your bids and awarded loads."
+      subtitle="Paid loads to quote, your bids and the loads you won."
       accountStatus={user.status}
       actions={[
-        { label: "Find loads", href: "/transport/listings", icon: "search" },
+        { label: "Find loads", href: "/transport/freight", icon: "search" },
         { label: "My bids", href: "/transport/bids", icon: "loads" },
       ]}
       stats={[
+        { label: "Loads to quote", value: open, href: "/transport/freight", icon: "loads" },
         { label: "Active bids", value: counts.ACTIVE, href: "/transport/bids", icon: "bids" },
-        { label: "Awarded loads", value: loads, href: "/transport/loads", icon: "loads" },
+        { label: "Awarded loads", value: loads, href: "/transport/loads", icon: "paid" },
       ]}
       emptyTitle="No activity yet"
       emptyHint="Bids you place and loads you win will show up here."

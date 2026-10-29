@@ -214,7 +214,7 @@ function FeatureTiles({ snap }: { snap: Snap }) {
         label="Freight quotes"
         icon={<TruckIcon />}
         title="Find a truck after the sale"
-        body="Trucking companies bid on the load. Compare quotes and ratings, pick one or use your own. Freight is paid straight to the carrier."
+        body="Once you've paid, say where the grain is going and trucking companies bid on the haul. Compare quotes and ratings, pick one or use your own. Freight is paid straight to the carrier."
         delay={160}
         photo="/photos/grain-truck.jpg"
         alt="A grain tanker truck parked at a grain elevator"

@@ -25,7 +25,7 @@ export interface MarketplaceSnapshot {
   inventory: { available: string; reserved: string; sold: string };
   /** Active transportation company accounts. */
   carriers: number;
-  /** Live bids on open listings. */
+  /** Live freight bids on paid loads waiting for a carrier choice. */
   openBids: number;
 }
 
@@ -68,8 +68,7 @@ export async function getMarketplaceSnapshot(db: Db, limit = 3): Promise<Marketp
     db
       .select({ n: count() })
       .from(s.transportationBids)
-      .innerJoin(s.listings, eq(s.listings.id, s.transportationBids.listingId))
-      .where(and(eq(s.transportationBids.status, "ACTIVE"), isOpen)),
+      .where(eq(s.transportationBids.status, "ACTIVE")),
   ]);
 
   const t = totals[0];

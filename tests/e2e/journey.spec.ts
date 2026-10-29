@@ -1,11 +1,12 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { loginAs, SEED_PASSWORD } from "./helpers";
+import { loginAs, requestFreight, SEED_PASSWORD, submitBid } from "./helpers";
 
 /**
  * One continuous marketplace story across all four roles (SRS section 27.3 scenarios, adapted to the
- * client decisions): listing with minimum purchase -> carrier bid -> partial purchase -> payment by
- * verified webhook (replayed safely) -> carrier chosen after payment -> carrier gets buyer contact ->
+ * client decisions): listing with minimum purchase -> partial purchase -> payment by verified webhook
+ * (replayed safely) -> buyer gives a destination -> carrier quotes the route -> carrier chosen ->
+ * carrier gets buyer contact and delivery address ->
  * reviews -> offers (accept / decline) -> two buyers racing for the last bushels -> real emails
  * through SMTP -> admin oversight and moderation.
  */
@@ -111,15 +112,10 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   await expect(page).toHaveURL(/\/farmer\/listings\/[0-9a-f-]{36}$/);
   const listingId = page.url().split("/").pop()!;
 
-  // ================================================================== 2. carrier bids
+  // ================================================================== 2. carriers cannot quote a listing (only paid loads)
   const { ctx: cCtx, page: c } = await as(browser, carrier);
   await c.goto(`/transport/listings/${listingId}`);
-  await c.waitForLoadState("networkidle");
-  await c.getByLabel("Quoted transportation amount").fill("900");
-  await clickUntil(
-    () => c.getByRole("button", { name: "Submit bid" }).click({ timeout: 2000 }),
-    () => expect(c.getByText("Bid submitted")).toBeVisible({ timeout: 3000 }),
-  );
+  await expect(c).toHaveURL(/\/transport\/freight$/);
 
   // ================================================================== 3. buyer finds it, minimum enforced, partial buy
   const { ctx: bCtx, page: b } = await as(browser, buyer);
@@ -128,8 +124,6 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   await b.getByTestId("listing-card").click();
   await expect(b.getByRole("heading", { name: new RegExp(commodity) })).toBeVisible();
   await expect(b.getByText("515-555-0142")).toHaveCount(0); // seller phone is hidden until the buyer has paid
-  await expect(b.getByTestId("bid-list")).toContainText("$900.00");
-  await expect(b.getByTestId("bid-list")).toContainText("not included in GrainHubb checkout");
 
   await reserve(b, listingId, "50"); // below the 100 bu minimum
   await expect(b.getByText(/minimum/i).first()).toBeVisible();
@@ -173,11 +167,15 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   await expect(page.getByText("700 bu").first()).toBeVisible(); // available
   await expect(page.getByText("300 bu").first()).toBeVisible(); // sold
 
-  // ================================================================== 6. carrier chosen AFTER payment; final
+  // ================================================================== 6. freight AFTER payment: destination -> quote -> final choice
   await b.goto(`/buyer/orders/${orderId}`);
   await b.waitForLoadState("networkidle");
   await expect(b.getByTestId("seller-contact")).toContainText("515-555-0142"); // revealed by payment
-  const choice = b.getByTestId("transport-choice");
+  await requestFreight(b, orderId);
+  await submitBid(c, orderId, "900");
+  await b.goto(`/buyer/orders/${orderId}`);
+  await b.waitForLoadState("networkidle");
+  const choice = b.getByTestId("freight-panel");
   await expect(choice).toContainText("$900.00");
   await clickUntil(
     () =>
@@ -191,15 +189,17 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
   await expect(b.getByTestId("order-carrier")).toContainText("Prairie Haulers LLC", {
     timeout: 10_000,
   });
-  await expect(b.getByTestId("transport-choice")).toHaveCount(0); // cannot be changed
+  await expect(b.getByTestId("freight-panel")).toHaveCount(0); // cannot be changed
 
-  // the selected carrier now sees the load with the buyer's name and phone, and no email
+  // the selected carrier now sees the load with the buyer's name, phone and address, and no email
   await c.goto(`/transport/loads/${orderId}`);
   await expect(c.getByTestId("buyer-contact")).toContainText("Maria Lopez");
   await expect(c.getByTestId("buyer-contact")).toContainText("402-555-0178");
+  await expect(c.getByTestId("load-cargo")).toContainText("88 Elevator Rd");
   await expect(c.getByText("buyer@grainhubb.local")).toHaveCount(0);
-  // and the bid is locked
-  await c.goto(`/transport/listings/${listingId}`);
+  // and the bid is locked: the freight page now leads to the awarded load
+  await c.goto(`/transport/freight/${orderId}`);
+  await expect(c).toHaveURL(new RegExp(`/transport/loads/${orderId}$`));
   await expect(c.getByRole("button", { name: "Withdraw bid" })).toHaveCount(0);
 
   // ================================================================== 7. reviews (once each)

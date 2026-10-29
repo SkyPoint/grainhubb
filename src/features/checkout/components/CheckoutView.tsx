@@ -18,8 +18,6 @@ export interface CheckoutData {
   platformFeeAmount: string;
   checkoutTotal: string;
   currency: string;
-  /** Quotes so far: informational only. A carrier is chosen AFTER payment. */
-  options: { bidId: string; companyName: string; quotedAmount: string; notes: string | null }[];
   payable: boolean;
 }
 
@@ -125,26 +123,11 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
               style={{ marginBottom: 12 }}
               title="Paid separately to transportation provider - not included in GrainHubb checkout."
             />
-            <Typography.Paragraph>
-              After you pay, you can choose one of the transportation companies below, or use your
-              own carrier. A choice is final: it cannot be changed or cancelled.
+            <Typography.Paragraph style={{ marginBottom: 0 }}>
+              After you pay, tell us where the grain is going and transportation companies will
+              quote the haul. Choose one of their quotes, or use your own carrier. A choice is
+              final: it cannot be changed or cancelled.
             </Typography.Paragraph>
-            {data.options.length === 0 ? (
-              <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                No transportation companies have quoted this load yet.
-              </Typography.Paragraph>
-            ) : (
-              <div style={{ display: "grid", gap: 8 }}>
-                {data.options.map((o) => (
-                  <div key={o.bidId}>
-                    <strong>{o.companyName}</strong>: {usd(o.quotedAmount)} (whole load)
-                    {o.notes && (
-                      <div style={{ color: "var(--gh-text-2)", fontSize: 13 }}>{o.notes}</div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
           </Card>
         </Col>
       </Row>

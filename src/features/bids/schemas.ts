@@ -11,8 +11,8 @@ const decimals = (max: number) => (v: number) => {
 
 /**
  * The company sets its own price: there is no mileage/weight formula anywhere in GrainHubb.
- * Every bid covers the WHOLE load (client decision). If a buyer purchases only part of the load,
- * buyer and carrier agree the adjusted cost directly; the platform does not manage it.
+ * A bid quotes one paid order: the bushels bought, from the seller's pickup to the buyer's
+ * destination.
  */
 export const bidFormSchema = z.object({
   quotedAmount: z
@@ -29,7 +29,7 @@ export const bidFormSchema = z.object({
 });
 export type BidFormInput = z.infer<typeof bidFormSchema>;
 
-export const placeBidSchema = z.object({ listingId: uuidSchema, values: bidFormSchema });
+export const placeBidSchema = z.object({ orderId: uuidSchema, values: bidFormSchema });
 export const updateBidSchema = z.object({ bidId: uuidSchema, values: bidFormSchema });
 export const withdrawBidSchema = z.object({ bidId: uuidSchema });
 
@@ -39,3 +39,9 @@ export const myBidsQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(5).max(50).catch(10),
 });
 export type MyBidsQuery = z.infer<typeof myBidsQuerySchema>;
+
+export const freightLoadsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+  pageSize: z.coerce.number().int().min(5).max(50).catch(10),
+});
+export type FreightLoadsQuery = z.infer<typeof freightLoadsQuerySchema>;

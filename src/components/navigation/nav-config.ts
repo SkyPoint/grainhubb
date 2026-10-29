@@ -86,7 +86,7 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
     {
       key: "loads",
       label: "Available loads",
-      href: "/transport/listings",
+      href: "/transport/freight",
       icon: "loads",
       group: "Hauling",
     },

@@ -29,6 +29,17 @@ export const orders = pgTable(
       { onDelete: "restrict" },
     ),
     transportSelectedAt: timestamp("transport_selected_at", { withTimezone: true }),
+    /**
+     * Where the buyer wants the grain delivered. Set after payment when the buyer asks carriers for
+     * freight quotes (client rule: carriers bid only once they know where the load is going).
+     * Carriers see city/state/ZIP while bidding; the street address only once they are selected.
+     */
+    deliveryAddressLine: text("delivery_address_line"),
+    deliveryCity: text("delivery_city"),
+    deliveryState: text("delivery_state"),
+    deliveryPostalCode: text("delivery_postal_code"),
+    /** When the load was opened to carriers for bids. Null: no freight requested (yet). */
+    freightRequestedAt: timestamp("freight_requested_at", { withTimezone: true }),
     purchasedQuantity: quantity("purchased_quantity").notNull(),
     agreedPricePerBushel: unitPrice("agreed_price_per_bushel").notNull(),
     commodityTotal: money("commodity_total").notNull(),
@@ -54,6 +65,10 @@ export const orders = pgTable(
     index("orders_listing_idx").on(t.listingId),
     index("orders_bid_idx").on(t.selectedTransportationBidId),
     index("orders_status_idx").on(t.orderStatus, t.paymentStatus),
+    // Drives the carriers' "available loads" list.
+    index("orders_freight_open_idx")
+      .on(t.freightRequestedAt)
+      .where(sql`${t.freightRequestedAt} is not null and ${t.selectedTransportationBidId} is null`),
   ],
 );
 

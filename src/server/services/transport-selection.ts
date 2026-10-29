@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
-import { transportSelected } from "./events";
+import { bidsNotSelected, freightRequested, transportSelected } from "./events";
+import type { DeliveryDestinationInput } from "@/features/orders/schemas";
 import type { Page } from "./listings";
 import { getRatingSummaries, type RatingSummary } from "./reviews";
 
@@ -11,7 +12,77 @@ type Db = NodePgDatabase<Record<string, unknown>>;
 /** Orders that count as a finalized purchase (the platform's success state). */
 const PURCHASED = ["PAID", "COMPLETED"] as const;
 
-// ------------------------------------------------------------------ buyer: choose a carrier AFTER purchase
+// ------------------------------------------------------------------ buyer: freight AFTER purchase
+
+/**
+ * Client rule: freight is bid AFTER the purchase, because carriers need to know where the load is
+ * going. The buyer opens a paid order to carriers by giving a delivery destination. It is optional
+ * (buyers with their own carrier simply skip it). The destination can be corrected until the first
+ * bid arrives; after that the quotes depend on it, so it is fixed.
+ */
+export async function requestFreightQuotes(
+  db: Db,
+  buyer: { profileId: string; userId: string },
+  orderId: string,
+  destination: DeliveryDestinationInput,
+): Promise<{ firstRequest: boolean }> {
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .select()
+      .from(s.orders)
+      .where(and(eq(s.orders.id, orderId), eq(s.orders.buyerProfileId, buyer.profileId)))
+      .for("update");
+    if (!order) throw new DomainError("NOT_FOUND", "Order not found");
+    if (!(PURCHASED as readonly string[]).includes(order.orderStatus)) {
+      throw new DomainError(
+        "NOT_PURCHASED",
+        "You can request freight quotes once your purchase is paid",
+      );
+    }
+    if (order.selectedTransportationBidId) {
+      throw new DomainError("TRANSPORT_LOCKED", "A carrier has already been selected");
+    }
+    const firstRequest = order.freightRequestedAt === null;
+    if (!firstRequest) {
+      // placeBid holds the order FOR SHARE, so no bid can slip in while we hold FOR UPDATE.
+      const [live] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(s.transportationBids)
+        .where(
+          and(
+            eq(s.transportationBids.orderId, orderId),
+            inArray(s.transportationBids.status, ["ACTIVE", "SELECTED"]),
+          ),
+        );
+      if (live.n > 0) {
+        throw new DomainError(
+          "DESTINATION_LOCKED",
+          "Carriers have already quoted this destination, so it can no longer be changed",
+        );
+      }
+    }
+
+    const [updated] = await tx
+      .update(s.orders)
+      .set({
+        deliveryAddressLine: destination.addressLine,
+        deliveryCity: destination.city,
+        deliveryState: destination.state,
+        deliveryPostalCode: destination.postalCode,
+        freightRequestedAt: order.freightRequestedAt ?? new Date(),
+      })
+      .where(eq(s.orders.id, orderId))
+      .returning();
+    await tx.insert(s.orderEvents).values({
+      orderId,
+      type: firstRequest ? "FREIGHT_REQUESTED" : "DESTINATION_UPDATED",
+      actorUserId: buyer.userId,
+      metadata: { city: destination.city, state: destination.state },
+    });
+    if (firstRequest) await freightRequested(tx, updated);
+    return { firstRequest };
+  });
+}
 
 export interface CarrierOption {
   bidId: string;
@@ -21,17 +92,35 @@ export interface CarrierOption {
   rating: RatingSummary;
 }
 
+export interface FreightStatus {
+  /** Live quotes on this order, cheapest first. */
+  options: CarrierOption[];
+  selectedBidId: string | null;
+  /** The buyer may ask carriers for quotes (paid, no carrier chosen). */
+  canRequest: boolean;
+  /** Quotes have been requested: the order is (or was) open to carriers. */
+  requested: boolean;
+  /** The destination can still be corrected (no bids yet). */
+  canEditDestination: boolean;
+  /** At least one quote to choose from and no choice made yet. */
+  canSelect: boolean;
+  destination: {
+    addressLine: string | null;
+    city: string | null;
+    state: string | null;
+    postalCode: string | null;
+  };
+}
+
 /**
- * Client rules: a buyer reviews transportation bids AFTER the purchase and may choose one. It is
- * optional (buyers with their own carrier simply skip it) and FINAL: the choice cannot be changed
- * or cancelled, and the carrier cannot decline. Every bid covers the whole load; if the buyer took
- * only part of it, buyer and carrier agree the adjusted cost directly.
+ * The buyer's freight panel. Selecting is optional and FINAL: the choice cannot be changed or
+ * cancelled, and the carrier cannot decline.
  */
-export async function getCarrierOptions(
+export async function getFreightStatus(
   db: Db,
   buyerProfileId: string,
   orderId: string,
-): Promise<{ options: CarrierOption[]; selectedBidId: string | null; canSelect: boolean } | null> {
+): Promise<FreightStatus | null> {
   const [order] = await db
     .select()
     .from(s.orders)
@@ -53,7 +142,7 @@ export async function getCarrierOptions(
     )
     .where(
       and(
-        eq(s.transportationBids.listingId, order.listingId),
+        eq(s.transportationBids.orderId, order.id),
         inArray(s.transportationBids.status, ["ACTIVE", "SELECTED"]),
       ),
     )
@@ -70,10 +159,21 @@ export async function getCarrierOptions(
   }));
 
   const purchased = (PURCHASED as readonly string[]).includes(order.orderStatus);
+  const unselected = !order.selectedTransportationBidId;
+  const requested = order.freightRequestedAt !== null;
   return {
     options,
     selectedBidId: order.selectedTransportationBidId,
-    canSelect: purchased && !order.selectedTransportationBidId,
+    canRequest: purchased && unselected,
+    requested,
+    canEditDestination: purchased && unselected && options.length === 0,
+    canSelect: purchased && unselected && requested && options.length > 0,
+    destination: {
+      addressLine: order.deliveryAddressLine,
+      city: order.deliveryCity,
+      state: order.deliveryState,
+      postalCode: order.deliveryPostalCode,
+    },
   };
 }
 
@@ -106,22 +206,29 @@ export async function selectTransport(
       .from(s.transportationBids)
       .where(eq(s.transportationBids.id, bidId))
       .for("update");
-    if (
-      !bid ||
-      bid.listingId !== order.listingId ||
-      (bid.status !== "ACTIVE" && bid.status !== "SELECTED")
-    ) {
+    if (!bid || bid.orderId !== order.id || bid.status !== "ACTIVE") {
       throw new DomainError(
         "BID_NOT_APPLICABLE",
         "That transportation option is not available for this order",
       );
     }
 
-    // A bid stays SELECTED (locked against edit/withdraw) for good; other buyers may choose it too.
+    // The chosen bid is locked for good; every other live bid on this load is closed.
     await tx
       .update(s.transportationBids)
       .set({ status: "SELECTED" })
       .where(eq(s.transportationBids.id, bidId));
+    const others = await tx
+      .update(s.transportationBids)
+      .set({ status: "NOT_SELECTED" })
+      .where(
+        and(
+          eq(s.transportationBids.orderId, orderId),
+          eq(s.transportationBids.status, "ACTIVE"),
+          ne(s.transportationBids.id, bidId),
+        ),
+      )
+      .returning();
     await tx
       .update(s.orders)
       .set({ selectedTransportationBidId: bidId, transportSelectedAt: new Date() })
@@ -133,6 +240,7 @@ export async function selectTransport(
       metadata: { bidId },
     });
     await transportSelected(tx, orderId, bidId);
+    await bidsNotSelected(tx, order, others);
   });
 }
 
@@ -178,13 +286,14 @@ export async function getSelectedCarrier(
 /**
  * THE ONLY shape in which order data reaches a transportation company. It is deliberately narrow:
  * no buyer or farmer email, no payment amounts or provider references. A company is only ever shown
- * orders whose buyer selected ITS bid, and the buyer's name and phone (plus the farmer's contact,
- * for pickup coordination) are included only at that point.
+ * orders whose buyer selected ITS bid, and the buyer's name, phone and street address (plus the
+ * farmer's contact, for pickup coordination) are included only at that point. While bidding, a
+ * carrier sees the much narrower FreightLoad (see bids.ts).
  */
 export interface TransportLoadView {
   orderId: string;
   orderNumber: number | null;
-  /** Bushels the buyer purchased. If less than the whole load, carrier and buyer agree the price. */
+  /** Bushels the buyer purchased: exactly what the quote covers. */
   quantity: string;
   quotedAmount: string;
   bidNotes: string | null;
@@ -201,6 +310,13 @@ export interface TransportLoadView {
     addressLine: string | null;
     city: string | null;
     state: string | null;
+  };
+  /** Full delivery address: the street line is released only to the selected carrier. */
+  destination: {
+    addressLine: string | null;
+    city: string | null;
+    state: string | null;
+    postalCode: string | null;
   };
   buyer: { name: string; company: string | null; phone: string } | null;
   selectedAt: Date | null;
@@ -226,6 +342,10 @@ interface LoadRow {
   buyerName: string;
   buyerCompany: string | null;
   buyerPhone: string;
+  deliveryAddressLine: string | null;
+  deliveryCity: string | null;
+  deliveryState: string | null;
+  deliveryPostalCode: string | null;
   selectedAt: Date | null;
 }
 
@@ -253,6 +373,12 @@ export function toTransportLoadView(r: LoadRow): TransportLoadView {
       city: r.farmerCity,
       state: r.farmerState,
     },
+    destination: {
+      addressLine: paid ? r.deliveryAddressLine : null,
+      city: r.deliveryCity,
+      state: r.deliveryState,
+      postalCode: r.deliveryPostalCode,
+    },
     buyer: paid ? { name: r.buyerName, company: r.buyerCompany, phone: r.buyerPhone } : null,
     selectedAt: r.selectedAt,
   };
@@ -278,6 +404,10 @@ const loadColumns = {
   buyerName: s.buyerProfiles.fullName,
   buyerCompany: s.buyerProfiles.companyName,
   buyerPhone: s.buyerProfiles.phone,
+  deliveryAddressLine: s.orders.deliveryAddressLine,
+  deliveryCity: s.orders.deliveryCity,
+  deliveryState: s.orders.deliveryState,
+  deliveryPostalCode: s.orders.deliveryPostalCode,
   selectedAt: s.orders.transportSelectedAt,
 };
 

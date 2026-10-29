@@ -224,9 +224,14 @@ export function BidsAdminView({
   const go = useFilters("/admin/bids", { status });
   const columns: ColumnsType<AdminBidRow> = [
     {
-      title: "Listing",
+      title: "Load",
       render: (_: unknown, r) => (
-        <RowTile tone="teal" icon={<TruckIcon />} title={r.commodity} sub={r.company} />
+        <RowTile
+          tone="teal"
+          icon={<TruckIcon />}
+          title={r.orderNumber ? `GH-${r.orderNumber} · ${r.commodity}` : r.commodity}
+          sub={r.company}
+        />
       ),
     },
     { title: "Company", dataIndex: "company", responsive: ["sm"] },
@@ -266,7 +271,7 @@ export function BidsAdminView({
         noun="bids"
         value={status}
         label="Filter by bid status"
-        options={["ACTIVE", "SELECTED", "WITHDRAWN"]}
+        options={["ACTIVE", "SELECTED", "NOT_SELECTED", "WITHDRAWN"]}
       />
       <Table<AdminBidRow>
         rowKey="id"

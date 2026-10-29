@@ -74,4 +74,10 @@ export interface PaymentProvider {
   parseWebhook(rawBody: string, headers: Headers): PaymentEvent;
   /** Sends money back to the buyer. Only the platform account can do this. */
   refund(request: RefundRequest): Promise<RefundResult>;
+  /**
+   * Asks the provider directly (server to server, with our secret key) how a checkout ended.
+   * Returns null while it is still open. The safety net for a late or missing webhook; optional
+   * because a provider that reports synchronously (the mock) never needs it.
+   */
+  lookupCheckout?(providerReference: string): Promise<PaymentEvent | null>;
 }

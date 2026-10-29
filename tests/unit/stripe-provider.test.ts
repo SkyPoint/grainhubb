@@ -160,6 +160,47 @@ describe("parseWebhook", () => {
   });
 });
 
+describe("lookupCheckout (safety net for a late or missing webhook)", () => {
+  const withSession = (obj: object) =>
+    new StripePaymentProvider(
+      Object.assign(Object.create(stripe), {
+        checkout: { sessions: { retrieve: vi.fn().mockResolvedValue(obj) } },
+      }) as Stripe,
+      SECRET,
+    );
+
+  it("a paid, complete session is payment.succeeded with a stable event id", async () => {
+    const p = withSession(session({ status: "complete" }));
+    const a = await p.lookupCheckout("cs_test_123");
+    expect(a).toMatchObject({
+      type: "payment.succeeded",
+      providerReference: "cs_test_123",
+      amount: "1500.00",
+      currency: "USD",
+    });
+    // same id on every lookup, so processing it twice is a recognised duplicate
+    expect((await p.lookupCheckout("cs_test_123"))?.id).toBe(a?.id);
+  });
+
+  it("an expired session is a cancellation; an open or unpaid one is not an outcome yet", async () => {
+    expect(
+      (
+        await withSession(session({ status: "expired", payment_status: "unpaid" })).lookupCheckout(
+          "cs",
+        )
+      )?.type,
+    ).toBe("payment.cancelled");
+    expect(
+      await withSession(session({ status: "open", payment_status: "unpaid" })).lookupCheckout("cs"),
+    ).toBeNull();
+    expect(
+      await withSession(session({ status: "complete", payment_status: "unpaid" })).lookupCheckout(
+        "cs",
+      ),
+    ).toBeNull();
+  });
+});
+
 describe("refund", () => {
   it("refunds the payment intent behind the session, idempotently", async () => {
     const retrieve = vi.fn().mockResolvedValue({ id: "cs_test_123", payment_intent: "pi_999" });

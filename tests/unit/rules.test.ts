@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateCheckout,
-  canBidOnListing,
+  canBidOnOrder,
   planListingCancellation,
   canModifyBid,
+  canWithdrawBid,
+  isOpenForFreight,
   canReview,
   summarizeRatings,
   validateOffer,
@@ -138,22 +140,46 @@ describe("seller minimum purchase", () => {
   });
 });
 
-describe("transportation bids", () => {
-  it("allows bids only while the listing is open for sale", () => {
-    expect(canBidOnListing(listing).ok).toBe(true);
-    expect(
-      canBidOnListing({ ...listing, status: "SOLD", available: "0.000", sold: "1000.000" }).ok,
-    ).toBe(false);
-    expect(canBidOnListing({ ...listing, status: "CANCELLED" }).ok).toBe(false);
+describe("transportation bids (client rule: only after the purchase)", () => {
+  const openLoad = {
+    orderStatus: "PAID" as const,
+    freightRequestedAt: new Date(),
+    selectedTransportationBidId: null,
+  };
+
+  it("a load is open only when paid, with a destination, and no carrier chosen", () => {
+    expect(isOpenForFreight(openLoad)).toBe(true);
+    expect(isOpenForFreight({ ...openLoad, orderStatus: "PENDING_PAYMENT" })).toBe(false);
+    expect(isOpenForFreight({ ...openLoad, orderStatus: "CANCELLED" })).toBe(false);
+    expect(isOpenForFreight({ ...openLoad, freightRequestedAt: null })).toBe(false);
+    expect(isOpenForFreight({ ...openLoad, selectedTransportationBidId: "b1" })).toBe(false);
   });
 
-  it("locks selected bids against edit/withdraw", () => {
-    expect(canModifyBid({ status: "ACTIVE" }, listing).ok).toBe(true);
-    expect(canModifyBid({ status: "SELECTED" }, listing)).toMatchObject({
+  it("allows bids only on open loads", () => {
+    expect(canBidOnOrder(openLoad).ok).toBe(true);
+    expect(canBidOnOrder({ ...openLoad, orderStatus: "PENDING_PAYMENT" })).toMatchObject({
+      ok: false,
+      code: "LOAD_NOT_OPEN",
+    });
+    expect(canBidOnOrder({ ...openLoad, freightRequestedAt: null }).ok).toBe(false);
+    expect(canBidOnOrder({ ...openLoad, selectedTransportationBidId: "b1" })).toMatchObject({
+      ok: false,
+      code: "LOAD_AWARDED",
+    });
+  });
+
+  it("locks selected and closed bids against edit/withdraw", () => {
+    expect(canModifyBid({ status: "ACTIVE" }, openLoad).ok).toBe(true);
+    expect(canModifyBid({ status: "SELECTED" }, openLoad)).toMatchObject({
       ok: false,
       code: "BID_LOCKED",
     });
-    expect(canModifyBid({ status: "WITHDRAWN" }, listing)).toMatchObject({ ok: false });
+    expect(canModifyBid({ status: "WITHDRAWN" }, openLoad)).toMatchObject({ ok: false });
+    expect(canModifyBid({ status: "NOT_SELECTED" }, openLoad)).toMatchObject({ ok: false });
+    expect(
+      canModifyBid({ status: "ACTIVE" }, { ...openLoad, selectedTransportationBidId: "b1" }).ok,
+    ).toBe(false);
+    expect(canWithdrawBid({ status: "NOT_SELECTED" }).ok).toBe(false);
   });
 });
 

@@ -9,12 +9,14 @@ import { placeBid, updateBid, withdrawBid } from "@/server/services/bids";
 import { getTransportProfileId } from "@/server/services/profiles";
 import { recordAudit } from "@/server/services/audit";
 
-function revalidateBids(listingId: string) {
+function revalidateBids(orderId: string | null) {
   revalidatePath("/transport/bids");
   revalidatePath("/transport/dashboard");
-  revalidatePath(`/transport/listings/${listingId}`);
-  revalidatePath(`/buyer/listings/${listingId}`);
-  revalidatePath(`/farmer/listings/${listingId}`);
+  revalidatePath("/transport/freight");
+  if (orderId) {
+    revalidatePath(`/transport/freight/${orderId}`);
+    revalidatePath(`/buyer/orders/${orderId}`);
+  }
 }
 
 export async function placeBidAction(raw: unknown): Promise<ActionResult<{ bidId: string }>> {
@@ -26,15 +28,15 @@ export async function placeBidAction(raw: unknown): Promise<ActionResult<{ bidId
       handler: async ({ input, user }) => {
         if (!user) throw new DomainError("UNAUTHENTICATED", "Please sign in");
         const companyId = await getTransportProfileId(db, user.id);
-        const bid = await placeBid(db, companyId, input.listingId, input.values);
+        const bid = await placeBid(db, companyId, input.orderId, input.values);
         await recordAudit(db, {
           actorUserId: user.id,
           action: "bid.place",
           entityType: "transportation_bid",
           entityId: bid.id,
-          metadata: { listingId: bid.listingId },
+          metadata: { orderId: bid.orderId },
         });
-        revalidateBids(bid.listingId);
+        revalidateBids(bid.orderId);
         return { bidId: bid.id };
       },
     },
@@ -58,7 +60,7 @@ export async function updateBidAction(raw: unknown): Promise<ActionResult<{ bidI
           entityType: "transportation_bid",
           entityId: bid.id,
         });
-        revalidateBids(bid.listingId);
+        revalidateBids(bid.orderId);
         return { bidId: bid.id };
       },
     },
@@ -82,7 +84,7 @@ export async function withdrawBidAction(raw: unknown): Promise<ActionResult> {
           entityType: "transportation_bid",
           entityId: bid.id,
         });
-        revalidateBids(bid.listingId);
+        revalidateBids(bid.orderId);
         return undefined;
       },
     },

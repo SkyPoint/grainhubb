@@ -7,7 +7,6 @@ import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { getBuyerOrder } from "@/server/services/orders";
 import { getBuyerProfileId } from "@/server/services/profiles";
-import { getCarrierOptions } from "@/server/services/transport-selection";
 
 export const metadata: Metadata = { title: "Checkout" };
 export const dynamic = "force-dynamic";
@@ -20,7 +19,6 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
   const buyerProfileId = await getBuyerProfileId(db, user.id);
   const detail = await getBuyerOrder(db, buyerProfileId, orderId);
   if (!detail) notFound();
-  const carrierOptions = await getCarrierOptions(db, buyerProfileId, orderId);
 
   const { order, listing, reservation } = detail;
   const payable =
@@ -42,7 +40,6 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
         platformFeeAmount: order.platformFeeAmount,
         checkoutTotal: order.checkoutTotal,
         currency: getEnv().PAYMENT_CURRENCY,
-        options: carrierOptions?.options ?? [],
         payable,
       }}
     />

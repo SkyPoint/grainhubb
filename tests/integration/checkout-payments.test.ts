@@ -17,13 +17,14 @@ import {
 import { getPaymentState, processPaymentEvent, startCheckout } from "@/server/services/payments";
 import {
   getAwardedLoadCount,
-  getCarrierOptions,
+  getFreightStatus,
   getSelectedCarrier,
   getTransportLoad,
   getTransportLoads,
+  requestFreightQuotes,
   selectTransport,
 } from "@/server/services/transport-selection";
-import { db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
+import { DESTINATION, db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
@@ -54,9 +55,9 @@ async function market(total = 1000, price = 5) {
   return { farmer, listing };
 }
 
-async function bidFor(listingId: string, quote = 900) {
+async function bidFor(orderId: string, quote = 900) {
   const carrier = await makeTransport();
-  const bid = await placeBid(db, carrier.profile.id, listingId, {
+  const bid = await placeBid(db, carrier.profile.id, orderId, {
     quotedAmount: quote,
     notes: undefined,
   });
@@ -104,17 +105,27 @@ async function payFor(buyer: Awaited<ReturnType<typeof makeBuyer>>, orderId: str
   return orderRow(orderId);
 }
 
-describe("carrier selection after purchase (optional and final)", () => {
-  it("is not available before the purchase is paid", async () => {
+/** A paid order whose buyer has asked carriers for quotes (client rule: bids come after purchase). */
+async function paidLoad(listingId: string, qty = 100) {
+  const { buyer, order } = await orderFor(listingId, qty);
+  await payFor(buyer, order.id);
+  await requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION);
+  return { buyer, order };
+}
+
+describe("freight after purchase (optional and final)", () => {
+  it("carriers cannot quote and buyers cannot ask for quotes before the purchase is paid", async () => {
     const { listing } = await market();
-    const { bid } = await bidFor(listing.id);
     const { buyer, order } = await orderFor(listing.id);
-    await expect(selectTransport(db, asBuyer(buyer), order.id, bid.id)).rejects.toMatchObject({
-      code: "NOT_PURCHASED",
-    });
-    const info = await getCarrierOptions(db, buyer.profile.id, order.id);
-    expect(info!.canSelect).toBe(false);
-    expect(info!.options.map((o) => o.bidId)).toContain(bid.id); // quotes visible, not selectable
+    await expect(
+      requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION),
+    ).rejects.toMatchObject({ code: "NOT_PURCHASED" });
+    const carrier = await makeTransport();
+    await expect(
+      placeBid(db, carrier.profile.id, order.id, { quotedAmount: 500, notes: undefined }),
+    ).rejects.toMatchObject({ code: "LOAD_NOT_OPEN" });
+    const info = await getFreightStatus(db, buyer.profile.id, order.id);
+    expect(info).toMatchObject({ canRequest: false, canSelect: false, options: [] });
   });
 
   it("a paid order needs no carrier: buyers may use their own", async () => {
@@ -123,14 +134,19 @@ describe("carrier selection after purchase (optional and final)", () => {
     const after = await payFor(buyer, order.id);
     expect(after.orderStatus).toBe("PAID");
     expect(after.selectedTransportationBidId).toBeNull();
+    expect(after.freightRequestedAt).toBeNull();
     expect(await getSelectedCarrier(db, buyer.profile.id, order.id)).toBeNull();
+    expect(await getFreightStatus(db, buyer.profile.id, order.id)).toMatchObject({
+      canRequest: true,
+      requested: false,
+      canSelect: false,
+    });
   });
 
   it("selecting locks the bid and shows the buyer the carrier's contact", async () => {
     const { listing } = await market();
-    const { carrier, bid } = await bidFor(listing.id, 1200);
-    const { buyer, order } = await orderFor(listing.id);
-    await payFor(buyer, order.id);
+    const { buyer, order } = await paidLoad(listing.id);
+    const { carrier, bid } = await bidFor(order.id, 1200);
     await selectTransport(db, asBuyer(buyer), order.id, bid.id);
 
     expect((await orderRow(order.id)).selectedTransportationBidId).toBe(bid.id);
@@ -150,12 +166,11 @@ describe("carrier selection after purchase (optional and final)", () => {
     });
   });
 
-  it("the choice is FINAL: it cannot be changed or repeated", async () => {
+  it("the choice is FINAL: it cannot be changed or repeated, and the other quotes close", async () => {
     const { listing } = await market();
-    const a = await bidFor(listing.id, 500);
-    const b = await bidFor(listing.id, 600);
-    const { buyer, order } = await orderFor(listing.id);
-    await payFor(buyer, order.id);
+    const { buyer, order } = await paidLoad(listing.id);
+    const a = await bidFor(order.id, 500);
+    const b = await bidFor(order.id, 600);
     await selectTransport(db, asBuyer(buyer), order.id, a.bid.id);
     await expect(selectTransport(db, asBuyer(buyer), order.id, b.bid.id)).rejects.toMatchObject({
       code: "TRANSPORT_LOCKED",
@@ -164,15 +179,14 @@ describe("carrier selection after purchase (optional and final)", () => {
       code: "TRANSPORT_LOCKED",
     });
     expect((await orderRow(order.id)).selectedTransportationBidId).toBe(a.bid.id);
-    expect((await bidRow(b.bid.id)).status).toBe("ACTIVE");
+    expect((await bidRow(b.bid.id)).status).toBe("NOT_SELECTED");
   });
 
   it("two simultaneous selections by the same buyer: exactly one wins", async () => {
     const { listing } = await market();
-    const a = await bidFor(listing.id, 500);
-    const b = await bidFor(listing.id, 600);
-    const { buyer, order } = await orderFor(listing.id);
-    await payFor(buyer, order.id);
+    const { buyer, order } = await paidLoad(listing.id);
+    const a = await bidFor(order.id, 500);
+    const b = await bidFor(order.id, 600);
     const results = await Promise.allSettled([
       selectTransport(db, asBuyer(buyer), order.id, a.bid.id),
       selectTransport(db, asBuyer(buyer), order.id, b.bid.id),
@@ -182,25 +196,27 @@ describe("carrier selection after purchase (optional and final)", () => {
     expect([a.bid.id, b.bid.id]).toContain(chosen);
   });
 
-  it("every live bid is offered: bids cover the whole load whatever quantity was bought", async () => {
+  it("the buyer is offered every live quote on their own order, cheapest first", async () => {
     const { listing } = await market();
-    const x = await bidFor(listing.id, 700);
-    const y = await bidFor(listing.id, 800);
-    const { buyer, order } = await orderFor(listing.id, 1); // a tiny purchase
-    const info = await getCarrierOptions(db, buyer.profile.id, order.id);
-    expect(info!.options.map((o) => o.bidId).sort()).toEqual([x.bid.id, y.bid.id].sort());
+    const { buyer, order } = await paidLoad(listing.id, 1);
+    const y = await bidFor(order.id, 800);
+    const x = await bidFor(order.id, 700);
+    const gone = await bidFor(order.id, 100);
+    await withdrawBid(db, gone.carrier.profile.id, gone.bid.id);
+    const info = await getFreightStatus(db, buyer.profile.id, order.id);
+    expect(info!.options.map((o) => o.bidId)).toEqual([x.bid.id, y.bid.id]);
     expect(info!.options[0].rating).toEqual({ average: null, count: 0 });
+    expect(info).toMatchObject({ canSelect: true, canEditDestination: false });
   });
 
-  it("rejects bids from another listing, withdrawn bids and other buyers' orders", async () => {
+  it("rejects bids on another order, withdrawn bids and other buyers' orders", async () => {
     const { listing } = await market();
-    const other = await market();
-    const foreign = await bidFor(other.listing.id);
-    const gone = await bidFor(listing.id);
+    const { buyer, order } = await paidLoad(listing.id);
+    const other = await paidLoad(listing.id);
+    const foreign = await bidFor(other.order.id);
+    const gone = await bidFor(order.id);
     await withdrawBid(db, gone.carrier.profile.id, gone.bid.id);
-    const ok = await bidFor(listing.id);
-    const { buyer, order } = await orderFor(listing.id);
-    await payFor(buyer, order.id);
+    const ok = await bidFor(order.id);
     await expect(
       selectTransport(db, asBuyer(buyer), order.id, foreign.bid.id),
     ).rejects.toMatchObject({ code: "BID_NOT_APPLICABLE" });
@@ -213,33 +229,24 @@ describe("carrier selection after purchase (optional and final)", () => {
     );
   });
 
-  it("works even after the listing has sold out (bids stay until the listing closes)", async () => {
+  it("works after the listing has sold out: freight belongs to the order, not the listing", async () => {
     const { listing } = await market(100);
-    const { bid } = await bidFor(listing.id, 400);
-    const { buyer, order } = await orderFor(listing.id, 100);
-    await payFor(buyer, order.id);
+    const { buyer, order } = await paidLoad(listing.id, 100);
     const [l] = await db.select().from(s.listings).where(eq(s.listings.id, listing.id));
     expect(l.status).toBe("SOLD");
+    const { bid } = await bidFor(order.id, 400);
     await expect(selectTransport(db, asBuyer(buyer), order.id, bid.id)).resolves.toBeUndefined();
   });
 
-  it("two buyers can choose the same carrier", async () => {
-    const { listing } = await market(1000);
-    const { bid } = await bidFor(listing.id, 400);
-    const o1 = await orderFor(listing.id, 100);
-    const o2 = await orderFor(listing.id, 100);
-    await payFor(o1.buyer, o1.order.id);
-    await payFor(o2.buyer, o2.order.id);
-    await selectTransport(db, asBuyer(o1.buyer), o1.order.id, bid.id);
-    await selectTransport(db, asBuyer(o2.buyer), o2.order.id, bid.id);
-    expect((await bidRow(bid.id)).status).toBe("SELECTED");
-  });
-
-  it("a cancelled order cannot select a carrier", async () => {
+  it("a cancelled order cannot ask for or select a carrier", async () => {
     const { listing } = await market();
-    const { bid } = await bidFor(listing.id);
     const { buyer, order } = await orderFor(listing.id);
     await cancelOrder(db, asBuyer(buyer), order.id);
+    await expect(
+      requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION),
+    ).rejects.toMatchObject({ code: "NOT_PURCHASED" });
+    const other = await paidLoad(listing.id);
+    const { bid } = await bidFor(other.order.id);
     await expect(selectTransport(db, asBuyer(buyer), order.id, bid.id)).rejects.toMatchObject({
       code: "NOT_PURCHASED",
     });
@@ -247,17 +254,13 @@ describe("carrier selection after purchase (optional and final)", () => {
 });
 
 describe("what a transportation company can see", () => {
-  it("sees nothing until a buyer has paid and selected its bid", async () => {
+  it("sees the load as awarded only once the buyer selects its bid", async () => {
     const { listing } = await market();
-    const { carrier, bid } = await bidFor(listing.id, 1500);
-    const { buyer, order } = await orderFor(listing.id, 200);
+    const { buyer, order } = await paidLoad(listing.id, 200);
+    const { carrier, bid } = await bidFor(order.id, 1500);
     expect((await getTransportLoads(db, carrier.profile.id, { page: 1, pageSize: 10 })).total).toBe(
       0,
-    );
-    await payFor(buyer, order.id);
-    expect((await getTransportLoads(db, carrier.profile.id, { page: 1, pageSize: 10 })).total).toBe(
-      0,
-    ); // paid, but not selected
+    ); // quoted, but not selected
     await selectTransport(db, asBuyer(buyer), order.id, bid.id);
     expect((await getTransportLoads(db, carrier.profile.id, { page: 1, pageSize: 10 })).total).toBe(
       1,
@@ -265,11 +268,10 @@ describe("what a transportation company can see", () => {
     expect(await getAwardedLoadCount(db, carrier.profile.id)).toBe(1);
   });
 
-  it("on selection receives the buyer's name and phone and the farmer's contact, and nothing more", async () => {
+  it("on selection receives the buyer's name, phone and delivery address and the farmer's contact, and nothing more", async () => {
     const { listing } = await market();
-    const { carrier, bid } = await bidFor(listing.id, 1500);
-    const { buyer, order } = await orderFor(listing.id, 200);
-    await payFor(buyer, order.id);
+    const { buyer, order } = await paidLoad(listing.id, 200);
+    const { carrier, bid } = await bidFor(order.id, 1500);
     await selectTransport(db, asBuyer(buyer), order.id, bid.id);
 
     const load = await getTransportLoad(db, carrier.profile.id, order.id);
@@ -279,6 +281,7 @@ describe("what a transportation company can see", () => {
       buyer: { name: "Test Buyer", phone: "555-0200" },
       farmer: { name: "Test Farmer", phone: "555-0100" },
       listing: { location: "Ames, IA" },
+      destination: DESTINATION,
     });
     const text = JSON.stringify(load);
     expect(text).not.toMatch(/@test\.dev/); // no emails
@@ -287,10 +290,9 @@ describe("what a transportation company can see", () => {
 
   it("other carriers never see someone else's load", async () => {
     const { listing } = await market();
-    const chosen = await bidFor(listing.id);
-    const rival = await bidFor(listing.id);
-    const { buyer, order } = await orderFor(listing.id);
-    await payFor(buyer, order.id);
+    const { buyer, order } = await paidLoad(listing.id);
+    const chosen = await bidFor(order.id);
+    const rival = await bidFor(order.id);
     await selectTransport(db, asBuyer(buyer), order.id, chosen.bid.id);
     expect(await getTransportLoad(db, rival.carrier.profile.id, order.id)).toBeNull();
     expect(
@@ -300,9 +302,10 @@ describe("what a transportation company can see", () => {
 });
 
 describe("startCheckout: commodity only", () => {
-  it("charges exactly commodity + platform fee, whatever transport bids exist", async () => {
+  it("charges exactly commodity + platform fee, whatever freight is quoted on the listing", async () => {
     const { listing } = await market(1000, 4);
-    await bidFor(listing.id, 7777.77); // expensive freight
+    const earlier = await paidLoad(listing.id);
+    await bidFor(earlier.order.id, 7777.77); // expensive freight on another buyer's load
     const buyer = await makeBuyer();
     const { order } = await directPurchase(db, asBuyer(buyer), listing.id, 500, {
       ...OPTS,

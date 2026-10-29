@@ -6,8 +6,10 @@ import { Button, Empty, Table, Tabs } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag, humanize } from "@/components/ui/StatusTag";
-import { BID_STATUSES, type BidStatus, type ListingStatus } from "@/lib/constants/enums";
-import { formatDate } from "@/lib/format";
+import { BID_STATUSES, type BidStatus } from "@/lib/constants/enums";
+import { formatBushels, formatDate } from "@/lib/format";
+import type { FreightLoad } from "@/server/services/bids";
+import { destinationText } from "./FreightViews";
 
 export interface MyBidTableRow {
   bid: {
@@ -16,13 +18,7 @@ export interface MyBidTableRow {
     status: BidStatus;
     updatedAt: Date;
   };
-  listing: {
-    id: string;
-    commodityType: string;
-    gradeQuality: string;
-    location: string;
-    status: ListingStatus;
-  };
+  load: FreightLoad;
 }
 
 interface Props {
@@ -48,27 +44,30 @@ export function MyBidsView({ rows, total, page, pageSize, status, counts }: Prop
     router.push(qs ? `/transport/bids?${qs}` : "/transport/bids");
   }
 
+  const href = (r: MyBidTableRow) =>
+    r.bid.status === "SELECTED"
+      ? `/transport/loads/${r.load.orderId}`
+      : `/transport/freight/${r.load.orderId}`;
+
   const columns: ColumnsType<MyBidTableRow> = [
     {
       title: "Load",
       render: (_: unknown, r) => (
         <div>
-          <Link href={`/transport/bids/${r.bid.id}`}>
-            <strong>{r.listing.commodityType}</strong>
+          <Link href={href(r)}>
+            <strong>
+              GH-{r.load.orderNumber} {r.load.commodityType}
+            </strong>
           </Link>
           <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
-            {r.listing.gradeQuality} - {r.listing.location}
+            {formatBushels(r.load.quantity)} - {r.load.pickupLocation} to{" "}
+            {destinationText(r.load.destination)}
           </div>
         </div>
       ),
     },
     { title: "My quote", render: (_: unknown, r) => <strong>{usd(r.bid.quotedAmount)}</strong> },
     { title: "Bid", render: (_: unknown, r) => <StatusTag status={r.bid.status} /> },
-    {
-      title: "Listing",
-      responsive: ["sm"],
-      render: (_: unknown, r) => <StatusTag status={r.listing.status} />,
-    },
     {
       title: "Updated",
       responsive: ["lg"],
@@ -79,7 +78,7 @@ export function MyBidsView({ rows, total, page, pageSize, status, counts }: Prop
       key: "a",
       align: "right",
       render: (_: unknown, r) => (
-        <Link href={`/transport/bids/${r.bid.id}`}>
+        <Link href={href(r)}>
           <Button size="small">View</Button>
         </Link>
       ),
@@ -107,7 +106,7 @@ export function MyBidsView({ rows, total, page, pageSize, status, counts }: Prop
         locale={{
           emptyText: (
             <Empty description="No bids yet">
-              <Link href="/transport/listings">
+              <Link href="/transport/freight">
                 <Button type="primary">Browse available loads</Button>
               </Link>
             </Empty>

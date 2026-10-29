@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { clickUntilUrl, loginAs } from "./helpers";
+import { buyAndPay, clickUntilUrl, loginAs, requestFreight, submitBid } from "./helpers";
 
 const farmer = (p: Page) => loginAs(p, "farmer@grainhubb.local", /\/farmer\/dashboard/);
 const buyer = (p: Page) => loginAs(p, "buyer@grainhubb.local", /\/buyer\/dashboard/);
@@ -30,25 +30,70 @@ async function cancelListing(page: Page, listingId: string) {
   await page.goto(`/farmer/listings/${listingId}`);
   // Retry: the button is visible in SSR HTML slightly before React hydrates it.
   await expect(async () => {
-    await page.getByRole("button", { name: "Cancel listing" }).first().click();
-    await page
-      .getByRole("tooltip")
-      .getByRole("button", { name: "Cancel listing" })
-      .click({ timeout: 2000 });
-    await expect(page.getByText("Listing cancelled")).toBeVisible({ timeout: 3000 });
+    // After a sale only the unpurchased portion can be cancelled.
+    const label = /^Cancel (listing|unpurchased portion)$/;
+    await page.getByRole("button", { name: label }).first().click();
+    await page.getByRole("tooltip").getByRole("button", { name: label }).click({ timeout: 2000 });
+    await expect(page.getByText(/^(Listing|Unpurchased portion) cancelled$/)).toBeVisible({
+      timeout: 3000,
+    });
   }).toPass({ timeout: 25_000 });
 }
 
-test("transport bid lifecycle: place, edit, visible to buyer and farmer, withdraw, rebid", async ({
+/** A listing, a paid purchase of 300 bu, and the buyer's request for freight quotes. */
+async function paidLoad(page: Page, browser: Browser, name: string) {
+  await farmer(page);
+  const listingId = await createListing(page, name);
+  const { ctx, page: b } = await as(browser, buyer);
+  const orderId = await buyAndPay(b, listingId, "300");
+  return { listingId, orderId, bCtx: ctx, b };
+}
+
+test("carriers can only quote a load once the buyer has paid and given a destination", async ({
   page,
   browser,
 }) => {
-  const name = `E2EBid${Date.now()}`;
-  await farmer(page);
-  const listingId = await createListing(page, name);
+  test.setTimeout(120_000);
+  const name = `E2EFreight${Date.now()}`;
+  const { listingId, orderId, bCtx, b } = await paidLoad(page, browser, name);
 
+  // Listings themselves are no longer biddable: old links go to the loads list
   const { ctx: cCtx, page: c } = await as(browser, carrier);
   await c.goto(`/transport/listings/${listingId}`);
+  await expect(c).toHaveURL(/\/transport\/freight$/);
+
+  // Paid, but no destination yet: not offered to carriers
+  await c.goto(`/transport/freight/${orderId}`);
+  await expect(c.getByText("Page not found")).toBeVisible();
+
+  // The buyer asks for quotes; the load appears with its route but no buyer identity
+  await requestFreight(b, orderId);
+  await c.goto("/transport/freight");
+  const row = c.getByRole("row", { name: new RegExp(name) });
+  await expect(row).toContainText("Omaha, NE, 68102");
+  await expect(row).toContainText("Ames, IA");
+  await c.goto(`/transport/freight/${orderId}`);
+  await expect(c.getByTestId("freight-load")).toContainText("300 bu");
+  await expect(c.getByText("88 Elevator Rd")).toHaveCount(0);
+  await expect(c.getByText("Maria Lopez")).toHaveCount(0);
+  await expect(c.getByText("402-555-0178")).toHaveCount(0);
+
+  await cCtx.close();
+  await bCtx.close();
+  await cancelListing(page, listingId);
+});
+
+test("transport bid lifecycle: place, edit, visible to the buyer, withdraw, rebid", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const name = `E2EBid${Date.now()}`;
+  const { listingId, orderId, bCtx, b } = await paidLoad(page, browser, name);
+  await requestFreight(b, orderId);
+
+  const { ctx: cCtx, page: c } = await as(browser, carrier);
+  await c.goto(`/transport/freight/${orderId}`);
   const panel = c.getByTestId("bid-panel");
   await expect(panel).toContainText("never part of the GrainHubb checkout");
 
@@ -58,15 +103,14 @@ test("transport bid lifecycle: place, edit, visible to buyer and farmer, withdra
   await panel.getByRole("button", { name: "Submit bid" }).click();
   await expect(c.getByText("Bid submitted")).toBeVisible();
   await expect(panel).toContainText("$1,250.50");
-  await expect(panel).toContainText("whole load");
   await expect(panel.getByRole("button", { name: "Submit bid" })).toHaveCount(0);
 
   // Appears in My bids
   await c.goto("/transport/bids");
-  await expect(c.getByRole("link", { name })).toBeVisible();
+  await expect(c.getByRole("link", { name: new RegExp(name) })).toBeVisible();
 
   // Edit it
-  await c.goto(`/transport/listings/${listingId}`);
+  await c.goto(`/transport/freight/${orderId}`);
   // Retry the click: the button is visible in SSR HTML slightly before React hydrates it.
   await expect(async () => {
     await c.getByRole("button", { name: "Edit bid" }).click();
@@ -77,107 +121,81 @@ test("transport bid lifecycle: place, edit, visible to buyer and farmer, withdra
   await expect(c.getByText("Bid updated")).toBeVisible();
   await expect(panel).toContainText("$1,100.00");
 
-  // Buyer sees the option with company name but no contact details
-  const { ctx: bCtx, page: b } = await as(browser, buyer);
-  await b.goto(`/buyer/listings/${listingId}`);
-  const list = b.getByTestId("bid-list");
-  await expect(list).toContainText("Prairie Haulers LLC");
-  await expect(list).toContainText("$1,100.00");
-  await expect(list).toContainText("not included in GrainHubb checkout");
+  // The buyer sees the quote with the company name but no contact details
+  await b.goto(`/buyer/orders/${orderId}`);
+  const quotes = b.getByTestId("freight-panel");
+  await expect(quotes).toContainText("Prairie Haulers LLC");
+  await expect(quotes).toContainText("$1,100.00");
   await expect(b.getByText("319-555-0199")).toHaveCount(0);
   await expect(b.getByText("MC-765432")).toHaveCount(0);
+  // ...and can no longer change the destination the quote was priced for
+  await expect(quotes.getByRole("button", { name: "Change destination" })).toHaveCount(0);
 
-  // Farmer sees it too
-  await page.goto(`/farmer/listings/${listingId}`);
-  await expect(page.getByTestId("bid-list")).toContainText("Prairie Haulers LLC");
-
-  // Withdraw: disappears from buyer view
+  // Withdraw: disappears from the buyer's view
   await c.getByRole("button", { name: "Withdraw bid" }).click();
   await c.getByRole("button", { name: "Withdraw", exact: true }).click();
   await expect(c.getByText("Bid withdrawn")).toBeVisible();
   await b.reload();
-  await expect(b.getByTestId("bid-list")).toContainText("No transportation bids yet");
+  await expect(b.getByTestId("freight-panel")).toContainText("Waiting for quotes");
 
   // The company can bid again
-  await c.goto(`/transport/listings/${listingId}`);
+  await c.goto(`/transport/freight/${orderId}`);
   await expect(c.getByRole("button", { name: "Submit bid" })).toBeVisible();
 
-  await cancelListing(page, listingId);
   await cCtx.close();
   await bCtx.close();
-});
-
-test("a cancelled listing withdraws bids and closes bidding", async ({ page, browser }) => {
-  const name = `E2EClosed${Date.now()}`;
-  await farmer(page);
-  const listingId = await createListing(page, name);
-
-  const { ctx, page: c } = await as(browser, carrier);
-  await c.goto(`/transport/listings/${listingId}`);
-  await c.getByLabel("Quoted transportation amount").fill("500");
-  await c.getByRole("button", { name: "Submit bid" }).click();
-  await expect(c.getByText("Bid submitted")).toBeVisible();
-
   await cancelListing(page, listingId);
-
-  await c.goto(`/transport/listings/${listingId}`);
-  await expect(c.getByText("This listing is no longer available")).toBeVisible();
-
-  await c.goto("/transport/bids?status=WITHDRAWN");
-  await clickUntilUrl(
-    c,
-    () => c.getByRole("link", { name }).click(),
-    /\/transport\/bids\/[0-9a-f-]{36}$/,
-  );
-  await expect(c.getByTestId("bid-panel")).toContainText("Bidding is closed");
-  await expect(c.getByRole("button", { name: "Submit bid" })).toHaveCount(0);
-  await ctx.close();
 });
 
 test("validation and access control", async ({ page, browser }) => {
-  // Amount is required (use a fresh listing so this carrier has no bid on it yet)
-  await farmer(page);
-  const listingId = await createListing(page, `E2EValid${Date.now()}`);
+  test.setTimeout(120_000);
+  const { listingId, orderId, bCtx, b } = await paidLoad(page, browser, `E2EValid${Date.now()}`);
+
+  // The destination is required and the ZIP is checked
+  await b.goto(`/buyer/orders/${orderId}`);
+  await b.waitForLoadState("networkidle");
+  const freight = b.getByTestId("freight-panel");
+  await freight.getByLabel("Delivery address").fill("88 Elevator Rd");
+  await freight.getByLabel("City").fill("Omaha");
+  await freight.getByLabel("State").fill("NE");
+  await freight.getByLabel("ZIP code").fill("12");
+  await freight.getByRole("button", { name: "Request freight quotes" }).click();
+  await expect(b.getByText("Enter a 5-digit ZIP code")).toBeVisible();
+  await requestFreight(b, orderId);
+
+  // Amount is required
   const { ctx: cCtx, page: c } = await as(browser, carrier);
-  await c.goto(`/transport/listings/${listingId}`);
+  await c.goto(`/transport/freight/${orderId}`);
   await expect(async () => {
     await c.getByRole("button", { name: "Submit bid" }).click();
     await expect(c.getByText("Enter your quoted amount")).toBeVisible({ timeout: 2000 });
   }).toPass();
 
   // Buyers and farmers cannot reach transport bid pages
-  const { ctx, page: b } = await as(browser, buyer);
   await b.goto("/transport/bids");
   await expect(b).toHaveURL(/\/forbidden/);
   const { ctx: fCtx, page: f } = await as(browser, farmer);
-  await f.goto("/transport/listings");
+  await f.goto("/transport/freight");
   await expect(f).toHaveURL(/\/forbidden/);
-  await ctx.close();
   await fCtx.close();
   await cCtx.close();
+  await bCtx.close();
   await cancelListing(page, listingId);
 });
 
-test("another company cannot open someone else's bid", async ({ page, browser }) => {
+test("another company sees only a count, never the other quote, and nothing after the award", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
   const name = `E2EOwn${Date.now()}`;
-  await farmer(page);
-  const listingId = await createListing(page, name);
+  const { listingId, orderId, bCtx, b } = await paidLoad(page, browser, name);
+  await requestFreight(b, orderId);
 
   const { ctx, page: c } = await as(browser, carrier);
-  await c.goto(`/transport/listings/${listingId}`);
-  await c.getByLabel("Quoted transportation amount").fill("640");
-  await c.getByRole("button", { name: "Submit bid" }).click();
-  await expect(c.getByText("Bid submitted")).toBeVisible();
-  await c.goto("/transport/bids");
-  await clickUntilUrl(
-    c,
-    () => c.getByRole("link", { name }).click(),
-    /\/transport\/bids\/[0-9a-f-]{36}$/,
-  );
-  const bidUrl = c.url();
-  expect(bidUrl).toMatch(/\/transport\/bids\/[0-9a-f-]{36}$/);
+  await submitBid(c, orderId, "640");
 
-  // Register a second carrier and try the first one's bid URL
+  // Register a second carrier
   const other = await browser.newContext();
   const o = await other.newPage();
   await o.goto("/register?role=carrier");
@@ -190,15 +208,35 @@ test("another company cannot open someone else's bid", async ({ page, browser })
   await o.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
   await o.getByRole("button", { name: "Create account" }).click();
   await expect(o).toHaveURL(/\/transport\/dashboard/);
-  await o.goto(bidUrl);
-  await expect(o.getByText("Page not found")).toBeVisible();
 
-  // The second company sees only a count, never the other quote
-  await o.goto(`/transport/listings/${listingId}`);
-  await expect(o.getByTestId("bid-panel")).toContainText("1 company has bid on this load");
+  await o.goto(`/transport/freight/${orderId}`);
+  await expect(o.getByTestId("bid-panel")).toContainText("1 other company has bid on this load");
   await expect(o.getByText("$640.00")).toHaveCount(0);
 
-  await cancelListing(page, listingId);
+  // The buyer chooses the first carrier: the load closes for everyone else
+  await b.goto(`/buyer/orders/${orderId}`);
+  await b.waitForLoadState("networkidle");
+  await expect(async () => {
+    await b.getByTestId("freight-panel").getByRole("button", { name: "Choose" }).first().click();
+    await b.getByRole("button", { name: "Choose carrier" }).click({ timeout: 2000 });
+    await expect(b.getByTestId("order-carrier")).toContainText("Prairie Haulers LLC", {
+      timeout: 5000,
+    });
+  }).toPass({ timeout: 25_000 });
+
+  await o.goto(`/transport/freight/${orderId}`);
+  await expect(o.getByText("Page not found")).toBeVisible();
+  await c.goto("/transport/bids");
+  await clickUntilUrl(
+    c,
+    () => c.getByRole("link", { name: new RegExp(name) }).click(),
+    /\/transport\/loads\/[0-9a-f-]{36}$/,
+  );
+  await expect(c.getByTestId("buyer-contact")).toContainText("Maria Lopez");
+  await expect(c.getByTestId("load-cargo")).toContainText("88 Elevator Rd");
+
   await ctx.close();
   await other.close();
+  await bCtx.close();
+  await cancelListing(page, listingId);
 });

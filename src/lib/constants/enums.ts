@@ -18,7 +18,8 @@ export type ListingStatus = (typeof LISTING_STATUSES)[number];
 export const OFFER_STATUSES = ["PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "CANCELLED"] as const;
 export type OfferStatus = (typeof OFFER_STATUSES)[number];
 
-export const BID_STATUSES = ["ACTIVE", "SELECTED", "WITHDRAWN"] as const;
+/** NOT_SELECTED: the buyer chose another carrier for that load. */
+export const BID_STATUSES = ["ACTIVE", "SELECTED", "WITHDRAWN", "NOT_SELECTED"] as const;
 export type BidStatus = (typeof BID_STATUSES)[number];
 
 export const RESERVATION_STATUSES = ["ACTIVE", "COMMITTED", "RELEASED", "EXPIRED"] as const;

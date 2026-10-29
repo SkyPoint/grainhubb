@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Result, Spin } from "antd";
@@ -24,17 +25,26 @@ const isFinal = (s?: PaymentState) =>
     s.attemptStatus === "FAILED" ||
     s.attemptStatus === "CANCELLED");
 
+/** After this long without an answer the page stops looking stuck and offers a way out. */
+const SLOW_AFTER_MS = 60_000;
+
 /**
  * The browser coming back from the provider proves NOTHING. This page only reports what our own
- * database says, and keeps polling until the (signed) webhook has been processed.
+ * database says, and keeps polling until the payment is confirmed (by the signed webhook, or by the
+ * server asking the provider directly).
  */
 export function ReturnView({ orderId, outcome }: { orderId: string; outcome: string | null }) {
   const { data, isError } = useQuery({
     queryKey: ["order-payment", orderId],
     queryFn: () => fetchState(orderId),
-    refetchInterval: (q) => (isFinal(q.state.data) ? false : 1500),
+    refetchInterval: (q) => (isFinal(q.state.data) ? false : 2000),
     refetchIntervalInBackground: false,
   });
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(id);
+  }, []);
 
   const orderLink = (
     <Link href={`/buyer/orders/${orderId}`}>
@@ -52,7 +62,7 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
       <Result
         status="success"
         title="Payment confirmed"
-        subTitle="Your order is paid and delivery has been scheduled."
+        subTitle="Your order is paid. Next, tell us where the grain is going to get freight quotes from carriers, or arrange your own."
         extra={orderLink}
         data-testid="payment-result"
       />
@@ -98,7 +108,12 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
     <Result
       icon={<Spin size="large" />}
       title="Payment pending verification"
-      subTitle="We are waiting for confirmation from the payment provider. This page updates automatically."
+      subTitle={
+        slow
+          ? "This is taking longer than usual. If your payment went through, your order will update on its own and you will get a notification. You will not be charged twice."
+          : "We are waiting for confirmation from the payment provider. This page updates automatically."
+      }
+      extra={slow ? orderLink : undefined}
       data-testid="payment-pending"
     />
   );

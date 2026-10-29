@@ -25,13 +25,21 @@ export interface EmailTemplates {
     quantity: string;
     link: string;
   };
-  NEW_BID: { commodity: string; amount: string; link: string };
+  NEW_BID: { orderNumber: number; commodity: string; amount: string; link: string };
+  FREIGHT_LOAD_POSTED: {
+    commodity: string;
+    quantity: string;
+    pickup: string;
+    destination: string;
+    link: string;
+  };
   TRANSPORT_SELECTED: {
     orderNumber: number;
     commodity: string;
     quantity: string;
     quotedAmount: string;
     pickup: string;
+    destination: string;
     buyerName: string;
     buyerPhone: string;
     link: string;
@@ -116,7 +124,7 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     heading: "Payment confirmed",
     lines: [
       `We received your payment of ${p.total} for ${p.commodity}.`,
-      "You can now choose a transportation company (or arrange your own) and review the seller.",
+      "Next, tell carriers where the grain is going to get freight quotes (or arrange your own), and review the seller.",
     ],
     cta: { label: "View order", href: p.link },
   }),
@@ -127,10 +135,24 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     cta: { label: "View order", href: p.link },
   }),
   NEW_BID: (p) => ({
-    subject: `New transportation bid on your ${p.commodity}`,
-    heading: "New transportation bid",
-    lines: [`A transportation company quoted ${p.amount} for the whole load of ${p.commodity}.`],
-    cta: { label: "View listing", href: p.link },
+    subject: `New freight quote - order GH-${p.orderNumber}`,
+    heading: "New freight quote",
+    lines: [
+      `A transportation company quoted ${p.amount} to haul your ${p.commodity} (order GH-${p.orderNumber}).`,
+      "Compare the quotes on your order and choose one when you are ready. The choice is final.",
+    ],
+    cta: { label: "View quotes", href: p.link },
+  }),
+  FREIGHT_LOAD_POSTED: (p) => ({
+    subject: `New load to quote: ${p.quantity} bu of ${p.commodity}`,
+    heading: "A paid load needs hauling",
+    lines: [
+      `${p.quantity} bushels of ${p.commodity}.`,
+      `Pickup: ${p.pickup}`,
+      `Delivery: ${p.destination}`,
+      "Send your quote. The buyer chooses one carrier; transportation is billed directly to the buyer.",
+    ],
+    cta: { label: "Quote this load", href: p.link },
   }),
   TRANSPORT_SELECTED: (p) => ({
     subject: `You were selected - load GH-${p.orderNumber}`,
@@ -138,6 +160,7 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     lines: [
       `Load: ${p.quantity} bushels of ${p.commodity}. Your quote: ${p.quotedAmount}.`,
       `Pickup: ${p.pickup}`,
+      `Delivery: ${p.destination}`,
       `Buyer: ${p.buyerName}, ${p.buyerPhone}`,
       "Transportation is billed directly to the buyer, outside GrainHubb.",
     ],

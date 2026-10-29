@@ -937,6 +937,8 @@ export async function adminCancelOffer(
 
 export interface AdminBidRow {
   id: string;
+  /** Null only for listing-level quotes made before bids moved to paid orders. */
+  orderNumber: number | null;
   commodity: string;
   company: string;
   amount: string;
@@ -953,6 +955,7 @@ export async function listBids(
     db
       .select({
         id: s.transportationBids.id,
+        orderNumber: s.orders.orderNumber,
         commodity: s.listings.commodityType,
         company: s.transportCompanyProfiles.companyName,
         amount: s.transportationBids.quotedAmount,
@@ -961,6 +964,7 @@ export async function listBids(
       })
       .from(s.transportationBids)
       .innerJoin(s.listings, eq(s.transportationBids.listingId, s.listings.id))
+      .leftJoin(s.orders, eq(s.transportationBids.orderId, s.orders.id))
       .innerJoin(
         s.transportCompanyProfiles,
         eq(s.transportationBids.transportCompanyProfileId, s.transportCompanyProfiles.id),

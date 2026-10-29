@@ -2,19 +2,28 @@ import { afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import {
-  countLiveBids,
-  getLiveBid,
-  getMyBid,
+  getFreightLoad,
+  getMyBidOrderId,
   getMyBids,
-  getPublicBidsForListing,
+  getOpenFreightLoads,
   getTransportBidCounts,
   placeBid,
   updateBid,
   withdrawBid,
 } from "@/server/services/bids";
-import { cancelListing, createListing } from "@/server/services/listings";
+import { directPurchase } from "@/server/services/orders";
+import { requestFreightQuotes, selectTransport } from "@/server/services/transport-selection";
 import type { BidFormInput } from "@/features/bids/schemas";
-import { db, makeFarmer, makeTransport, pool } from "./helpers";
+import {
+  DESTINATION,
+  db,
+  makeBuyer,
+  makeFarmer,
+  makeListing,
+  makePaidOrder,
+  makeTransport,
+  pool,
+} from "./helpers";
 
 afterAll(() => pool.end());
 
@@ -24,92 +33,87 @@ const bid = (over: Partial<BidFormInput> = {}): BidFormInput => ({
   ...over,
 });
 
-async function openListing(total = 1000) {
-  const { profile } = await makeFarmer();
-  const listing = await createListing(
-    db,
-    profile.id,
-    {
-      commodityType: "Corn",
-      gradeQuality: "No. 2",
-      totalQuantity: total,
-      askingPricePerBushel: 5,
-      location: "Ames, IA",
-      pickupAvailability: "Weekdays",
-    },
-    { requireApproval: false },
-  );
-  return { farmer: profile, listing };
-}
+const liveBids = async (orderId: string) =>
+  (
+    await db.select().from(s.transportationBids).where(eq(s.transportationBids.orderId, orderId))
+  ).filter((b) => b.status === "ACTIVE" || b.status === "SELECTED").length;
 
-describe("placeBid", () => {
-  it("creates an ACTIVE bid with a company-chosen amount (no formula)", async () => {
-    const { listing } = await openListing();
+describe("placeBid (client rule: carriers bid only after the purchase)", () => {
+  it("creates an ACTIVE bid on the paid order, with a company-chosen amount", async () => {
+    const { order, listing } = await makePaidOrder();
     const { profile: carrier } = await makeTransport();
     const b = await placeBid(
       db,
       carrier.id,
-      listing.id,
+      order.id,
       bid({ quotedAmount: 1234.5, notes: "Hopper trailer" }),
     );
     expect(b.status).toBe("ACTIVE");
+    expect(b.orderId).toBe(order.id);
+    expect(b.listingId).toBe(listing.id);
     expect(b.quotedAmount).toBe("1234.50");
     expect(b.notes).toBe("Hopper trailer");
   });
 
-  it("allows many companies to bid on the same listing", async () => {
-    const { listing } = await openListing();
+  it("allows many companies to bid on the same load", async () => {
+    const { order } = await makePaidOrder();
     for (let i = 0; i < 3; i++) {
       const { profile } = await makeTransport();
-      await placeBid(db, profile.id, listing.id, bid({ quotedAmount: 500 + i }));
+      await placeBid(db, profile.id, order.id, bid({ quotedAmount: 500 + i }));
     }
-    expect(await countLiveBids(db, listing.id)).toBe(3);
+    expect(await liveBids(order.id)).toBe(3);
   });
 
   it("rejects a second live bid from the same company (edit instead)", async () => {
-    const { listing } = await openListing();
+    const { order } = await makePaidOrder();
     const { profile: carrier } = await makeTransport();
-    await placeBid(db, carrier.id, listing.id, bid());
-    await expect(placeBid(db, carrier.id, listing.id, bid())).rejects.toMatchObject({
+    await placeBid(db, carrier.id, order.id, bid());
+    await expect(placeBid(db, carrier.id, order.id, bid())).rejects.toMatchObject({
       code: "ALREADY_BID",
     });
   });
 
   it("lets a company bid again after withdrawing", async () => {
-    const { listing } = await openListing();
+    const { order } = await makePaidOrder();
     const { profile: carrier } = await makeTransport();
-    const first = await placeBid(db, carrier.id, listing.id, bid({ quotedAmount: 900 }));
+    const first = await placeBid(db, carrier.id, order.id, bid({ quotedAmount: 900 }));
     await withdrawBid(db, carrier.id, first.id);
-    const second = await placeBid(db, carrier.id, listing.id, bid({ quotedAmount: 700 }));
+    const second = await placeBid(db, carrier.id, order.id, bid({ quotedAmount: 700 }));
     expect(second.id).not.toBe(first.id);
-    expect((await getLiveBid(db, carrier.id, listing.id))?.id).toBe(second.id);
+    expect((await getFreightLoad(db, carrier.id, order.id))?.myBid?.id).toBe(second.id);
   });
 
-  it("is rejected on cancelled, sold-out, pending and unknown listings", async () => {
+  it("is rejected before payment, before a destination, after selection and on unknown loads", async () => {
     const { profile: carrier } = await makeTransport();
 
-    const { farmer, listing: cancelled } = await openListing();
-    await cancelListing(db, farmer.id, cancelled.id);
-    await expect(placeBid(db, carrier.id, cancelled.id, bid())).rejects.toMatchObject({
-      code: "LISTING_NOT_OPEN",
+    // unpaid: reserved but not paid
+    const farmer = await makeFarmer();
+    const buyer = await makeBuyer();
+    const listing = await makeListing(farmer.profile.id);
+    const { order: unpaid } = await directPurchase(
+      db,
+      { profileId: buyer.profile.id, userId: buyer.user.id },
+      listing.id,
+      100,
+      { reservationMinutes: 30, platformFeePercent: 0 },
+    );
+    await expect(placeBid(db, carrier.id, unpaid.id, bid())).rejects.toMatchObject({
+      code: "LOAD_NOT_OPEN",
     });
 
-    const { listing: sold } = await openListing(100);
-    await db
-      .update(s.listings)
-      .set({ availableQuantity: "0", soldQuantity: "100", status: "SOLD" })
-      .where(eq(s.listings.id, sold.id));
-    await expect(placeBid(db, carrier.id, sold.id, bid())).rejects.toMatchObject({
-      code: "LISTING_NOT_OPEN",
+    // paid, but the buyer has not asked for freight (no destination)
+    const { order: noDestination } = await makePaidOrder({ freight: false });
+    await expect(placeBid(db, carrier.id, noDestination.id, bid())).rejects.toMatchObject({
+      code: "LOAD_NOT_OPEN",
     });
 
-    const { listing: reserved } = await openListing(100);
-    await db
-      .update(s.listings)
-      .set({ availableQuantity: "0", reservedQuantity: "100" })
-      .where(eq(s.listings.id, reserved.id));
-    await expect(placeBid(db, carrier.id, reserved.id, bid())).rejects.toMatchObject({
-      code: "LISTING_NOT_OPEN",
+    // a carrier was already chosen
+    const { order: awarded, who } = await makePaidOrder();
+    const { profile: winner } = await makeTransport();
+    const w = await placeBid(db, winner.id, awarded.id, bid());
+    await selectTransport(db, who, awarded.id, w.id);
+    await expect(placeBid(db, carrier.id, awarded.id, bid())).rejects.toMatchObject({
+      code: "LOAD_AWARDED",
     });
 
     await expect(
@@ -118,23 +122,23 @@ describe("placeBid", () => {
   });
 
   it("two simultaneous submissions from one company create exactly one bid", async () => {
-    const { listing } = await openListing();
+    const { order } = await makePaidOrder();
     const { profile: carrier } = await makeTransport();
     const results = await Promise.allSettled([
-      placeBid(db, carrier.id, listing.id, bid({ quotedAmount: 1 })),
-      placeBid(db, carrier.id, listing.id, bid({ quotedAmount: 2 })),
-      placeBid(db, carrier.id, listing.id, bid({ quotedAmount: 3 })),
+      placeBid(db, carrier.id, order.id, bid({ quotedAmount: 1 })),
+      placeBid(db, carrier.id, order.id, bid({ quotedAmount: 2 })),
+      placeBid(db, carrier.id, order.id, bid({ quotedAmount: 3 })),
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-    expect(await countLiveBids(db, listing.id)).toBe(1);
+    expect(await liveBids(order.id)).toBe(1);
   });
 });
 
 describe("updateBid / withdrawBid", () => {
   it("lets the owner edit an unselected bid", async () => {
-    const { listing } = await openListing();
+    const { order } = await makePaidOrder();
     const { profile: carrier } = await makeTransport();
-    const b = await placeBid(db, carrier.id, listing.id, bid({ quotedAmount: 900 }));
+    const b = await placeBid(db, carrier.id, order.id, bid({ quotedAmount: 900 }));
     const u = await updateBid(
       db,
       carrier.id,
@@ -146,35 +150,55 @@ describe("updateBid / withdrawBid", () => {
   });
 
   it("another company cannot edit or withdraw it (looks like not found)", async () => {
-    const { listing } = await openListing();
+    const { order } = await makePaidOrder();
     const { profile: owner } = await makeTransport();
     const { profile: other } = await makeTransport();
-    const b = await placeBid(db, owner.id, listing.id, bid());
+    const b = await placeBid(db, owner.id, order.id, bid());
     await expect(updateBid(db, other.id, b.id, bid({ quotedAmount: 1 }))).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
     await expect(withdrawBid(db, other.id, b.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(await getMyBid(db, other.id, b.id)).toBeNull();
+    expect(await getMyBidOrderId(db, other.id, b.id)).toBeNull();
   });
 
-  it("a SELECTED bid is locked against edit and withdraw", async () => {
-    const { listing } = await openListing();
-    const { profile: carrier } = await makeTransport();
-    const b = await placeBid(db, carrier.id, listing.id, bid());
-    await db
-      .update(s.transportationBids)
-      .set({ status: "SELECTED" })
-      .where(eq(s.transportationBids.id, b.id));
-    await expect(updateBid(db, carrier.id, b.id, bid({ quotedAmount: 1 }))).rejects.toMatchObject({
+  it("selection locks the chosen bid and closes the others", async () => {
+    const { order, who } = await makePaidOrder();
+    const { profile: winner } = await makeTransport();
+    const { profile: loser } = await makeTransport();
+    const w = await placeBid(db, winner.id, order.id, bid({ quotedAmount: 900 }));
+    const l = await placeBid(db, loser.id, order.id, bid({ quotedAmount: 950 }));
+    await selectTransport(db, who, order.id, w.id);
+
+    await expect(updateBid(db, winner.id, w.id, bid({ quotedAmount: 1 }))).rejects.toMatchObject({
       code: "BID_LOCKED",
     });
-    await expect(withdrawBid(db, carrier.id, b.id)).rejects.toMatchObject({ code: "BID_LOCKED" });
+    await expect(withdrawBid(db, winner.id, w.id)).rejects.toMatchObject({ code: "BID_LOCKED" });
+
+    const [closed] = await db
+      .select()
+      .from(s.transportationBids)
+      .where(eq(s.transportationBids.id, l.id));
+    expect(closed.status).toBe("NOT_SELECTED");
+    await expect(updateBid(db, loser.id, l.id, bid({ quotedAmount: 1 }))).rejects.toMatchObject({
+      code: "LOAD_AWARDED",
+    });
+    await expect(withdrawBid(db, loser.id, l.id)).rejects.toMatchObject({ code: "LOAD_AWARDED" });
+
+    // the losing carrier is told, in-app
+    const notes = await db
+      .select()
+      .from(s.notifications)
+      .where(eq(s.notifications.userId, (await userOf(loser.id))!));
+    expect(notes.find((n) => n.type === "BID_NOT_SELECTED")).toMatchObject({
+      relatedEntityType: "freight",
+      relatedEntityId: order.id,
+    });
   });
 
   it("a withdrawn bid cannot be edited or withdrawn again", async () => {
-    const { listing } = await openListing();
+    const { order } = await makePaidOrder();
     const { profile: carrier } = await makeTransport();
-    const b = await placeBid(db, carrier.id, listing.id, bid());
+    const b = await placeBid(db, carrier.id, order.id, bid());
     const w = await withdrawBid(db, carrier.id, b.id);
     expect(w.status).toBe("WITHDRAWN");
     expect(w.withdrawnAt).not.toBeNull();
@@ -185,58 +209,61 @@ describe("updateBid / withdrawBid", () => {
       code: "BID_WITHDRAWN",
     });
   });
-
-  it("editing is blocked once the listing is no longer open, but withdrawing is still allowed", async () => {
-    const { listing } = await openListing(100);
-    const { profile: carrier } = await makeTransport();
-    const b = await placeBid(db, carrier.id, listing.id, bid());
-    await db
-      .update(s.listings)
-      .set({ availableQuantity: "0", soldQuantity: "100", status: "SOLD" })
-      .where(eq(s.listings.id, listing.id));
-    await expect(updateBid(db, carrier.id, b.id, bid({ quotedAmount: 5 }))).rejects.toMatchObject({
-      code: "LISTING_NOT_OPEN",
-    });
-    await expect(withdrawBid(db, carrier.id, b.id)).resolves.toMatchObject({ status: "WITHDRAWN" });
-  });
 });
 
-describe("bid visibility", () => {
-  it("public bid list shows company name and quote but never contact details", async () => {
-    const { listing } = await openListing();
-    const { profile: a } = await makeTransport();
-    const { profile: b } = await makeTransport();
-    const bidA = await placeBid(db, a.id, listing.id, bid({ quotedAmount: 900 }));
-    await placeBid(db, b.id, listing.id, bid({ quotedAmount: 700 }));
-    await withdrawBid(db, a.id, bidA.id);
+async function userOf(companyProfileId: string) {
+  const [row] = await db
+    .select({ userId: s.transportCompanyProfiles.userId })
+    .from(s.transportCompanyProfiles)
+    .where(eq(s.transportCompanyProfiles.id, companyProfileId));
+  return row?.userId;
+}
 
-    const list = await getPublicBidsForListing(db, listing.id);
-    expect(list).toHaveLength(1);
-    expect(list[0].companyName).toBe("Test Haulers");
-    expect(list[0].quotedAmount).toBe("700.00");
-    expect(JSON.stringify(list)).not.toMatch(/555-0300|phone|email|contact/i);
+describe("what carriers see", () => {
+  it("open loads show the route and quantity, never the buyer or the street address", async () => {
+    const { order } = await makePaidOrder({ quantity: 300 });
+    const { profile: carrier } = await makeTransport();
+    const page = await getOpenFreightLoads(db, carrier.id, { page: 1, pageSize: 50 });
+    const row = page.rows.find((r) => r.load.orderId === order.id);
+    expect(row?.load).toMatchObject({
+      quantity: "300.000",
+      pickupLocation: "Des Moines, IA",
+      destination: { city: "Omaha", state: "NE", postalCode: "68102" },
+      open: true,
+    });
+    const text = JSON.stringify(row);
+    expect(text).not.toMatch(/Elevator Rd|Test Buyer|555-0200|@test\.dev/);
   });
 
-  it("orders public bids cheapest first", async () => {
-    const { listing } = await openListing();
-    for (const amt of [900, 300, 600]) {
-      const { profile } = await makeTransport();
-      await placeBid(db, profile.id, listing.id, bid({ quotedAmount: amt }));
-    }
-    const amounts = (await getPublicBidsForListing(db, listing.id)).map((x) =>
-      Number(x.quotedAmount),
-    );
-    expect(amounts).toEqual([300, 600, 900]);
+  it("a load leaves the open list once a carrier is chosen; only bidders can still open it", async () => {
+    const { order, who } = await makePaidOrder();
+    const { profile: bidder } = await makeTransport();
+    const { profile: bystander } = await makeTransport();
+    const b = await placeBid(db, bidder.id, order.id, bid());
+    await selectTransport(db, who, order.id, b.id);
+
+    const open = await getOpenFreightLoads(db, bystander.id, { page: 1, pageSize: 50 });
+    expect(open.rows.some((r) => r.load.orderId === order.id)).toBe(false);
+    expect(await getFreightLoad(db, bystander.id, order.id)).toBeNull();
+    expect((await getFreightLoad(db, bidder.id, order.id))?.load.open).toBe(false);
+  });
+
+  it("paid orders without a freight request never reach carriers", async () => {
+    const { order } = await makePaidOrder({ freight: false });
+    const { profile: carrier } = await makeTransport();
+    const open = await getOpenFreightLoads(db, carrier.id, { page: 1, pageSize: 50 });
+    expect(open.rows.some((r) => r.load.orderId === order.id)).toBe(false);
+    expect(await getFreightLoad(db, carrier.id, order.id)).toBeNull();
   });
 
   it("a company only sees its own bids, with status counts", async () => {
     const { profile: mine } = await makeTransport();
     const { profile: theirs } = await makeTransport();
-    const l1 = (await openListing()).listing;
-    const l2 = (await openListing()).listing;
-    const b1 = await placeBid(db, mine.id, l1.id, bid());
-    await placeBid(db, mine.id, l2.id, bid());
-    await placeBid(db, theirs.id, l1.id, bid());
+    const o1 = (await makePaidOrder()).order;
+    const o2 = (await makePaidOrder()).order;
+    const b1 = await placeBid(db, mine.id, o1.id, bid());
+    await placeBid(db, mine.id, o2.id, bid());
+    await placeBid(db, theirs.id, o1.id, bid());
     await withdrawBid(db, mine.id, b1.id);
 
     const page = await getMyBids(db, mine.id, { page: 1, pageSize: 10 });
@@ -246,20 +273,86 @@ describe("bid visibility", () => {
       ACTIVE: 1,
       SELECTED: 0,
       WITHDRAWN: 1,
+      NOT_SELECTED: 0,
     });
 
     const active = await getMyBids(db, mine.id, { status: "ACTIVE", page: 1, pageSize: 10 });
-    expect(active.rows.map((r) => r.listing.id)).toEqual([l2.id]);
+    expect(active.rows.map((r) => r.load.orderId)).toEqual([o2.id]);
   });
 });
 
-describe("cancelling a listing withdraws its bids", () => {
-  it("removes them from the public list and frees the company to bid elsewhere", async () => {
-    const { farmer, listing } = await openListing();
+describe("requestFreightQuotes", () => {
+  it("only the buyer of a paid order can open it to carriers, and every carrier is told", async () => {
+    const { order, who } = await makePaidOrder({ freight: false });
+    const { user: carrierUser } = await makeTransport();
+    const stranger = await makeBuyer();
+    await expect(
+      requestFreightQuotes(
+        db,
+        { profileId: stranger.profile.id, userId: stranger.user.id },
+        order.id,
+        DESTINATION,
+      ),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    await expect(requestFreightQuotes(db, who, order.id, DESTINATION)).resolves.toEqual({
+      firstRequest: true,
+    });
+    const [o] = await db.select().from(s.orders).where(eq(s.orders.id, order.id));
+    expect(o).toMatchObject({ deliveryCity: "Omaha", deliveryPostalCode: "68102" });
+    expect(o.freightRequestedAt).not.toBeNull();
+
+    const notes = await db
+      .select()
+      .from(s.notifications)
+      .where(eq(s.notifications.userId, carrierUser.id));
+    const posted = notes.find((n) => n.relatedEntityId === order.id);
+    expect(posted).toMatchObject({ type: "FREIGHT_LOAD_POSTED", relatedEntityType: "freight" });
+    expect(`${posted?.title} ${posted?.body}`).not.toMatch(/Elevator Rd|Test Buyer/);
+  });
+
+  it("is refused before payment", async () => {
+    const farmer = await makeFarmer();
+    const buyer = await makeBuyer();
+    const listing = await makeListing(farmer.profile.id);
+    const who = { profileId: buyer.profile.id, userId: buyer.user.id };
+    const { order } = await directPurchase(db, who, listing.id, 100, {
+      reservationMinutes: 30,
+      platformFeePercent: 0,
+    });
+    await expect(requestFreightQuotes(db, who, order.id, DESTINATION)).rejects.toMatchObject({
+      code: "NOT_PURCHASED",
+    });
+  });
+
+  it("the destination can be corrected until the first bid, then it is fixed", async () => {
+    const { order, who } = await makePaidOrder();
+    await expect(
+      requestFreightQuotes(db, who, order.id, { ...DESTINATION, city: "Lincoln" }),
+    ).resolves.toEqual({ firstRequest: false });
+
     const { profile: carrier } = await makeTransport();
-    const b = await placeBid(db, carrier.id, listing.id, bid());
-    await cancelListing(db, farmer.id, listing.id);
-    expect(await getPublicBidsForListing(db, listing.id)).toHaveLength(0);
-    expect((await getMyBid(db, carrier.id, b.id))?.bid.status).toBe("WITHDRAWN");
+    await placeBid(db, carrier.id, order.id, bid());
+    await expect(
+      requestFreightQuotes(db, who, order.id, { ...DESTINATION, city: "Kearney" }),
+    ).rejects.toMatchObject({ code: "DESTINATION_LOCKED" });
+    const [o] = await db.select().from(s.orders).where(eq(s.orders.id, order.id));
+    expect(o.deliveryCity).toBe("Lincoln");
+  });
+
+  it("a new quote notifies the buyer (not the farmer)", async () => {
+    const { order, buyer, farmer } = await makePaidOrder();
+    const { profile: carrier } = await makeTransport();
+    await placeBid(db, carrier.id, order.id, bid({ quotedAmount: 640 }));
+    const forBuyer = await db
+      .select()
+      .from(s.notifications)
+      .where(eq(s.notifications.userId, buyer.user.id));
+    expect(forBuyer.some((n) => n.type === "NEW_BID" && n.relatedEntityId === order.id)).toBe(true);
+    const forFarmer = await db
+      .select()
+      .from(s.notifications)
+      .where(eq(s.notifications.userId, farmer.user.id));
+    expect(forFarmer.some((n) => n.type === "NEW_BID")).toBe(false);
   });
 });

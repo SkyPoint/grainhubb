@@ -100,7 +100,7 @@ const STEPS: { n: string; title: string; body: string; icon: ReactNode }[] = [
   {
     n: "Step 4",
     title: "Pay, then pick a truck",
-    body: "Check out for the grain, then choose a carrier from the quotes, or use your own.",
+    body: "Check out for the grain, tell carriers where it's going, then pick a quote or use your own truck.",
     icon: <CardIcon />,
   },
 ];
@@ -190,7 +190,7 @@ const FAQS = [
   },
   {
     q: "How is trucking handled?",
-    a: "Trucking companies bid on loads. After you buy, you can choose one of the bids, and that choice is final. Freight is paid straight to the carrier and isn't part of the GrainHubb checkout. If you have your own carrier, just skip it.",
+    a: "After you buy, you tell us where the grain is going and trucking companies bid on the haul. You can choose one of the bids, and that choice is final. Freight is paid straight to the carrier and isn't part of the GrainHubb checkout. If you have your own carrier, just skip it.",
   },
   {
     q: "Does GrainHubb track deliveries?",

@@ -11,7 +11,7 @@ import {
   type PurchaseOptions,
 } from "@/server/services/orders";
 import { createReview } from "@/server/services/reviews";
-import { selectTransport } from "@/server/services/transport-selection";
+import { requestFreightQuotes, selectTransport } from "@/server/services/transport-selection";
 import {
   getNotifications,
   getUnreadCount,
@@ -22,7 +22,7 @@ import {
   deleteNotifications,
   getNotification,
 } from "@/server/services/notifications";
-import { db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
+import { DESTINATION, db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
@@ -111,38 +111,52 @@ describe("events create in-app notifications and queued emails", () => {
     expect(paid).toHaveLength(1);
   });
 
-  it("selecting a carrier emails only that carrier, with the buyer name and phone", async () => {
+  it("selecting a carrier emails only that carrier, with the buyer name, phone and destination", async () => {
     const { l } = await listing();
     const buyer = await makeBuyer();
     const chosen = await makeTransport();
     const rival = await makeTransport();
-    const bid = await placeBid(db, chosen.profile.id, l.id, {
+    const { order } = await directPurchase(db, asBuyer(buyer), l.id, 10, OPTS);
+    await finalizeOrderPaid(db, order.id);
+    await requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION);
+    const bid = await placeBid(db, chosen.profile.id, order.id, {
       quotedAmount: 500,
       notes: undefined,
     });
-    await placeBid(db, rival.profile.id, l.id, { quotedAmount: 600, notes: undefined });
-    const { order } = await directPurchase(db, asBuyer(buyer), l.id, 10, OPTS);
-    await finalizeOrderPaid(db, order.id);
+    await placeBid(db, rival.profile.id, order.id, { quotedAmount: 600, notes: undefined });
     const selected = (email: string) =>
       outboxFor(email).then((r) => r.filter((e) => e.template === "TRANSPORT_SELECTED"));
     expect(await selected(chosen.user.email)).toHaveLength(0);
 
     await selectTransport(db, asBuyer(buyer), order.id, bid.id);
     const [mail] = await selected(chosen.user.email);
-    expect(mail.payload).toMatchObject({ buyerName: "Test Buyer", buyerPhone: "555-0200" });
+    expect(mail.payload).toMatchObject({
+      buyerName: "Test Buyer",
+      buyerPhone: "555-0200",
+      destination: "88 Elevator Rd, Omaha, NE, 68102",
+    });
     expect(await selected(rival.user.email)).toHaveLength(0);
     expect(JSON.stringify(mail.payload)).not.toContain(buyer.user.email);
   });
 
-  it("new bid -> farmer; review -> reviewed party; cancel -> buyers with open offers", async () => {
+  it("freight request -> carriers; new bid -> buyer; review -> reviewed party; cancel -> buyers with open offers", async () => {
     const { farmer, l } = await listing();
     const carrier = await makeTransport();
-    await placeBid(db, carrier.profile.id, l.id, { quotedAmount: 300, notes: undefined });
-    expect(await types(farmer.user.id)).toContain("NEW_BID");
-
     const buyer = await makeBuyer();
     const { order } = await directPurchase(db, asBuyer(buyer), l.id, 10, OPTS);
     await finalizeOrderPaid(db, order.id);
+    await requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION);
+    expect(await types(carrier.user.id)).toContain("FREIGHT_LOAD_POSTED");
+    const posted = (await outboxFor(carrier.user.email)).find(
+      (e) => e.template === "FREIGHT_LOAD_POSTED" && e.relatedEntityId === order.id,
+    );
+    expect(posted?.payload).toMatchObject({ destination: "Omaha, NE, 68102" });
+    expect(JSON.stringify(posted?.payload)).not.toMatch(/Elevator Rd|Test Buyer|555-0200/);
+
+    await placeBid(db, carrier.profile.id, order.id, { quotedAmount: 300, notes: undefined });
+    expect(await types(buyer.user.id)).toContain("NEW_BID");
+    expect(await types(farmer.user.id)).not.toContain("NEW_BID");
+
     await createReview(db, buyer.profile.id, {
       orderId: order.id,
       targetType: "FARMER",

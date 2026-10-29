@@ -22,12 +22,15 @@ import {
   getRatingSummary,
   getReviewsForTarget,
 } from "@/server/services/reviews";
-import { getPublicBidsForListing } from "@/server/services/bids";
 import { getBuyerOrder } from "@/server/services/orders";
 import { processPaymentEvent } from "@/server/services/payments";
-import { selectTransport } from "@/server/services/transport-selection";
+import {
+  getFreightStatus,
+  requestFreightQuotes,
+  selectTransport,
+} from "@/server/services/transport-selection";
 import { marketplaceQuerySchema, type ListingFormInput } from "@/features/listings/schemas";
-import { db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
+import { DESTINATION, db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
@@ -163,8 +166,9 @@ describe("farmer cancels only the unpurchased portion", () => {
       pricePerBushel: 4,
       quantity: 50,
     });
+    await requestFreightQuotes(db, asBuyer(a), sold.order.id, DESTINATION);
     const carrier = await makeTransport();
-    const bid = await placeBid(db, carrier.profile.id, listing.id, {
+    const bid = await placeBid(db, carrier.profile.id, sold.order.id, {
       quotedAmount: 500,
       notes: undefined,
     });
@@ -184,7 +188,7 @@ describe("farmer cancels only the unpurchased portion", () => {
     // purchased quantities and their orders are untouched
     expect((await orderRow(sold.order.id)).orderStatus).toBe("PAID");
     expect((await orderRow(reserved.order.id)).orderStatus).toBe("PENDING_PAYMENT");
-    // the open offer can no longer be fulfilled; the carrier bid stays for buyers who purchased
+    // the open offer can no longer be fulfilled; freight on the paid order is unaffected
     expect(
       (await db.select().from(s.offers).where(eq(s.offers.id, pendingOffer.id)))[0].status,
     ).toBe("CANCELLED");
@@ -370,16 +374,15 @@ async function paidOrder(withCarrier = false) {
   const buyer = await makeBuyer();
   const { order } = await directPurchase(db, asBuyer(buyer), listing.id, 40, OPTS);
   let carrier: Awaited<ReturnType<typeof makeTransport>> | null = null;
+  await finalizeOrderPaid(db, order.id);
   if (withCarrier) {
     carrier = await makeTransport();
-    const bid = await placeBid(db, carrier.profile.id, listing.id, {
+    await requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION);
+    const bid = await placeBid(db, carrier.profile.id, order.id, {
       quotedAmount: 400,
       notes: undefined,
     });
-    await finalizeOrderPaid(db, order.id);
     await selectTransport(db, asBuyer(buyer), order.id, bid.id);
-  } else {
-    await finalizeOrderPaid(db, order.id);
   }
   return { listing, buyer, order, carrier };
 }
@@ -473,16 +476,21 @@ describe("verified reviews (after the purchase is paid)", () => {
   it("ratings aggregate only VISIBLE reviews and feed carrier bids and seller profile", async () => {
     const { listing } = await setup({ totalQuantity: 300 });
     const carrier = await makeTransport();
-    const bid = await placeBid(db, carrier.profile.id, listing.id, {
-      quotedAmount: 300,
-      notes: undefined,
-    });
-    const ratings = [5, 4, 1];
-    const reviewIds: string[] = [];
-    for (const rating of ratings) {
+    const paidLoad = async () => {
       const buyer = await makeBuyer();
       const { order } = await directPurchase(db, asBuyer(buyer), listing.id, 50, OPTS);
       await finalizeOrderPaid(db, order.id);
+      await requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION);
+      const bid = await placeBid(db, carrier.profile.id, order.id, {
+        quotedAmount: 300,
+        notes: undefined,
+      });
+      return { buyer, order, bid };
+    };
+    const ratings = [5, 4, 1];
+    const reviewIds: string[] = [];
+    for (const rating of ratings) {
+      const { buyer, order, bid } = await paidLoad();
       await selectTransport(db, asBuyer(buyer), order.id, bid.id);
       reviewIds.push(
         (
@@ -498,10 +506,11 @@ describe("verified reviews (after the purchase is paid)", () => {
       average: "3.33",
       count: 3,
     });
-    expect((await getPublicBidsForListing(db, listing.id))[0].rating).toEqual({
-      average: "3.33",
-      count: 3,
-    });
+    // the next buyer sees the carrier's rating beside its quote
+    const next = await paidLoad();
+    expect(
+      (await getFreightStatus(db, next.buyer.profile.id, next.order.id))!.options[0].rating,
+    ).toEqual({ average: "3.33", count: 3 });
 
     // moderation: hiding the 1-star review removes it from the public figures
     await db

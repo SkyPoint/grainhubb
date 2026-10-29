@@ -336,9 +336,14 @@ export async function cleanupLab(db: Db) {
             tx.select({ id: s.orders.id }).from(s.orders).where(inArray(s.orders.listingId, ids)),
           ),
         );
+      // orders and bids reference each other: unlink, then bids, then orders
+      await tx
+        .update(s.orders)
+        .set({ selectedTransportationBidId: null })
+        .where(inArray(s.orders.listingId, ids));
+      await tx.delete(s.transportationBids).where(inArray(s.transportationBids.listingId, ids));
       await tx.delete(s.orders).where(inArray(s.orders.listingId, ids)); // events cascade
       await tx.delete(s.offers).where(inArray(s.offers.listingId, ids));
-      await tx.delete(s.transportationBids).where(inArray(s.transportationBids.listingId, ids));
       await tx.delete(s.listings).where(inArray(s.listings.id, ids));
     });
   }

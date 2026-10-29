@@ -7,10 +7,8 @@ import { CancelListingButton } from "@/features/listings/components/CancelListin
 import { InventoryBreakdown } from "@/features/listings/components/InventoryBreakdown";
 import { ListingSummary } from "@/features/listings/components/ListingSummary";
 import { uuidSchema } from "@/features/listings/schemas";
-import { BidList } from "@/features/bids/components/BidList";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
-import { getPublicBidsForListing } from "@/server/services/bids";
 import { getFarmerListing } from "@/server/services/listings";
 import { getFarmerProfileId } from "@/server/services/profiles";
 
@@ -29,7 +27,6 @@ export default async function FarmerListingDetail({
   const listing = await getFarmerListing(db, farmerProfileId, listingId);
   if (!listing) notFound(); // someone else's listing is indistinguishable from a missing one
 
-  const bids = await getPublicBidsForListing(db, listing.id);
   const editable = listing.status !== "CANCELLED" && listing.status !== "SOLD";
   const hasActivity = Number(listing.reservedQuantity) > 0 || Number(listing.soldQuantity) > 0;
   const canCancelAll = editable && !hasActivity && !listing.salesClosed;
@@ -83,12 +80,6 @@ export default async function FarmerListingDetail({
           sold={listing.soldQuantity}
         />
       </Card>
-      <div style={{ marginBottom: 16 }}>
-        <BidList
-          bids={bids}
-          footnote="Quotes from transportation companies. The buyer chooses a carrier (or uses their own) and pays the carrier separately; GrainHubb does not process transportation payments."
-        />
-      </div>
       <Card title="Details">
         <ListingSummary
           commodityType={listing.commodityType}

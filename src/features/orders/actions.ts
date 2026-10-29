@@ -27,7 +27,6 @@ function revalidateTrading(listingId?: string) {
     "/farmer/orders",
     "/farmer/listings",
     "/farmer/dashboard",
-    "/transport/listings",
   ]) {
     revalidatePath(p);
   }

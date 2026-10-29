@@ -24,12 +24,12 @@ import {
 } from "@/server/services/admin";
 import { createListing } from "@/server/services/listings";
 import { placeBid } from "@/server/services/bids";
-import { selectTransport } from "@/server/services/transport-selection";
+import { requestFreightQuotes, selectTransport } from "@/server/services/transport-selection";
 import { submitOffer } from "@/server/services/offers";
 import { directPurchase, finalizeOrderPaid, type PurchaseOptions } from "@/server/services/orders";
 import { createReview, getRatingSummary } from "@/server/services/reviews";
 import { getUnreadCount } from "@/server/services/notifications";
-import { db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
+import { DESTINATION, db, makeBuyer, makeFarmer, makeTransport, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
@@ -306,14 +306,21 @@ describe("orders, offers, bids and approvals", () => {
     const admin = await makeAdmin();
     const { l } = await listing();
     const [c1, c2] = [await makeTransport(), await makeTransport()];
-    const free = await placeBid(db, c1.profile.id, l.id, { quotedAmount: 100, notes: undefined });
-    const chosen = await placeBid(db, c2.profile.id, l.id, { quotedAmount: 200, notes: undefined });
     const buyer = await makeBuyer();
     const { order } = await directPurchase(db, asBuyer(buyer), l.id, 10, OPTS);
     await finalizeOrderPaid(db, order.id);
-    await selectTransport(db, asBuyer(buyer), order.id, chosen.id);
+    await requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION);
+    const free = await placeBid(db, c1.profile.id, order.id, {
+      quotedAmount: 100,
+      notes: undefined,
+    });
+    const chosen = await placeBid(db, c2.profile.id, order.id, {
+      quotedAmount: 200,
+      notes: undefined,
+    });
 
     await adminWithdrawBid(db, admin, free.id, "Fake company");
+    await selectTransport(db, asBuyer(buyer), order.id, chosen.id);
     await expect(adminWithdrawBid(db, admin, chosen.id, "x")).rejects.toMatchObject({
       code: "NOT_FOUND",
     });

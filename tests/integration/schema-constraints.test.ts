@@ -1,7 +1,15 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import * as s from "@/server/db/schema";
-import { db, makeBuyer, makeFarmer, makeListing, makeTransport, pool } from "./helpers";
+import {
+  db,
+  makeBuyer,
+  makeFarmer,
+  makeListing,
+  makePaidOrder,
+  makeTransport,
+  pool,
+} from "./helpers";
 
 afterAll(() => pool.end());
 
@@ -102,12 +110,12 @@ describe("order money constraints", () => {
 });
 
 describe("transport bids", () => {
-  it("allows one live bid per company per listing, but a new one after withdrawal", async () => {
-    const { profile: farmer } = await makeFarmer();
+  it("allows one live bid per company per load, but a new one after withdrawal", async () => {
+    const { order } = await makePaidOrder();
     const { profile: carrier } = await makeTransport();
-    const listing = await makeListing(farmer.id);
     const bid = {
-      listingId: listing.id,
+      listingId: order.listingId,
+      orderId: order.id,
       transportCompanyProfileId: carrier.id,
       quotedAmount: "800.00",
     };

@@ -51,11 +51,12 @@ export const offerMachine = machine<OfferStatus>("offer", {
   CANCELLED: [],
 });
 
-/** Selected bids are locked: no ordinary edit or withdraw. */
+/** Selected bids are locked: no ordinary edit or withdraw. The other bids on that load close. */
 export const bidMachine = machine<BidStatus>("bid", {
-  ACTIVE: ["SELECTED", "WITHDRAWN"],
+  ACTIVE: ["SELECTED", "WITHDRAWN", "NOT_SELECTED"],
   SELECTED: [],
   WITHDRAWN: [],
+  NOT_SELECTED: [],
 });
 
 export const reservationMachine = machine<ReservationStatus>("reservation", {

@@ -32,6 +32,7 @@ describe("email templates", () => {
       quantity: "100",
       quotedAmount: "$500.00",
       pickup: "Ames, IA",
+      destination: "88 Elevator Rd, Omaha, NE, 68102",
       buyerName: "Maria Lopez",
       buyerPhone: "402-555-0178",
       link: "https://x.test/l",
@@ -45,5 +46,14 @@ describe("email templates", () => {
       link: "https://x.test/o",
     });
     expect(other.text).not.toMatch(/\d{3}-\d{3}-\d{4}/);
+    const posted = renderEmail("FREIGHT_LOAD_POSTED", {
+      commodity: "Corn",
+      quantity: "300",
+      pickup: "Ames, IA",
+      destination: "Omaha, NE, 68102",
+      link: "https://x.test/f",
+    });
+    expect(posted.text).toContain("Omaha, NE, 68102");
+    expect(posted.text).not.toMatch(/\d{3}-\d{3}-\d{4}/);
   });
 });

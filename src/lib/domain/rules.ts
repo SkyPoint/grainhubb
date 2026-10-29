@@ -125,32 +125,54 @@ export function planListingCancellation(
 
 // ---------------------------------------------------------------- transportation bids
 
-/** Transport bids are accepted only while the listing is open for sale (client rule). */
-export function canBidOnListing(listing: { status: ListingStatus } & Inventory): RuleResult {
-  return isOpenForSale(listing.status, listing)
-    ? ok
-    : fail("LISTING_NOT_OPEN", "Bids are only allowed while the listing is open for sale");
-}
-
-/** Only unselected bids may be edited or withdrawn. */
-export function canModifyBid(
-  bid: { status: BidStatus },
-  listing: { status: ListingStatus } & Inventory,
-): RuleResult {
-  if (bid.status === "SELECTED") return fail("BID_LOCKED", "A selected bid is locked");
-  if (bid.status === "WITHDRAWN") return fail("BID_WITHDRAWN", "Bid was withdrawn");
-  return isOpenForSale(listing.status, listing)
-    ? ok
-    : fail("LISTING_NOT_OPEN", "Listing is no longer open for sale");
+/** The freight-relevant state of an order. */
+export interface FreightState {
+  orderStatus: OrderStatus;
+  freightRequestedAt: Date | null;
+  selectedTransportationBidId: string | null;
 }
 
 /**
- * Withdrawing only needs the bid to be unselected: a company may always pull an ACTIVE bid, even
- * after the listing stops being open (editing, by contrast, requires an open listing).
+ * Client rule: freight is bid AFTER the purchase, once carriers know where the load is going. An
+ * order is open for bids when it is paid, the buyer has given a destination, and no carrier has
+ * been chosen yet.
  */
+export function isOpenForFreight(order: FreightState): boolean {
+  return (
+    (order.orderStatus === "PAID" || order.orderStatus === "COMPLETED") &&
+    order.freightRequestedAt !== null &&
+    order.selectedTransportationBidId === null
+  );
+}
+
+export function canBidOnOrder(order: FreightState): RuleResult {
+  if (order.selectedTransportationBidId !== null) {
+    return fail("LOAD_AWARDED", "The buyer has already chosen a carrier for this load");
+  }
+  return isOpenForFreight(order)
+    ? ok
+    : fail("LOAD_NOT_OPEN", "This load is not open for transportation bids");
+}
+
+/** Only unselected bids may be edited, and only while the load is still open. */
+export function canModifyBid(bid: { status: BidStatus }, order: FreightState): RuleResult {
+  if (bid.status === "SELECTED") return fail("BID_LOCKED", "A selected bid is locked");
+  if (bid.status === "WITHDRAWN") return fail("BID_WITHDRAWN", "Bid was withdrawn");
+  if (bid.status === "NOT_SELECTED") {
+    return fail("LOAD_AWARDED", "The buyer chose another carrier for this load");
+  }
+  return isOpenForFreight(order)
+    ? ok
+    : fail("LOAD_NOT_OPEN", "This load is no longer open for bids");
+}
+
+/** Withdrawing only needs the bid to be live and unselected. */
 export function canWithdrawBid(bid: { status: BidStatus }): RuleResult {
   if (bid.status === "SELECTED") return fail("BID_LOCKED", "A selected bid is locked");
   if (bid.status === "WITHDRAWN") return fail("BID_WITHDRAWN", "Bid was already withdrawn");
+  if (bid.status === "NOT_SELECTED") {
+    return fail("LOAD_AWARDED", "The buyer chose another carrier for this load");
+  }
   return ok;
 }
 

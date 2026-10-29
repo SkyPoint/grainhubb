@@ -21,6 +21,7 @@ const COLORS: Record<string, string> = {
   SUSPENDED: "red",
   CANCELLED: "default",
   WITHDRAWN: "default",
+  NOT_SELECTED: "default",
   EXPIRED: "default",
   HIDDEN: "default",
   REMOVED: "red",

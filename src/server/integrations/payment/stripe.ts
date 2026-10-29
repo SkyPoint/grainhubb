@@ -136,6 +136,34 @@ export class StripePaymentProvider implements PaymentProvider {
     };
   }
 
+  /**
+   * Retrieves the Checkout Session from Stripe's API. Authoritative (it is Stripe answering us, not
+   * the browser), so a paid session can be applied even if its webhook never arrives. The event id
+   * is fixed per session and outcome, so repeated lookups are recognised as duplicates.
+   */
+  async lookupCheckout(providerReference: string): Promise<PaymentEvent | null> {
+    const session = await this.stripe.checkout.sessions.retrieve(providerReference);
+    const type: PaymentEventType | null =
+      session.status === "complete" && session.payment_status === "paid"
+        ? "payment.succeeded"
+        : session.status === "expired"
+          ? "payment.cancelled"
+          : null;
+    if (!type) return null;
+    if (session.amount_total === null || session.amount_total === undefined || !session.currency) {
+      throw new Error("Stripe returned a checkout session without an amount");
+    }
+    const currency = session.currency.toUpperCase();
+    return {
+      id: `lookup:${session.id}:${type}`,
+      type,
+      providerReference: session.id,
+      amount: fromMinorUnits(session.amount_total, currency),
+      currency,
+      raw: { source: "lookup", sessionId: session.id, status: session.status },
+    };
+  }
+
   /** Refunds the full payment (or `amount`) behind a Checkout Session. Idempotent per request key. */
   async refund(request: RefundRequest): Promise<RefundResult> {
     const session = await this.stripe.checkout.sessions.retrieve(request.providerReference);

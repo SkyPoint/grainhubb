@@ -28,6 +28,30 @@ export const offerSchema = z.object({
   quantity: qty,
 });
 
+const requiredText = (label: string, max: number) =>
+  z
+    .string(`Enter the ${label}`)
+    .trim()
+    .min(1, `Enter the ${label}`)
+    .max(max, `${label} is too long`);
+
+/** Where the buyer wants the grain delivered: what carriers need to price the haul. */
+export const deliveryDestinationSchema = z.object({
+  addressLine: requiredText("delivery address", 160),
+  city: requiredText("city", 80),
+  state: requiredText("state", 40),
+  postalCode: z
+    .string("Enter the ZIP code")
+    .trim()
+    .regex(/^\d{5}(-\d{4})?$/, "Enter a 5-digit ZIP code"),
+});
+export type DeliveryDestinationInput = z.infer<typeof deliveryDestinationSchema>;
+
+export const requestFreightSchema = z.object({
+  orderId: uuidSchema,
+  destination: deliveryDestinationSchema,
+});
+
 export const orderIdSchema = z.object({ orderId: uuidSchema });
 export const offerIdSchema = z.object({ offerId: uuidSchema });
 export const respondOfferSchema = z.object({

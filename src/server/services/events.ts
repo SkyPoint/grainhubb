@@ -140,7 +140,7 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
       userId: buyerUser,
       type: "PAYMENT_CONFIRMED",
       title: `Payment confirmed: order GH-${order.orderNumber}`,
-      body: "You can now choose a carrier and review the seller",
+      body: "Request freight quotes for delivery and review the seller",
       entityType: "order",
       entityId: order.id,
       email: {
@@ -175,26 +175,90 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
   }
 }
 
+/** A carrier quoted the buyer's load: the buyer has to come back and choose. */
 export async function bidPlaced(ex: Ex, bid: typeof s.transportationBids.$inferSelect) {
-  const [l] = await ex.select().from(s.listings).where(eq(s.listings.id, bid.listingId));
-  const farmerUser = await userIdForProfile(ex, "FARMER", l.farmerProfileId);
-  if (!farmerUser) return;
+  if (!bid.orderId) return;
+  const [row] = await ex
+    .select({ order: s.orders, commodity: s.listings.commodityType })
+    .from(s.orders)
+    .innerJoin(s.listings, eq(s.orders.listingId, s.listings.id))
+    .where(eq(s.orders.id, bid.orderId));
+  if (!row) return;
+  const buyerUser = await userIdForProfile(ex, "BUYER", row.order.buyerProfileId);
+  if (!buyerUser) return;
   await notify(ex, {
-    userId: farmerUser,
+    userId: buyerUser,
     type: "NEW_BID",
-    title: `New transportation bid on ${l.commodityType}`,
+    title: `New freight quote: order GH-${row.order.orderNumber}`,
     body: money(bid.quotedAmount),
-    entityType: "listing",
-    entityId: l.id,
+    entityType: "order",
+    entityId: row.order.id,
     email: {
       template: "NEW_BID",
       payload: {
-        commodity: l.commodityType,
+        orderNumber: row.order.orderNumber,
+        commodity: row.commodity,
         amount: money(bid.quotedAmount),
-        link: link(`/farmer/listings/${l.id}`),
+        link: link(`/buyer/orders/${row.order.id}`),
       },
     },
   });
+}
+
+const place = (...parts: (string | null)[]) => parts.filter(Boolean).join(", ");
+
+/**
+ * A paid load is open for bids: every active carrier hears about it. Only the route (pickup area and
+ * destination city/state/ZIP) goes out; nothing that identifies the buyer.
+ */
+export async function freightRequested(ex: Ex, order: typeof s.orders.$inferSelect) {
+  const [l] = await ex.select().from(s.listings).where(eq(s.listings.id, order.listingId));
+  const carriers = await ex
+    .select({ userId: s.users.id })
+    .from(s.transportCompanyProfiles)
+    .innerJoin(s.users, eq(s.users.id, s.transportCompanyProfiles.userId))
+    .where(eq(s.users.status, "ACTIVE"));
+  const destination = place(order.deliveryCity, order.deliveryState, order.deliveryPostalCode);
+  for (const c of carriers) {
+    await notify(ex, {
+      userId: c.userId,
+      type: "FREIGHT_LOAD_POSTED",
+      title: `New load: ${qty(order.purchasedQuantity)} bu of ${l.commodityType}`,
+      body: `${l.location} to ${destination}`,
+      entityType: "freight",
+      entityId: order.id,
+      email: {
+        template: "FREIGHT_LOAD_POSTED",
+        payload: {
+          commodity: l.commodityType,
+          quantity: qty(order.purchasedQuantity),
+          pickup: l.location,
+          destination,
+          link: link(`/transport/freight/${order.id}`),
+        },
+      },
+    });
+  }
+}
+
+/** In-app only: the buyer chose someone else, so these carriers can stop holding a truck. */
+export async function bidsNotSelected(
+  ex: Ex,
+  order: typeof s.orders.$inferSelect,
+  bids: (typeof s.transportationBids.$inferSelect)[],
+) {
+  for (const bid of bids) {
+    const carrierUser = await userIdForProfile(ex, "TRANSPORT", bid.transportCompanyProfileId);
+    if (!carrierUser) continue;
+    await notify(ex, {
+      userId: carrierUser,
+      type: "BID_NOT_SELECTED",
+      title: `Load GH-${order.orderNumber} went to another carrier`,
+      body: `Your quote: ${money(bid.quotedAmount)}`,
+      entityType: "freight",
+      entityId: order.id,
+    });
+  }
 }
 
 /**
@@ -232,6 +296,12 @@ export async function transportSelected(ex: Ex, orderId: string, bidId: string) 
         quantity: qty(row.order.purchasedQuantity),
         quotedAmount: money(row.bid.quotedAmount),
         pickup: row.listing.location,
+        destination: place(
+          row.order.deliveryAddressLine,
+          row.order.deliveryCity,
+          row.order.deliveryState,
+          row.order.deliveryPostalCode,
+        ),
         buyerName: row.buyer.companyName || row.buyer.fullName,
         buyerPhone: row.buyer.phone,
         link: link(`/transport/loads/${orderId}`),

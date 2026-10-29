@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { loginAs } from "./helpers";
+import { loginAs, requestFreight, submitBid } from "./helpers";
 
 const farmer = (p: Page) => loginAs(p, "farmer@grainhubb.local", /\/farmer\/dashboard/);
 const buyer = (p: Page) => loginAs(p, "buyer@grainhubb.local", /\/buyer\/dashboard/);
@@ -35,16 +35,6 @@ async function createListing(page: Page, commodity: string, qty: string, price: 
   return page.url().split("/").pop()!;
 }
 
-async function placeBid(page: Page, listingId: string, amount: string) {
-  await page.goto(`/transport/listings/${listingId}`);
-  await page.waitForLoadState("networkidle");
-  await page.getByLabel("Quoted transportation amount").fill(amount);
-  await clickUntil(
-    () => page.getByRole("button", { name: "Submit bid" }).click(),
-    () => expect(page.getByText("Bid submitted")).toBeVisible({ timeout: 3000 }),
-  );
-}
-
 async function reserve(page: Page, listingId: string, qty: string) {
   await page.goto(`/buyer/listings/${listingId}`);
   await page.waitForLoadState("networkidle");
@@ -74,7 +64,7 @@ async function pay(page: Page, label: RegExp) {
   );
 }
 
-test("full purchase: pay first, then choose the carrier; the carrier sees buyer contact only after that", async ({
+test("full purchase: pay first, then carriers quote the route and the buyer chooses; contact only after that", async ({
   page,
   browser,
 }) => {
@@ -84,8 +74,6 @@ test("full purchase: pay first, then choose the carrier; the carrier sees buyer 
   const listingId = await createListing(page, name, "100", "4");
 
   const { ctx: cCtx, page: c } = await as(browser, carrier);
-  await placeBid(c, listingId, "800");
-
   const { ctx: bCtx, page: b } = await as(browser, buyer);
   const orderId = await reserve(b, listingId, "100");
   await openCheckout(b);
@@ -96,15 +84,15 @@ test("full purchase: pay first, then choose the carrier; the carrier sees buyer 
   await expect(panel).toContainText(
     "Paid separately to transportation provider - not included in GrainHubb checkout.",
   );
-  await expect(panel).toContainText("$800.00");
-
-  // No carrier is chosen at checkout; that happens after payment
+  // No freight before payment: carriers quote once they know where the grain is going
   await expect(panel).toContainText("After you pay");
   await expect(b.getByRole("radio")).toHaveCount(0);
 
   // Before payment the carrier has no load at all
   await c.goto(`/transport/loads/${orderId}`);
   await expect(c.getByText("Load GH-")).toHaveCount(0);
+  await c.goto(`/transport/freight/${orderId}`);
+  await expect(c.getByText("Page not found")).toBeVisible();
 
   // Pay via the (mock) hosted page; the buyer's browser return proves nothing, the webhook does
   await pay(b, /Pay now/);
@@ -115,8 +103,14 @@ test("full purchase: pay first, then choose the carrier; the carrier sees buyer 
   await expect(b.getByText("Paid", { exact: true }).first()).toBeVisible();
   await expect(b.getByTestId("order-history")).toContainText("Payment confirmed");
 
-  // Now the buyer picks the carrier - a final choice
-  const choice = b.getByTestId("transport-choice");
+  // Now the buyer asks for freight quotes and a carrier quotes the route
+  await requestFreight(b, orderId);
+  await submitBid(c, orderId, "800");
+
+  // The buyer picks the carrier - a final choice
+  await b.goto(`/buyer/orders/${orderId}`);
+  await b.waitForLoadState("networkidle");
+  const choice = b.getByTestId("freight-panel");
   await expect(choice).toContainText("$800.00");
   await clickUntil(
     () =>
@@ -130,12 +124,13 @@ test("full purchase: pay first, then choose the carrier; the carrier sees buyer 
   await expect(b.getByTestId("order-carrier")).toContainText("Prairie Haulers LLC", {
     timeout: 10_000,
   });
-  await expect(b.getByTestId("transport-choice")).toHaveCount(0);
+  await expect(b.getByTestId("freight-panel")).toHaveCount(0);
 
-  // After payment the carrier sees the buyer's name and phone, and nothing more
+  // Once selected, the carrier sees the buyer's name, phone and delivery address, and nothing more
   await c.goto(`/transport/loads/${orderId}`);
   await expect(c.getByTestId("buyer-contact")).toContainText("Maria Lopez");
   await expect(c.getByTestId("buyer-contact")).toContainText("402-555-0178");
+  await expect(c.getByTestId("load-cargo")).toContainText("88 Elevator Rd, Omaha, NE, 68102");
   await expect(c.getByText("buyer@grainhubb.local")).toHaveCount(0);
   await c.goto("/transport/loads");
   await expect(c.getByRole("link", { name: /GH-\d+/ }).first()).toBeVisible();
@@ -166,9 +161,7 @@ test("own carrier, failed payment can be retried, cancelled payment keeps the re
   await openCheckout(b);
 
   await expect(b.getByTestId("checkout-total")).toContainText("$150.00");
-  await expect(b.getByTestId("transport-panel")).toContainText(
-    "No transportation companies have quoted this load yet",
-  );
+  await expect(b.getByTestId("transport-panel")).toContainText("After you pay");
 
   // Failed payment: not charged, order still payable
   await pay(b, /Simulate failed payment/);
@@ -192,8 +185,9 @@ test("own carrier, failed payment can be retried, cancelled payment keeps the re
   await expect(b.getByTestId("payment-result")).toContainText("Payment confirmed", {
     timeout: 20_000,
   });
+  // Freight is optional: a buyer with their own truck simply never asks for quotes
   await b.goto(`/buyer/orders/${orderId}`);
-  await expect(b.getByTestId("order-carrier")).toContainText("No carrier");
+  await expect(b.getByTestId("freight-panel")).toContainText("Using your own carrier?");
   await ctx.close();
 });
 

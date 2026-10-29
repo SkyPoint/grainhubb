@@ -52,12 +52,13 @@ test.describe("farmer listing lifecycle and marketplace visibility", () => {
     await expect(buyerPage.getByText("515-555-0142")).toHaveCount(0);
     await expect(buyerPage.getByText("farmer@grainhubb.local")).toHaveCount(0);
 
-    // Transporter sees the same load
+    // Carriers do not quote listings: freight is bid only on paid loads (client rule)
     const carrierCtx = await browser.newContext();
     const carrierPage = await carrierCtx.newPage();
     await transport(carrierPage);
     await carrierPage.goto(`/transport/listings?q=${name}`);
-    await expect(carrierPage.getByTestId("listing-card")).toHaveCount(1);
+    await expect(carrierPage).toHaveURL(/\/transport\/freight$/);
+    await expect(carrierPage.getByText(name)).toHaveCount(0);
 
     // Farmer edits the price; the marketplace reflects it
     await page.goto(`${listingUrl}/edit`);

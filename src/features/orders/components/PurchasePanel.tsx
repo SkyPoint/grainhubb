@@ -144,8 +144,9 @@ export function PurchasePanel({
                   />
                 )}
                 <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
-                  Transportation is separate and optional. It is paid directly to the carrier and is
-                  not included in the GrainHubb total.
+                  Transportation is separate and optional: once you have paid, carriers quote the
+                  haul to your destination. It is paid directly to the carrier and is not included
+                  in the GrainHubb total.
                 </Typography.Paragraph>
                 <Button type="primary" htmlType="submit" loading={busy}>
                   Reserve and continue

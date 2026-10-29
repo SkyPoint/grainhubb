@@ -6,7 +6,12 @@ import { StripePaymentProvider } from "@/server/integrations/payment/stripe";
 import type { PaymentProvider } from "@/server/integrations/payment/types";
 import { createListing } from "@/server/services/listings";
 import { directPurchase, expireReservations, type PurchaseOptions } from "@/server/services/orders";
-import { processPaymentEvent, startCheckout } from "@/server/services/payments";
+import {
+  processPaymentEvent,
+  reconcileExpiringPayments,
+  reconcilePendingPayment,
+  startCheckout,
+} from "@/server/services/payments";
 import { listPaymentIssues, refundPaymentIssue } from "@/server/services/admin";
 import { db, makeBuyer, makeFarmer, pool } from "./helpers";
 
@@ -270,5 +275,94 @@ describe("late payment -> seller alerted -> admin refunds through Stripe", () =>
       code: "NOT_REFUNDABLE",
     });
     expect(other.refund).not.toHaveBeenCalled();
+  });
+});
+
+describe("webhook safety net: asking Stripe directly", () => {
+  /** Checkout creates session `id`; looking it up returns `session`. Any other session is open. */
+  function lookupProvider(id: string, session: Record<string, unknown>) {
+    const retrieve = vi.fn(async (ref: string) =>
+      ref === id ? { id, ...session } : { id: ref, status: "open", payment_status: "unpaid" },
+    );
+    const client = Object.assign(Object.create(stripe), {
+      checkout: {
+        sessions: {
+          create: vi.fn().mockResolvedValue({ id, url: `https://checkout.stripe.com/${id}` }),
+          retrieve,
+        },
+      },
+    }) as Stripe;
+    return { provider: new StripePaymentProvider(client, SECRET), retrieve };
+  }
+
+  async function startedOrder(id: string, session: Record<string, unknown>, qty = 20) {
+    const { listing } = await market(100, 5);
+    const buyer = await makeBuyer();
+    const { order } = await directPurchase(db, asBuyer(buyer), listing.id, qty, OPTS);
+    const { provider, retrieve } = lookupProvider(id, session);
+    await startCheckout(db, asBuyer(buyer), order.id, provider, {
+      currency: "USD",
+      successUrl: "https://x.test/r?outcome=success",
+      cancelUrl: "https://x.test/r",
+    });
+    return { listing, order, provider, retrieve };
+  }
+
+  const orderOf = async (id: string) =>
+    (await db.select().from(s.orders).where(eq(s.orders.id, id)))[0];
+
+  it("a paid session is applied even if its webhook never arrives, and the late webhook is a duplicate", async () => {
+    const paid = {
+      status: "complete",
+      payment_status: "paid",
+      amount_total: 10000,
+      currency: "usd",
+    };
+    const { order, provider } = await startedOrder("cs_lookup_1", paid);
+
+    expect(await reconcilePendingPayment(db, provider, order.id)).toBe("APPLIED");
+    expect(await orderOf(order.id)).toMatchObject({
+      orderStatus: "PAID",
+      paymentStatus: "SUCCEEDED",
+    });
+    // nothing pending any more: no second lookup is made
+    expect(await reconcilePendingPayment(db, provider, order.id)).toBeNull();
+
+    const late = webhook("checkout.session.completed", { id: "cs_lookup_1", ...paid });
+    expect(
+      await processPaymentEvent(db, "stripe", provider.parseWebhook(late.payload, late.headers)),
+    ).toBe("DUPLICATE");
+  });
+
+  it("an open session changes nothing; a wrong amount is still refused", async () => {
+    const open = await startedOrder("cs_lookup_2", { status: "open", payment_status: "unpaid" });
+    expect(await reconcilePendingPayment(db, open.provider, open.order.id)).toBeNull();
+    expect((await orderOf(open.order.id)).orderStatus).toBe("PENDING_PAYMENT");
+
+    const short = await startedOrder("cs_lookup_3", {
+      status: "complete",
+      payment_status: "paid",
+      amount_total: 100,
+      currency: "usd",
+    });
+    expect(await reconcilePendingPayment(db, short.provider, short.order.id)).toBe(
+      "AMOUNT_MISMATCH",
+    );
+    expect((await orderOf(short.order.id)).orderStatus).toBe("PENDING_PAYMENT");
+  });
+
+  it("before the expiry job releases stock, it checks whether the order was in fact paid", async () => {
+    const paid = {
+      status: "complete",
+      payment_status: "paid",
+      amount_total: 10000,
+      currency: "usd",
+    };
+    const { order, listing, provider } = await startedOrder("cs_lookup_4", paid);
+    const later = new Date(Date.now() + 31 * 60_000);
+
+    expect(await reconcileExpiringPayments(db, provider, later)).toBeGreaterThanOrEqual(1);
+    await expireReservations(db, { now: later, listingId: listing.id });
+    expect(await orderOf(order.id)).toMatchObject({ orderStatus: "PAID" });
   });
 });

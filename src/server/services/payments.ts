@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, lte } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
@@ -268,6 +268,76 @@ export async function processPaymentEvent(
     }
     throw err; // unexpected: leave processedAt null so the provider's retry re-runs it
   }
+}
+
+// ------------------------------------------------------------------ webhook safety net
+
+/**
+ * Stripe's own advice: fulfil from the webhook AND when the buyer returns, because webhooks can be
+ * late (or, if the endpoint is misconfigured, never arrive). Asks the provider directly about the
+ * order's open attempt and applies the answer through the same idempotent path as the webhook.
+ * Nothing the browser sends is trusted. Returns null when there is nothing (yet) to apply.
+ */
+export async function reconcilePendingPayment(
+  db: Db,
+  provider: PaymentProvider,
+  orderId: string,
+): Promise<WebhookOutcome | null> {
+  if (!provider.lookupCheckout) return null;
+  const [attempt] = await db
+    .select()
+    .from(s.paymentAttempts)
+    .where(
+      and(
+        eq(s.paymentAttempts.orderId, orderId),
+        eq(s.paymentAttempts.provider, provider.name),
+        eq(s.paymentAttempts.status, "PENDING"),
+      ),
+    )
+    .orderBy(desc(s.paymentAttempts.createdAt))
+    .limit(1);
+  if (!attempt?.providerReference) return null;
+  const event = await provider.lookupCheckout(attempt.providerReference);
+  if (!event) return null;
+  const outcome = await processPaymentEvent(db, provider.name, event);
+  if (outcome === "APPLIED") {
+    logger.warn({ orderId }, "payment applied from a provider lookup: check webhook delivery");
+  }
+  return outcome;
+}
+
+/** Same safety net for the expiry job: never release stock for an order that was in fact paid. */
+export async function reconcileExpiringPayments(
+  db: Db,
+  provider: PaymentProvider,
+  now = new Date(),
+): Promise<number> {
+  if (!provider.lookupCheckout) return 0;
+  const rows = await db
+    .selectDistinct({ orderId: s.paymentAttempts.orderId })
+    .from(s.paymentAttempts)
+    .innerJoin(
+      s.inventoryReservations,
+      eq(s.inventoryReservations.orderId, s.paymentAttempts.orderId),
+    )
+    .where(
+      and(
+        eq(s.paymentAttempts.provider, provider.name),
+        eq(s.paymentAttempts.status, "PENDING"),
+        eq(s.inventoryReservations.status, "ACTIVE"),
+        lte(s.inventoryReservations.expiresAt, now),
+      ),
+    )
+    .limit(50);
+  let applied = 0;
+  for (const { orderId } of rows) {
+    try {
+      if ((await reconcilePendingPayment(db, provider, orderId)) === "APPLIED") applied++;
+    } catch (err) {
+      logger.error({ err, orderId }, "payment lookup failed");
+    }
+  }
+  return applied;
 }
 
 // ------------------------------------------------------------------ status for the buyer's return page

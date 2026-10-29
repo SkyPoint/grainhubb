@@ -75,7 +75,7 @@ const ROLES: RoleDemo[] = [
     id: "carrier",
     tab: "Carriers",
     title: "Find loads that need hauling and send your quote.",
-    body: "Browse listings and bid on the whole load. After a purchase, the buyer sees your bid next to your company rating.",
+    body: "See paid loads with their pickup and delivery points, and quote the haul. The buyer sees your quote next to your company rating.",
     points: [
       "Bid on available loads from one list",
       "Keep track of your bids and the loads you won",
@@ -83,7 +83,7 @@ const ROLES: RoleDemo[] = [
     ],
     screen: "Available loads",
     rows: [
-      { label: "Wheat · 8,000 bu · pickup this week", value: "Open", tone: "leaf" },
+      { label: "Wheat · 8,000 bu · Salina, KS to Wichita, KS", value: "Open", tone: "leaf" },
       { label: "Your bid: $1,250", value: "Sent", tone: "grain" },
       { label: "Awarded load", value: "You won it", tone: "ink" },
     ],

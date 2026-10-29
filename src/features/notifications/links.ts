@@ -18,6 +18,9 @@ export function notificationHref(
     case "listing":
       if (!entityId) return fallback;
       return role === "ADMIN" ? "/admin/listings" : `/${r}/listings/${entityId}`;
+    case "freight":
+      if (!entityId) return fallback;
+      return role === "TRANSPORT" ? `/transport/freight/${entityId}` : `/${r}/orders/${entityId}`;
     case "review":
       return "/account/profile";
     default:

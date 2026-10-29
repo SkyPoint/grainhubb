@@ -14,7 +14,6 @@ function revalidateListings() {
   revalidatePath("/farmer/listings");
   revalidatePath("/farmer/dashboard");
   revalidatePath("/buyer/marketplace");
-  revalidatePath("/transport/listings");
 }
 
 export async function createListingAction(

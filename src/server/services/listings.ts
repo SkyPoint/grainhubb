@@ -122,12 +122,11 @@ export type CancelKind = "FULL" | "REMAINDER";
 
 /**
  * Cancels what the seller is allowed to cancel (client rule: only the UNPURCHASED portion).
- *  - nothing purchased or reserved: the whole listing is cancelled, its pending offers are closed
- *    and its transport bids withdrawn;
+ *  - nothing purchased or reserved: the whole listing is cancelled and its pending offers closed;
  *  - something purchased or reserved: only the available remainder is cancelled. The listing total
  *    shrinks to what is already in play and sales are closed, so reservations that later expire do
- *    not put bushels back on sale. Purchased quantities and their orders are untouched, and
- *    carrier bids stay available for the buyers who already purchased.
+ *    not put bushels back on sale. Purchased quantities and their orders (and the freight bids on
+ *    them) are untouched.
  */
 export async function cancelListing(
   db: Db,
@@ -168,15 +167,6 @@ export async function cancelListing(
         .set({ status: "CANCELLED" })
         .where(eq(s.listings.id, listingId))
         .returning();
-      await tx
-        .update(s.transportationBids)
-        .set({ status: "WITHDRAWN", withdrawnAt: now })
-        .where(
-          and(
-            eq(s.transportationBids.listingId, listingId),
-            eq(s.transportationBids.status, "ACTIVE"),
-          ),
-        );
       return { listing: updated, kind: "FULL" as const };
     }
 
