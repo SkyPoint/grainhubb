@@ -76,6 +76,28 @@ describe("password reset (self-service, no admin)", () => {
     expect(changed).toHaveLength(1);
   });
 
+  it("the activity email says who asked for a reset but never carries the link", async () => {
+    const tester = `activity-${Date.now()}@test.dev`;
+    const before = process.env.NOTIFICATION_COPY_EMAILS;
+    process.env.NOTIFICATION_COPY_EMAILS = tester;
+    try {
+      const { email } = await makeUser();
+      await requestPasswordReset(db, email);
+      const token = await latestResetToken(email);
+      const [activity] = await db
+        .select()
+        .from(s.emailOutbox)
+        .where(eq(s.emailOutbox.toEmail, tester));
+      expect(activity.template).toBe("ACTIVITY");
+      expect(JSON.stringify(activity.payload)).toContain(
+        `${email} (buyer) asked for a password reset`,
+      );
+      expect(JSON.stringify(activity.payload)).not.toContain(token);
+    } finally {
+      process.env.NOTIFICATION_COPY_EMAILS = before;
+    }
+  });
+
   it("gives no sign of whether an email has an account", async () => {
     expect(await requestPasswordReset(db, `nobody-${Date.now()}@test.dev`)).toBe(false);
   });

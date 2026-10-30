@@ -9,6 +9,7 @@ import type {
   UserRole,
 } from "@/lib/constants/enums";
 import { recordAudit } from "./audit";
+import { adminActed } from "./events";
 import { notify } from "./notifications";
 import { cancelListing, type CancelKind } from "./listings";
 import { adminCancelOrder } from "./orders";
@@ -452,6 +453,14 @@ export async function adminRemoveListing(
   const { kind } = await cancelListing(db, row.farmerProfileId, listingId);
 
   await db.transaction(async (tx) => {
+    await adminActed(tx, admin.id, {
+      action: `removed the ${row.commodity} listing`,
+      reason,
+      affected: { kind: "FARMER", profileId: row.farmerProfileId },
+      path: "/admin/listings",
+      entityType: "listing",
+      entityId: listingId,
+    });
     const [farmer] = await tx
       .select({ userId: s.farmerProfiles.userId })
       .from(s.farmerProfiles)
@@ -852,6 +861,14 @@ export async function adminCancelOrderWithNotice(
   reason: string,
 ): Promise<void> {
   const { buyerProfileId, orderNumber } = await adminCancelOrder(db, admin, orderId);
+  await adminActed(db, admin.id, {
+    action: `cancelled order GH-${orderNumber}`,
+    reason,
+    affected: { kind: "BUYER", profileId: buyerProfileId },
+    path: "/admin/orders",
+    entityType: "order",
+    entityId: orderId,
+  });
   const [buyer] = await db
     .select({ userId: s.buyerProfiles.userId })
     .from(s.buyerProfiles)
@@ -1017,6 +1034,13 @@ export async function approveListing(
       commodity: s.listings.commodityType,
     });
   if (updated.length === 0) throw new DomainError("NOT_FOUND", "No pending listing with that id");
+  await adminActed(db, admin.id, {
+    action: `approved the ${updated[0].commodity} listing`,
+    affected: { kind: "FARMER", profileId: updated[0].farmerProfileId },
+    path: "/admin/listings",
+    entityType: "listing",
+    entityId: listingId,
+  });
   const [farmer] = await db
     .select({ userId: s.farmerProfiles.userId })
     .from(s.farmerProfiles)

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import { cancelListing, createListing } from "@/server/services/listings";
@@ -76,8 +76,8 @@ describe("events create in-app notifications and queued emails", () => {
     expect((await outboxFor(buyer.user.email)).map((e) => e.template)).toContain("OFFER_ACCEPTED");
   });
 
-  it("testing copies: every email and every in-app-only notification also go to the copy list", async () => {
-    const tester = `copy-${Date.now()}@test.dev`;
+  it("activity emails: one 'who did what' email per event, not copies of the users' emails", async () => {
+    const tester = `activity-${Date.now()}@test.dev`;
     const before = process.env.NOTIFICATION_COPY_EMAILS;
     process.env.NOTIFICATION_COPY_EMAILS = tester;
     try {
@@ -95,16 +95,29 @@ describe("events create in-app notifications and queued emails", () => {
       await placeBid(db, rival.profile.id, order.id, { quotedAmount: 600, notes: undefined });
       await selectTransport(db, asBuyer(buyer), order.id, bid.id);
 
-      const copies = (await outboxFor(tester)).map((e) => e.template);
-      expect(copies).toEqual(
+      const mails = await outboxFor(tester);
+      expect(new Set(mails.map((e) => e.template))).toEqual(new Set(["ACTIVITY"]));
+      const summaries = mails.map((e) => (e.payload as { summary: string }).summary);
+      const n = order.orderNumber;
+      expect(summaries).toEqual(
         expect.arrayContaining([
-          "PAYMENT_CONFIRMED_BUYER",
-          "PAYMENT_CONFIRMED_FARMER",
-          "FREIGHT_LOAD_POSTED",
-          "NEW_BID",
-          "TRANSPORT_SELECTED",
-          // BID_NOT_SELECTED is in-app only for the rival carrier
-          "NOTIFICATION",
+          `Buyer Test Buyer paid $50.00 for order GH-${n}`,
+          `Buyer Test Buyer asked carriers to quote order GH-${n}`,
+          `Carrier Test Haulers quoted $500.00 to haul order GH-${n}`,
+          `Carrier Test Haulers quoted $600.00 to haul order GH-${n}`,
+          `Buyer Test Buyer chose Carrier Test Haulers to haul order GH-${n} for $500.00`,
+        ]),
+      );
+      // One email per event: paying is one activity even though buyer and farmer are both told.
+      expect(summaries).toHaveLength(5);
+      const chosen = mails.find((e) =>
+        (e.payload as { summary: string }).summary.includes("chose"),
+      );
+      expect((chosen?.payload as { details: string[] }).details).toEqual(
+        expect.arrayContaining([
+          `Buyer: Test Buyer <${buyer.user.email}>`,
+          `Carrier: Test Haulers <${carrier.user.email}>`,
+          "1 other carrier quote was not selected",
         ]),
       );
       // The real recipients still get exactly their own email.
@@ -281,6 +294,15 @@ describe("in-app inbox", () => {
 });
 
 describe("outbox worker", () => {
+  // Earlier tests leave many emails queued (every load is announced to every carrier); mark them
+  // sent so each case below only sees its own email.
+  beforeAll(async () => {
+    await db
+      .update(s.emailOutbox)
+      .set({ status: "SENT" })
+      .where(eq(s.emailOutbox.status, "PENDING"));
+  });
+
   async function queue(email: string) {
     const [row] = await db
       .insert(s.emailOutbox)

@@ -50,8 +50,8 @@ export interface EmailTemplates {
   REFUND_NEEDED: { orderNumber: number; commodity: string; amount: string; link: string };
   PASSWORD_RESET: { link: string; minutes: number };
   PASSWORD_CHANGED: { link: string };
-  /** Testing copy of an in-app-only notification (those have no email of their own). */
-  NOTIFICATION: { title: string; body: string | null; link: string };
+  /** Testing period: "who did what" for the client's tester and the developer. */
+  ACTIVITY: { summary: string; details: string[]; link: string };
 }
 
 export type TemplateName = keyof EmailTemplates;
@@ -220,11 +220,11 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     ],
     cta: { label: "Sign in", href: p.link },
   }),
-  NOTIFICATION: (p) => ({
-    subject: p.title,
-    heading: p.title,
-    lines: p.body ? [p.body] : [],
-    cta: { label: "Open GrainHubb", href: p.link },
+  ACTIVITY: (p) => ({
+    subject: `[Activity] ${p.summary}`,
+    heading: "Platform activity",
+    lines: [p.summary, ...p.details],
+    cta: { label: "Open in admin", href: p.link },
   }),
 };
 

@@ -5,7 +5,7 @@ import * as s from "../db/schema";
 import { hashPassword } from "../auth/password";
 import { DomainError } from "../errors";
 import { recordAudit } from "./audit";
-import { queueEmail } from "./notifications";
+import { reportActivity } from "./notifications";
 
 type Db = NodePgDatabase<Record<string, unknown>>;
 
@@ -21,7 +21,7 @@ const baseUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/
  */
 export async function requestPasswordReset(db: Db, email: string): Promise<boolean> {
   const [user] = await db
-    .select({ id: s.users.id, email: s.users.email, status: s.users.status })
+    .select({ id: s.users.id, email: s.users.email, role: s.users.role, status: s.users.status })
     .from(s.users)
     .where(eq(sql`lower(${s.users.email})`, email.trim().toLowerCase()))
     .limit(1);
@@ -39,7 +39,14 @@ export async function requestPasswordReset(db: Db, email: string): Promise<boole
       tokenHash: hashToken(token),
       expiresAt: new Date(Date.now() + RESET_TOKEN_MINUTES * 60_000),
     });
-    await queueEmail(tx, {
+    // The activity email never carries the link: it signs into this account.
+    await reportActivity(tx, {
+      summary: `${user.email} (${user.role.toLowerCase()}) asked for a password reset link`,
+      path: "/admin/users",
+      entityType: "user",
+      entityId: user.id,
+    });
+    await tx.insert(s.emailOutbox).values({
       toEmail: user.email,
       template: "PASSWORD_RESET",
       payload: {
@@ -110,7 +117,13 @@ export async function resetPassword(db: Db, token: string, newPassword: string):
       .update(s.passwordResetTokens)
       .set({ usedAt: new Date() })
       .where(and(eq(s.passwordResetTokens.userId, user.id), isNull(s.passwordResetTokens.usedAt)));
-    await queueEmail(tx, {
+    await reportActivity(tx, {
+      summary: `${user.email} (${user.role.toLowerCase()}) reset their password`,
+      path: "/admin/users",
+      entityType: "user",
+      entityId: user.id,
+    });
+    await tx.insert(s.emailOutbox).values({
       toEmail: user.email,
       template: "PASSWORD_CHANGED",
       payload: { link: `${baseUrl()}/login` },
