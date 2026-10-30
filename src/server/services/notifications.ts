@@ -50,27 +50,79 @@ export async function notify<K extends TemplateName>(
   ex: Executor,
   input: NotifyInput<K>,
 ): Promise<void> {
+  const related = {
+    relatedEntityType: input.entityType ?? null,
+    relatedEntityId: input.entityId ?? null,
+  };
   await ex.insert(s.notifications).values({
     userId: input.userId,
     type: input.type,
     title: input.title,
     body: input.body ?? null,
-    relatedEntityType: input.entityType ?? null,
-    relatedEntityId: input.entityId ?? null,
+    ...related,
   });
-  if (!input.email) return;
+  if (!input.email) {
+    // In-app only for the user, but the testing copies still get to see it.
+    await queueCopies(ex, null, {
+      template: "NOTIFICATION",
+      payload: {
+        title: input.title,
+        body: input.body ?? null,
+        link: appLink("/account/notifications"),
+      },
+      ...related,
+    });
+    return;
+  }
   const [user] = await ex
     .select({ email: s.users.email, status: s.users.status })
     .from(s.users)
     .where(eq(s.users.id, input.userId));
   if (!user || user.status !== "ACTIVE") return;
-  await ex.insert(s.emailOutbox).values({
+  await queueEmail(ex, {
     toEmail: user.email,
     template: input.email.template,
     payload: input.email.payload as Record<string, unknown>,
-    relatedEntityType: input.entityType ?? null,
-    relatedEntityId: input.entityId ?? null,
+    ...related,
   });
+}
+
+const appLink = (path: string) =>
+  `${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}${path}`;
+
+/**
+ * Testing period: the client asked for every site notification to also be emailed to their tester
+ * (Jonathan) and the developer (Arham). NOTIFICATION_COPY_EMAILS (comma-separated) overrides the
+ * list; set it to "off" at launch.
+ */
+const DEFAULT_COPY_EMAILS = "jonathanhilde11@gmail.com,arhamsaif66@gmail.com";
+
+export function copyRecipients(): string[] {
+  return (process.env.NOTIFICATION_COPY_EMAILS ?? DEFAULT_COPY_EMAILS)
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.includes("@"));
+}
+
+/** Never copied: a reset link signs into the recipient's account. */
+const NOT_COPIED: ReadonlySet<string> = new Set<TemplateName>(["PASSWORD_RESET"]);
+
+type OutboxRow = Omit<typeof s.emailOutbox.$inferInsert, "toEmail">;
+
+async function queueCopies(ex: Executor, recipient: string | null, row: OutboxRow): Promise<void> {
+  if (NOT_COPIED.has(row.template)) return;
+  const to = copyRecipients().filter((e) => e !== recipient?.toLowerCase());
+  if (to.length === 0) return;
+  await ex.insert(s.emailOutbox).values(to.map((toEmail) => ({ ...row, toEmail })));
+}
+
+/** Queues an email for its recipient, plus a copy for each testing address (see copyRecipients). */
+export async function queueEmail(
+  ex: Executor,
+  row: typeof s.emailOutbox.$inferInsert,
+): Promise<void> {
+  await ex.insert(s.emailOutbox).values(row);
+  await queueCopies(ex, row.toEmail, row);
 }
 
 // ------------------------------------------------------------------ outbox worker

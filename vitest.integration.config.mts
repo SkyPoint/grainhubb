@@ -15,6 +15,8 @@ export default defineConfig({
     include: ["tests/integration/**/*.test.ts"],
     globalSetup: ["tests/integration/global-setup.ts"],
     fileParallelism: false,
+    // No testing-period copies to the client's tester; the copy test sets its own address.
+    env: { NOTIFICATION_COPY_EMAILS: "off" },
     testTimeout: 30_000,
   },
 });

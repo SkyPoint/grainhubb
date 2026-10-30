@@ -50,6 +50,8 @@ export interface EmailTemplates {
   REFUND_NEEDED: { orderNumber: number; commodity: string; amount: string; link: string };
   PASSWORD_RESET: { link: string; minutes: number };
   PASSWORD_CHANGED: { link: string };
+  /** Testing copy of an in-app-only notification (those have no email of their own). */
+  NOTIFICATION: { title: string; body: string | null; link: string };
 }
 
 export type TemplateName = keyof EmailTemplates;
@@ -217,6 +219,12 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
       "If this was not you, reset your password again right away.",
     ],
     cta: { label: "Sign in", href: p.link },
+  }),
+  NOTIFICATION: (p) => ({
+    subject: p.title,
+    heading: p.title,
+    lines: p.body ? [p.body] : [],
+    cta: { label: "Open GrainHubb", href: p.link },
   }),
 };
 

@@ -5,6 +5,7 @@ import * as s from "../db/schema";
 import { hashPassword } from "../auth/password";
 import { DomainError } from "../errors";
 import { recordAudit } from "./audit";
+import { queueEmail } from "./notifications";
 
 type Db = NodePgDatabase<Record<string, unknown>>;
 
@@ -38,7 +39,7 @@ export async function requestPasswordReset(db: Db, email: string): Promise<boole
       tokenHash: hashToken(token),
       expiresAt: new Date(Date.now() + RESET_TOKEN_MINUTES * 60_000),
     });
-    await tx.insert(s.emailOutbox).values({
+    await queueEmail(tx, {
       toEmail: user.email,
       template: "PASSWORD_RESET",
       payload: {
@@ -109,7 +110,7 @@ export async function resetPassword(db: Db, token: string, newPassword: string):
       .update(s.passwordResetTokens)
       .set({ usedAt: new Date() })
       .where(and(eq(s.passwordResetTokens.userId, user.id), isNull(s.passwordResetTokens.usedAt)));
-    await tx.insert(s.emailOutbox).values({
+    await queueEmail(tx, {
       toEmail: user.email,
       template: "PASSWORD_CHANGED",
       payload: { link: `${baseUrl()}/login` },

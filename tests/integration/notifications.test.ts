@@ -76,6 +76,44 @@ describe("events create in-app notifications and queued emails", () => {
     expect((await outboxFor(buyer.user.email)).map((e) => e.template)).toContain("OFFER_ACCEPTED");
   });
 
+  it("testing copies: every email and every in-app-only notification also go to the copy list", async () => {
+    const tester = `copy-${Date.now()}@test.dev`;
+    const before = process.env.NOTIFICATION_COPY_EMAILS;
+    process.env.NOTIFICATION_COPY_EMAILS = tester;
+    try {
+      const { l } = await listing();
+      const buyer = await makeBuyer();
+      const carrier = await makeTransport();
+      const rival = await makeTransport();
+      const { order } = await directPurchase(db, asBuyer(buyer), l.id, 10, OPTS);
+      await finalizeOrderPaid(db, order.id);
+      await requestFreightQuotes(db, asBuyer(buyer), order.id, DESTINATION);
+      const bid = await placeBid(db, carrier.profile.id, order.id, {
+        quotedAmount: 500,
+        notes: undefined,
+      });
+      await placeBid(db, rival.profile.id, order.id, { quotedAmount: 600, notes: undefined });
+      await selectTransport(db, asBuyer(buyer), order.id, bid.id);
+
+      const copies = (await outboxFor(tester)).map((e) => e.template);
+      expect(copies).toEqual(
+        expect.arrayContaining([
+          "PAYMENT_CONFIRMED_BUYER",
+          "PAYMENT_CONFIRMED_FARMER",
+          "FREIGHT_LOAD_POSTED",
+          "NEW_BID",
+          "TRANSPORT_SELECTED",
+          // BID_NOT_SELECTED is in-app only for the rival carrier
+          "NOTIFICATION",
+        ]),
+      );
+      // The real recipients still get exactly their own email.
+      expect((await outboxFor(buyer.user.email)).map((e) => e.template)).toContain("NEW_BID");
+    } finally {
+      process.env.NOTIFICATION_COPY_EMAILS = before;
+    }
+  });
+
   it("declined offer -> buyer", async () => {
     const { l, farmerCtx } = await listing();
     const buyer = await makeBuyer();
