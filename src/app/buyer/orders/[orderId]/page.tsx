@@ -5,6 +5,7 @@ import { uuidSchema } from "@/features/listings/schemas";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { getPaymentProvider } from "@/server/integrations/payment";
+import { sendQueuedEmailsSoon } from "@/server/integrations/mailer";
 import { logger } from "@/server/logging/logger";
 import { getBuyerOrder } from "@/server/services/orders";
 import { reconcilePendingPayment } from "@/server/services/payments";
@@ -27,6 +28,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ ord
   if (data.order.paymentStatus === "PENDING" && data.order.orderStatus === "PENDING_PAYMENT") {
     try {
       if (await reconcilePendingPayment(db, getPaymentProvider(), orderId)) {
+        sendQueuedEmailsSoon();
         data = (await getBuyerOrder(db, buyerProfileId, orderId)) ?? data;
       }
     } catch (err) {

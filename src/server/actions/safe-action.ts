@@ -3,6 +3,7 @@ import type { ZodType, z } from "zod";
 import type { UserRole } from "@/lib/constants/enums";
 import { assertUser, type CurrentUser } from "../auth/guards";
 import { DomainError } from "../errors";
+import { sendQueuedEmailsSoon } from "../integrations/mailer";
 import { logger } from "../logging/logger";
 import { clientIp, enforceRateLimit, type RateLimitPolicy } from "../security/rate-limit";
 
@@ -54,6 +55,7 @@ export async function runAction<S extends ZodType, T>(
     }
 
     const data = await options.handler({ input: parsed.data, user });
+    sendQueuedEmailsSoon();
     return { ok: true, data };
   } catch (err) {
     if (err instanceof DomainError) {

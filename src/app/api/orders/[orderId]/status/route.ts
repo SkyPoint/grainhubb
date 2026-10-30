@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { getPaymentProvider } from "@/server/integrations/payment";
+import { sendQueuedEmailsSoon } from "@/server/integrations/mailer";
 import { logger } from "@/server/logging/logger";
 import { getBuyerProfileId } from "@/server/services/profiles";
 import { getPaymentState, reconcilePendingPayment } from "@/server/services/payments";
@@ -27,6 +28,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ orderId
   if (state.paymentStatus === "PENDING" && state.attemptStatus === "PENDING") {
     try {
       if (await reconcilePendingPayment(db, getPaymentProvider(), orderId)) {
+        sendQueuedEmailsSoon();
         state = (await getPaymentState(db, buyerProfileId, orderId)) ?? state;
       }
     } catch (err) {

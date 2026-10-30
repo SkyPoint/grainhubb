@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getEnv } from "@/env";
 import { db } from "@/server/db";
+import { sendQueuedEmailsSoon } from "@/server/integrations/mailer";
 import { getPaymentProvider } from "@/server/integrations/payment";
 import { logger } from "@/server/logging/logger";
 import { expireReservations } from "@/server/services/orders";
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
       logger.error({ err }, "payment lookup before expiry failed");
     }
     const result = await expireReservations(db);
+    sendQueuedEmailsSoon();
     if (result.expired > 0) logger.info(result, "expired reservations released");
     return NextResponse.json({ ok: true, ...result, paidLate });
   } catch (err) {

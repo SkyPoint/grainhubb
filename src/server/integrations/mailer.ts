@@ -1,7 +1,10 @@
 import "server-only";
+import { after } from "next/server";
 import nodemailer, { type Transporter } from "nodemailer";
 import { getEnv } from "@/env";
-import type { SendMail } from "../services/notifications";
+import { db } from "../db";
+import { logger } from "../logging/logger";
+import { processOutbox, type SendMail } from "../services/notifications";
 
 let transporter: Transporter | undefined;
 
@@ -23,3 +26,23 @@ function getTransporter(): Transporter {
 export const sendMail: SendMail = async (mail) => {
   await getTransporter().sendMail({ from: getEnv().EMAIL_FROM, ...mail });
 };
+
+/**
+ * Sends queued emails once the current response has finished, so notifications go out right away
+ * instead of waiting for the send-emails cron (which stays as the retry path). Cheap to call on
+ * every request: an empty queue is one query, and rows are claimed with SKIP LOCKED.
+ */
+export function sendQueuedEmailsSoon(): void {
+  try {
+    after(async () => {
+      try {
+        await processOutbox(db, sendMail, { batchSize: 20 });
+      } catch (err) {
+        logger.error({ err }, "sending queued emails failed");
+      }
+    });
+  } catch (err) {
+    // Outside a request (scripts, tests): the cron worker sends them instead.
+    logger.debug({ err }, "could not schedule queued emails");
+  }
+}

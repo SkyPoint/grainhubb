@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/server/db";
+import { sendQueuedEmailsSoon } from "@/server/integrations/mailer";
 import { logger } from "@/server/logging/logger";
 import {
   getPaymentProvider,
@@ -54,6 +55,7 @@ export async function POST(request: Request) {
 
   try {
     const outcome = await processPaymentEvent(db, provider.name, event);
+    sendQueuedEmailsSoon();
     return NextResponse.json({ received: true, outcome });
   } catch (err) {
     logger.error({ err, eventId: event.id }, "payment webhook processing failed");
