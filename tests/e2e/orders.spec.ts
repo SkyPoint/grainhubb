@@ -69,7 +69,7 @@ test("direct purchase reserves stock, shows a countdown, and cancelling releases
   await expect(b.getByText("250 bu")).toBeVisible();
   await expect(b.getByText("reserved for you for")).toBeVisible();
   await expect(b.getByTestId("countdown")).toContainText(/\d+:\d\d/);
-  await expect(b.getByTestId("order-history")).toContainText("Bushels reserved");
+  await expect(b.getByTestId("order-history")).toContainText("Quantity reserved");
   await expect(
     b.getByText("not included in GrainHubb checkout").or(b.getByText("never part of")),
   ).toBeVisible();
@@ -97,7 +97,7 @@ test("direct purchase reserves stock, shows a countdown, and cancelling releases
         .click({ timeout: 2000 });
     },
     () =>
-      expect(b.getByText("Order cancelled and bushels released")).toBeVisible({ timeout: 3000 }),
+      expect(b.getByText("Order cancelled and quantity released")).toBeVisible({ timeout: 3000 }),
   );
   await expect(b.getByText("This order was cancelled")).toBeVisible();
   await page.goto(`/farmer/listings/${listingId}`);
@@ -175,7 +175,7 @@ test("offer flow: validation, farmer accepts, order is created at the offer pric
         .click({ timeout: 2000 });
     },
     () =>
-      expect(b.getByText("Order cancelled and bushels released")).toBeVisible({ timeout: 3000 }),
+      expect(b.getByText("Order cancelled and quantity released")).toBeVisible({ timeout: 3000 }),
   );
   await cancelListing(page, listingId);
   await ctx.close();
@@ -272,7 +272,9 @@ test("access control: orders, lab and cron are protected", async ({ page, browse
         .click({ timeout: 2000 });
     },
     () =>
-      expect(page.getByText("Order cancelled and bushels released")).toBeVisible({ timeout: 3000 }),
+      expect(page.getByText("Order cancelled and quantity released")).toBeVisible({
+        timeout: 3000,
+      }),
   );
   await cancelListing(f, listingId);
   await fCtx.close();

@@ -266,7 +266,7 @@ test("access control around checkout and the demo provider", async ({ page, brow
         .click({ timeout: 2000 });
     },
     () =>
-      expect(b.getByText("Order cancelled and bushels released")).toBeVisible({ timeout: 3000 }),
+      expect(b.getByText("Order cancelled and quantity released")).toBeVisible({ timeout: 3000 }),
   );
   await page.goto(`/farmer/listings/${listingId}`);
   await clickUntil(

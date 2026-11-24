@@ -10,7 +10,7 @@ const decimals = (max: number) => (v: number) => {
 };
 
 const qty = z
-  .number("Enter a quantity in bushels")
+  .number("Enter a quantity")
   .positive("Quantity must be greater than zero")
   .max(1_000_000_000, "Quantity is too large")
   .refine(decimals(3), "Use at most 3 decimal places");
@@ -21,7 +21,7 @@ export const purchaseSchema = z.object({ listingId: uuidSchema, quantity: qty })
 export const offerSchema = z.object({
   listingId: uuidSchema,
   pricePerBushel: z
-    .number("Enter your offer price per bushel")
+    .number("Enter your offer price")
     .positive("Price must be greater than zero")
     .max(100_000)
     .refine(decimals(4), "Use at most 4 decimal places"),

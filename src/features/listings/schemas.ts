@@ -32,12 +32,12 @@ export const listingFormSchema = z
     commodityType: z.string().trim().min(2, "Commodity is required").max(60),
     gradeQuality: z.string().trim().min(1, "Grade / quality is required").max(60),
     totalQuantity: z
-      .number("Enter the quantity in bushels")
+      .number("Enter the quantity")
       .positive("Quantity must be greater than zero")
       .max(1_000_000_000, "Quantity is too large")
       .refine(decimals(3), "Use at most 3 decimal places"),
     askingPricePerBushel: z
-      .number("Enter the asking price per bushel")
+      .number("Enter the asking price")
       .positive("Price must be greater than zero")
       .max(100_000, "Price is too large")
       .refine(decimals(4), "Use at most 4 decimal places"),

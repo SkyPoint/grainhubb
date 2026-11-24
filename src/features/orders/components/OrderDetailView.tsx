@@ -55,7 +55,7 @@ const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFracti
 
 const EVENT_LABEL: Record<string, string> = {
   ORDER_CREATED: "Order created",
-  INVENTORY_RESERVED: "Bushels reserved",
+  INVENTORY_RESERVED: "Quantity reserved",
   RESERVATION_EXPIRED: "Reservation expired: quantity released",
   ORDER_CANCELLED: "Order cancelled: quantity released",
   PAYMENT_CONFIRMED: "Payment confirmed",
@@ -99,7 +99,7 @@ export function OrderDetailView({
   async function cancel() {
     const r = await cancelOrderAction({ orderId: order.id });
     if (r.ok) {
-      message.success("Order cancelled and bushels released");
+      message.success("Order cancelled and quantity released");
       router.refresh();
     } else {
       message.error(r.error);

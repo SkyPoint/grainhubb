@@ -215,7 +215,7 @@ export function AdminDashboard({ o }: { o: AdminOverview }) {
               <Mini
                 icon={<LeafIcon />}
                 value={formatBushels(l.availableBushels)}
-                label="Available"
+                label="Bushels available"
                 href="/admin/listings"
               />
               <Mini
