@@ -82,7 +82,8 @@ export function FreightPanel({ orderId, data }: { orderId: string; data: Freight
   return (
     <Card
       title={data.requested ? "Freight quotes" : "Get freight quotes (optional)"}
-      style={{ marginBottom: 16 }}
+      id="freight"
+      style={{ marginBottom: 16, scrollMarginTop: 80 }}
       data-testid="freight-panel"
     >
       {!data.requested && (

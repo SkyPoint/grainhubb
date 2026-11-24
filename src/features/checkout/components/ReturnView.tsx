@@ -63,7 +63,16 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
         status="success"
         title="Payment confirmed"
         subTitle="Your order is paid. Next, tell us where the grain is going to get freight quotes from carriers, or arrange your own."
-        extra={orderLink}
+        extra={[
+          <Link key="freight" href={`/buyer/orders/${orderId}#freight`}>
+            <Button type="primary" data-testid="get-freight-quotes">
+              Get freight quotes
+            </Button>
+          </Link>,
+          <Link key="order" href={`/buyer/orders/${orderId}`}>
+            <Button>I have my own carrier - view order</Button>
+          </Link>,
+        ]}
         data-testid="payment-result"
       />
     );
