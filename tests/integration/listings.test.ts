@@ -327,13 +327,17 @@ describe("marketplace search", () => {
     const ids = await seedMarket();
     const detail = await getMarketplaceListing(db, ids.corn.id);
     expect(detail).not.toBeNull();
-    // Public sellers show name, farm and city/state only. Phone and street address are released to
+    // Public sellers show name, farm, city/state and how they sell (type, seller-only, organic).
+    // Phone and street address are released to
     // the buyer after payment (client decision), and the account email is never exposed.
     expect(Object.keys(detail!.seller).sort()).toEqual([
       "city",
       "farmName",
       "fullName",
+      "isOrganic",
+      "listedAsSellerOnly",
       "name",
+      "sellerType",
       "state",
     ]);
     expect(JSON.stringify(detail)).not.toMatch(

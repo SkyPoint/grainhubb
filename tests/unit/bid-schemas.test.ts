@@ -26,8 +26,13 @@ describe("bidFormSchema", () => {
     );
   });
 
-  it("has no distance/weight inputs (price is entirely set by the carrier)", () => {
-    expect(Object.keys(bidFormSchema.shape).sort()).toEqual(["notes", "quotedAmount"]);
+  it("has no distance/mileage inputs (the carrier sets the price, only choosing how to state it)", () => {
+    expect(Object.keys(bidFormSchema.shape).sort()).toEqual([
+      "notes",
+      "pricingMethod",
+      "quotedAmount",
+      "rate",
+    ]);
   });
 });
 
