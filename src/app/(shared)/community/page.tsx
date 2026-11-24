@@ -38,11 +38,15 @@ export default async function CommunityPage({
       <div style={{ display: "grid", gap: 16 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link href="/community">
-            <Tag.CheckableTag checked={!category}>All</Tag.CheckableTag>
+            <Tag color={!category ? "green" : undefined} style={{ cursor: "pointer" }}>
+              All
+            </Tag>
           </Link>
           {DISCUSSION_CATEGORIES.map((c) => (
             <Link key={c} href={`/community?category=${encodeURIComponent(c)}`}>
-              <Tag.CheckableTag checked={category === c}>{c}</Tag.CheckableTag>
+              <Tag color={category === c ? "green" : undefined} style={{ cursor: "pointer" }}>
+                {c}
+              </Tag>
             </Link>
           ))}
         </div>

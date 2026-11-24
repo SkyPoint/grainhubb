@@ -131,7 +131,12 @@ export function FarmerSamples({
       >
         <Form layout="vertical">
           <Form.Item label="Tracking number (optional)">
-            <Input value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={60} />
+            <Input
+              value={tracking}
+              onChange={(e) => setTracking(e.target.value)}
+              maxLength={60}
+              aria-label="Tracking number (optional)"
+            />
           </Form.Item>
         </Form>
       </Modal>

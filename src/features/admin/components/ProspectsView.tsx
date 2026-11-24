@@ -51,14 +51,19 @@ export function ProspectsView({ rows }: { rows: ProspectItem[] }) {
   const [editing, setEditing] = useState<ProspectItem | "new" | null>(null);
 
   function open(p: ProspectItem | "new") {
-    form.resetFields();
-    form.setFieldsValue(
-      p === "new"
-        ? { segment: PROSPECT_SEGMENTS[0], interest: "UNKNOWN" }
-        : { ...p, lastContactedAt: day(p.lastContactedAt), followUpAt: day(p.followUpAt) },
-    );
     setEditing(p);
   }
+
+  const initial =
+    editing === null
+      ? undefined
+      : editing === "new"
+        ? { segment: PROSPECT_SEGMENTS[0], interest: "UNKNOWN" }
+        : {
+            ...editing,
+            lastContactedAt: day(editing.lastContactedAt),
+            followUpAt: day(editing.followUpAt),
+          };
 
   async function save(values: Record<string, unknown>) {
     const id = editing && editing !== "new" ? editing.id : undefined;
@@ -185,7 +190,13 @@ export function ProspectsView({ rows }: { rows: ProspectItem[] }) {
         onCancel={() => setEditing(null)}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" requiredMark={false} onFinish={save}>
+        <Form
+          form={form}
+          layout="vertical"
+          requiredMark={false}
+          onFinish={save}
+          initialValues={initial}
+        >
           <Form.Item
             name="name"
             label="Name"

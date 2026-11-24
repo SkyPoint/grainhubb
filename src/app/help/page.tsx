@@ -29,7 +29,9 @@ function Content() {
           </a>
         ))}
       </nav>
-      <div style={{ display: "grid", gap: 16, maxWidth: 820 }}>
+      <div
+        style={{ display: "grid", gap: 16, maxWidth: 820, gridTemplateColumns: "minmax(0, 1fr)" }}
+      >
         {GUIDES.map((g) => (
           <Card key={g.id} id={g.id} title={g.title} style={{ scrollMarginTop: 80 }}>
             <p style={{ marginTop: 0, color: "var(--gh-text-2)" }}>{g.intro}</p>
