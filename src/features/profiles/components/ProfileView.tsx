@@ -5,6 +5,7 @@ import { StatusTag } from "@/components/ui/StatusTag";
 import { ROLE_LABEL } from "@/lib/permissions/roles";
 import type { UserRole } from "@/lib/constants/enums";
 import type { RatingSummary } from "@/server/services/reviews";
+import { ReportButton } from "@/features/community/components/ReportButton";
 import { PasswordForm } from "./PasswordForm";
 import { ProfileForm } from "./ProfileForm";
 import styles from "../profile.module.css";
@@ -68,6 +69,11 @@ export function ProfileView({ user, profile, rating, reviews }: ProfileViewProps
                       <div key={r.id}>
                         <strong>{r.buyerName}</strong> rated {r.rating}/5
                         {r.comment && <div style={{ color: "var(--gh-text-2)" }}>{r.comment}</div>}
+                        <ReportButton
+                          targetType="REVIEW"
+                          targetId={r.id}
+                          label="Dispute / report"
+                        />
                       </div>
                     ))}
                   </div>

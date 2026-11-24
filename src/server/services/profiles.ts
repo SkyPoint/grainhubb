@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
+import { geocodePlace } from "../integrations/geocode";
 import { hashPassword, verifyPassword } from "../auth/password";
 import type { UserRole } from "@/lib/constants/enums";
 import type { UpdateProfileInput } from "@/features/profiles/schemas";
@@ -59,6 +60,13 @@ export async function updateOwnProfile(
         .set({
           fullName: input.fullName,
           farmName: input.farmName ?? null,
+          // Omitted fields stay as they are. Only non-farmers can hide the type.
+          ...(input.sellerType && { sellerType: input.sellerType }),
+          ...((input.sellerType || input.listedAsSellerOnly !== undefined) && {
+            listedAsSellerOnly:
+              input.sellerType === "FARMER" ? false : (input.listedAsSellerOnly ?? false),
+          }),
+          ...(input.isOrganic !== undefined && { isOrganic: input.isOrganic }),
           phone: input.phone,
           addressLine: input.addressLine ?? null,
           city: input.city ?? null,
@@ -66,18 +74,25 @@ export async function updateOwnProfile(
         })
         .where(eq(s.farmerProfiles.userId, userId));
       break;
-    case "BUYER":
+    case "BUYER": {
+      const point = await geocodePlace([input.city, input.state].filter(Boolean).join(", "));
       await db
         .update(s.buyerProfiles)
         .set({
+          lat: point ? String(point.lat) : null,
+          lng: point ? String(point.lng) : null,
+          ...(input.showOnMap !== undefined && { showOnMap: input.showOnMap }),
           fullName: input.fullName,
           companyName: input.companyName ?? null,
+          websiteUrl: input.websiteUrl ?? null,
+          ...(input.isOrganic !== undefined && { isOrganic: input.isOrganic }),
           phone: input.phone,
           city: input.city ?? null,
           state: input.state ?? null,
         })
         .where(eq(s.buyerProfiles.userId, userId));
       break;
+    }
     case "TRANSPORT":
       await db
         .update(s.transportCompanyProfiles)

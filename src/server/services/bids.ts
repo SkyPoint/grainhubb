@@ -10,7 +10,8 @@ import {
   isOpenForFreight,
   type RuleResult,
 } from "@/lib/domain/rules";
-import { toMoney } from "@/lib/money/decimal";
+import { dec, toMoney, toUnitPrice } from "@/lib/money/decimal";
+import { loadWeightLb, quoteTotal } from "@/lib/domain/freight";
 import type { BidStatus } from "@/lib/constants/enums";
 import type { BidFormInput, FreightLoadsQuery, MyBidsQuery } from "@/features/bids/schemas";
 import type { Tx } from "./inventory";
@@ -18,6 +19,37 @@ import type { Page } from "./listings";
 
 type Db = NodePgDatabase<Record<string, unknown>>;
 export type BidRow = typeof s.transportationBids.$inferSelect;
+
+/**
+ * Turns the carrier's rate into the stored total quote for this load. Weight-based methods use the
+ * order's quantity (tons for hay, standard bushel weights for grain). A flat rate is the total.
+ */
+async function priceBid(tx: Tx, order: typeof s.orders.$inferSelect, input: BidFormInput) {
+  const method = input.pricingMethod ?? "FLAT";
+  const rate = input.rate ?? input.quotedAmount;
+  if (rate === undefined)
+    throw new DomainError("INVALID_BID", "Enter your rate", { rate: "Enter your rate" });
+  const [listing] = await tx
+    .select({ commodityType: s.listings.commodityType, quantityUnit: s.listings.quantityUnit })
+    .from(s.listings)
+    .where(eq(s.listings.id, order.listingId));
+  if (!listing) throw new DomainError("NOT_FOUND", "Load not found");
+  const total = quoteTotal(method, rate, {
+    commodity: listing.commodityType,
+    quantity: order.purchasedQuantity,
+    unit: listing.quantityUnit,
+  });
+  if (total.lte(0) || total.gt(10_000_000)) {
+    throw new DomainError("INVALID_BID", "That rate gives a total outside the allowed range", {
+      rate: "Total must be between $0.01 and $10,000,000",
+    });
+  }
+  return {
+    quotedAmount: toMoney(total),
+    pricingMethod: method,
+    rate: method === "FLAT" ? null : toUnitPrice(dec(rate)),
+  };
+}
 
 function assertRule(result: RuleResult): void {
   if (!result.ok) throw new DomainError(result.code, result.message);
@@ -54,7 +86,7 @@ export async function placeBid(
           listingId: order.listingId,
           orderId,
           transportCompanyProfileId: companyProfileId,
-          quotedAmount: toMoney(input.quotedAmount),
+          ...(await priceBid(tx, order, input)),
           notes: input.notes ?? null,
         })
         .returning();
@@ -115,7 +147,7 @@ export async function updateBid(
     const [updated] = await tx
       .update(s.transportationBids)
       .set({
-        quotedAmount: toMoney(input.quotedAmount),
+        ...(await priceBid(tx, order, input)),
         notes: input.notes ?? null,
       })
       .where(eq(s.transportationBids.id, bidId))
@@ -154,8 +186,11 @@ export interface FreightLoad {
   orderNumber: number | null;
   commodityType: string;
   gradeQuality: string;
-  /** Bushels purchased: exactly what is being hauled. */
+  /** Quantity purchased (bushels, or tons for hay): exactly what is being hauled. */
   quantity: string;
+  quantityUnit: "BUSHEL" | "TON";
+  /** Approximate weight in pounds, so a carrier can price per ton / cwt. */
+  approxWeightLb: number;
   pickupLocation: string;
   pickupAvailability: string;
   destination: { city: string | null; state: string | null; postalCode: string | null };
@@ -173,6 +208,7 @@ const freightColumns = {
   freightRequestedAt: s.orders.freightRequestedAt,
   selectedTransportationBidId: s.orders.selectedTransportationBidId,
   quantity: s.orders.purchasedQuantity,
+  quantityUnit: s.listings.quantityUnit,
   deliveryCity: s.orders.deliveryCity,
   deliveryState: s.orders.deliveryState,
   deliveryPostalCode: s.orders.deliveryPostalCode,
@@ -189,6 +225,7 @@ type FreightRow = {
   freightRequestedAt: Date | null;
   selectedTransportationBidId: string | null;
   quantity: string;
+  quantityUnit: "BUSHEL" | "TON";
   deliveryCity: string | null;
   deliveryState: string | null;
   deliveryPostalCode: string | null;
@@ -205,6 +242,10 @@ function toFreightLoad(r: FreightRow, liveBidCount: number): FreightLoad {
     commodityType: r.commodityType,
     gradeQuality: r.gradeQuality,
     quantity: r.quantity,
+    quantityUnit: r.quantityUnit,
+    approxWeightLb: Math.round(
+      loadWeightLb(r.commodityType, r.quantity, r.quantityUnit).toNumber(),
+    ),
     pickupLocation: r.pickupLocation,
     pickupAvailability: r.pickupAvailability,
     destination: { city: r.deliveryCity, state: r.deliveryState, postalCode: r.deliveryPostalCode },

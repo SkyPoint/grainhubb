@@ -48,6 +48,13 @@ export default async function EditListingPage({
             minPurchaseQuantity: listing.minPurchaseQuantity
               ? Number(listing.minPurchaseQuantity)
               : undefined,
+            testWeight: listing.testWeight ? Number(listing.testWeight) : undefined,
+            moisturePct: listing.moisturePct ? Number(listing.moisturePct) : undefined,
+            proteinPct: listing.proteinPct ? Number(listing.proteinPct) : undefined,
+            dockagePct: listing.dockagePct ? Number(listing.dockagePct) : undefined,
+            hayType: listing.hayType ?? undefined,
+            baleType: listing.baleType ?? undefined,
+            baleCount: listing.baleCount ?? undefined,
             location: listing.location,
             pickupAvailability: listing.pickupAvailability,
             notes: listing.notes ?? undefined,

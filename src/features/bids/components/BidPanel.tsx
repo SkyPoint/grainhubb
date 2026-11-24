@@ -12,8 +12,12 @@ import {
   Input,
   InputNumber,
   Popconfirm,
+  Select,
   Space,
 } from "antd";
+import { PRICING_METHODS, type PricingMethod } from "@/lib/constants/enums";
+import { PRICING_METHOD_LABEL } from "@/lib/constants/labels";
+import { quoteTotal, type RateBasis } from "@/lib/domain/freight";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { applyFieldErrors } from "@/features/auth/components/form-utils";
 import { formatDate } from "@/lib/format";
@@ -22,6 +26,8 @@ import { placeBidAction, updateBidAction, withdrawBidAction } from "../actions";
 export interface BidView {
   id: string;
   quotedAmount: string;
+  pricingMethod?: PricingMethod;
+  rate?: string | null;
   notes: string | null;
   status: "ACTIVE" | "SELECTED" | "WITHDRAWN" | "NOT_SELECTED";
   updatedAt: Date;
@@ -33,16 +39,19 @@ interface Props {
   loadOpen: boolean;
   bid: BidView | null;
   otherBidCount: number;
+  /** What is being hauled, to show the total a per-unit rate comes to. */
+  basis?: RateBasis;
 }
 
 interface FormValues {
-  quotedAmount: number;
+  pricingMethod: PricingMethod;
+  rate: number;
   notes?: string;
 }
 
 const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
-export function BidPanel({ orderId, loadOpen, bid, otherBidCount }: Props) {
+export function BidPanel({ orderId, loadOpen, bid, otherBidCount, basis }: Props) {
   const router = useRouter();
   const { message } = App.useApp();
   const [form] = Form.useForm<FormValues>();
@@ -50,13 +59,19 @@ export function BidPanel({ orderId, loadOpen, bid, otherBidCount }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const method = Form.useWatch("pricingMethod", form) ?? "FLAT";
+  const rateValue = Form.useWatch("rate", form);
+  const preview =
+    basis && rateValue && method !== "FLAT"
+      ? quoteTotal(method, rateValue, basis).toNumber()
+      : null;
   const live = bid && bid.status !== "WITHDRAWN" ? bid : null;
   const showForm = loadOpen && (!live || editing);
 
   async function onFinish(v: FormValues) {
     setSaving(true);
     setError(null);
-    const values = { quotedAmount: v.quotedAmount, notes: v.notes ?? "" };
+    const values = { pricingMethod: v.pricingMethod, rate: v.rate, notes: v.notes ?? "" };
     const result = live
       ? await updateBidAction({ bidId: live.id, values })
       : await placeBidAction({ orderId, values });
@@ -87,8 +102,12 @@ export function BidPanel({ orderId, loadOpen, bid, otherBidCount }: Props) {
   }
 
   const initial: Partial<FormValues> = live
-    ? { quotedAmount: Number(live.quotedAmount), notes: live.notes ?? undefined }
-    : {};
+    ? {
+        pricingMethod: live.pricingMethod ?? "FLAT",
+        rate: Number(live.rate ?? live.quotedAmount),
+        notes: live.notes ?? undefined,
+      }
+    : { pricingMethod: "FLAT" };
 
   return (
     <Card
@@ -97,7 +116,7 @@ export function BidPanel({ orderId, loadOpen, bid, otherBidCount }: Props) {
       data-testid="bid-panel"
     >
       <p style={{ marginTop: 0, color: "var(--gh-text-2)" }}>
-        Set your own price to haul these bushels from the pickup to the delivery destination.
+        Set your own price to haul this load from the pickup to the delivery destination.
         Transportation is billed directly to the buyer after delivery and is never part of the
         GrainHubb checkout. The buyer sees your company name, rating and quote; your contact details
         and theirs are exchanged only if they choose you.{" "}
@@ -127,6 +146,15 @@ export function BidPanel({ orderId, loadOpen, bid, otherBidCount }: Props) {
               label: "Quoted amount",
               children: <strong>{usd(live.quotedAmount)}</strong>,
             },
+            ...(live.pricingMethod && live.pricingMethod !== "FLAT" && live.rate
+              ? [
+                  {
+                    key: "rate",
+                    label: "Your rate",
+                    children: `${usd(live.rate)} ${PRICING_METHOD_LABEL[live.pricingMethod].toLowerCase()}`,
+                  },
+                ]
+              : []),
             { key: "notes", label: "Notes", children: live.notes || "-" },
             { key: "upd", label: "Last updated", children: formatDate(live.updatedAt) },
           ]}
@@ -174,14 +202,24 @@ export function BidPanel({ orderId, loadOpen, bid, otherBidCount }: Props) {
           style={{ maxWidth: 480 }}
         >
           {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
+          <Form.Item name="pricingMethod" label="Price by">
+            <Select
+              options={PRICING_METHODS.map((v) => ({ value: v, label: PRICING_METHOD_LABEL[v] }))}
+            />
+          </Form.Item>
           <Form.Item
-            name="quotedAmount"
-            label="Quoted transportation amount (this load)"
-            rules={[{ required: true, message: "Enter your quoted amount" }]}
+            name="rate"
+            label={method === "FLAT" ? "Quoted amount (this load)" : "Your rate"}
+            rules={[{ required: true, message: "Enter your rate" }]}
+            extra={
+              preview !== null
+                ? `Comes to about ${usd(preview.toFixed(2))} for this load.`
+                : undefined
+            }
           >
             <InputNumber
               min={0}
-              precision={2}
+              precision={method === "FLAT" ? 2 : 4}
               prefix="$"
               style={{ width: "100%" }}
               inputMode="decimal"

@@ -9,8 +9,8 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { bidStatus } from "./enums";
-import { createdAt, id, money, updatedAt } from "./_shared";
+import { bidStatus, pricingMethod } from "./enums";
+import { createdAt, id, money, unitPrice, updatedAt } from "./_shared";
 import { listings } from "./listings";
 import { orders } from "./orders";
 import { transportCompanyProfiles } from "./users";
@@ -33,7 +33,11 @@ export const transportationBids = pgTable(
     transportCompanyProfileId: uuid("transport_company_profile_id")
       .notNull()
       .references(() => transportCompanyProfiles.id, { onDelete: "restrict" }),
+    /** Total quote. For per-unit methods this is rate x the load's quantity, computed on the server. */
     quotedAmount: money("quoted_amount").notNull(),
+    pricingMethod: pricingMethod("pricing_method").notNull().default("FLAT"),
+    /** The carrier's rate under pricingMethod (null on legacy rows = flat). */
+    rate: unitPrice("rate"),
     notes: text("notes"),
     status: bidStatus("status").notNull().default("ACTIVE"),
     createdAt: createdAt(),

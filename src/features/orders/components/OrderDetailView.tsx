@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Alert, App, Button, Card, Col, Descriptions, Popconfirm, Row, Timeline } from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
-import { formatBushels, formatPricePerBushel } from "@/lib/format";
+import { formatQtyFor, formatPriceFor } from "@/lib/format";
 import { cancelOrderAction } from "../actions";
 import { FreightPanel, type FreightPanelData } from "./FreightPanel";
 import { ReviewPanel } from "@/features/reviews/components/ReviewPanel";
@@ -56,8 +56,8 @@ const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFracti
 const EVENT_LABEL: Record<string, string> = {
   ORDER_CREATED: "Order created",
   INVENTORY_RESERVED: "Bushels reserved",
-  RESERVATION_EXPIRED: "Reservation expired: bushels released",
-  ORDER_CANCELLED: "Order cancelled: bushels released",
+  RESERVATION_EXPIRED: "Reservation expired: quantity released",
+  ORDER_CANCELLED: "Order cancelled: quantity released",
   PAYMENT_CONFIRMED: "Payment confirmed",
   CHECKOUT_STARTED: "Checkout started",
   PAYMENT_FAILED: "Payment failed",
@@ -126,8 +126,8 @@ export function OrderDetailView({
           title={
             <span>
               {role === "buyer"
-                ? "These bushels are reserved for you for "
-                : "Bushels are reserved for the buyer for "}
+                ? "This quantity is reserved for you for "
+                : "The quantity is reserved for the buyer for "}
               <Countdown to={reservation.expiresAt} />. If payment is not completed in time, they
               are released automatically.
             </span>
@@ -139,7 +139,7 @@ export function OrderDetailView({
           type="error"
           showIcon
           style={{ marginBottom: 16 }}
-          title="This order was cancelled. Its bushels are available again."
+          title="This order was cancelled. Its quantity is available again."
         />
       )}
 
@@ -157,11 +157,15 @@ export function OrderDetailView({
                   children: data.counterparty,
                 },
                 { key: "loc", label: "Pickup location", children: listing.location },
-                { key: "qty", label: "Quantity", children: formatBushels(order.purchasedQuantity) },
+                {
+                  key: "qty",
+                  label: "Quantity",
+                  children: formatQtyFor(listing.commodityType, order.purchasedQuantity),
+                },
                 {
                   key: "price",
                   label: order.offerId ? "Agreed price (accepted offer)" : "Price",
-                  children: formatPricePerBushel(order.agreedPricePerBushel),
+                  children: formatPriceFor(listing.commodityType, order.agreedPricePerBushel),
                 },
                 { key: "sub", label: "Commodity subtotal", children: usd(order.commodityTotal) },
                 ...(Number(order.platformFeeAmount) > 0
@@ -201,7 +205,7 @@ export function OrderDetailView({
               <div style={{ marginTop: 16 }}>
                 <Popconfirm
                   title="Cancel this order?"
-                  description="The reserved bushels go back on sale."
+                  description="The reserved quantity goes back on sale."
                   okText="Cancel order"
                   okButtonProps={{ danger: true }}
                   cancelText="Keep"

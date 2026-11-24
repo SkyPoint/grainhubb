@@ -1,6 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
+import { perUnit, unitShort } from "@/lib/domain/units";
 import { notify, reportActivity, userIdForProfile, type ProfileKind } from "./notifications";
 
 type Db = NodePgDatabase<Record<string, unknown>>;
@@ -64,7 +65,7 @@ export async function offerReceived(ex: Ex, offer: typeof s.offers.$inferSelect)
     party(ex, "FARMER", l.farmerProfileId),
   ]);
   await reportActivity(ex, {
-    summary: `${named(buyer)} offered ${price}/bu for ${qty(offer.requestedQuantity)} bu of ${l.commodityType}`,
+    summary: `${named(buyer)} offered ${price}/${perUnit(l.commodityType)} for ${qty(offer.requestedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
     details: [contact(buyer), contact(farmer)],
     path: "/admin/offers",
     entityType: "offer",
@@ -76,7 +77,7 @@ export async function offerReceived(ex: Ex, offer: typeof s.offers.$inferSelect)
     userId: farmerUser,
     type: "OFFER_RECEIVED",
     title: `New offer on ${l.commodityType}`,
-    body: `${price}/bu for ${qty(offer.requestedQuantity)} bu`,
+    body: `${price}/${perUnit(l.commodityType)} for ${qty(offer.requestedQuantity)} ${unitShort(l.commodityType)}`,
     entityType: "offer",
     entityId: offer.id,
     email: {
@@ -103,11 +104,11 @@ export async function offerDecided(
     party(ex, "FARMER", l.farmerProfileId),
   ]);
   await reportActivity(ex, {
-    summary: `${named(farmer)} ${order ? "accepted" : "declined"} ${named(buyer)}'s offer of ${price}/bu on ${l.commodityType}`,
+    summary: `${named(farmer)} ${order ? "accepted" : "declined"} ${named(buyer)}'s offer of ${price}/${perUnit(l.commodityType)} on ${l.commodityType}`,
     details: [
       ...(order
         ? [
-            `Order GH-${order.orderNumber} created for ${qty(offer.requestedQuantity)} bu, waiting for payment`,
+            `Order GH-${order.orderNumber} created for ${qty(offer.requestedQuantity)} ${unitShort(l.commodityType)}, waiting for payment`,
           ]
         : []),
       contact(farmer),
@@ -194,7 +195,10 @@ export async function reservationExpired(ex: Ex, order: typeof s.orders.$inferSe
   const buyer = await party(ex, "BUYER", order.buyerProfileId);
   await reportActivity(ex, {
     summary: `${named(buyer)} did not pay for order GH-${order.orderNumber} in time, so the reservation was released`,
-    details: [`${qty(order.purchasedQuantity)} bu of ${l.commodityType}`, contact(buyer)],
+    details: [
+      `${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
+      contact(buyer),
+    ],
     path: "/admin/orders",
     entityType: "order",
     entityId: order.id,
@@ -228,7 +232,7 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
   await reportActivity(ex, {
     summary: `${named(buyer)} paid ${money(order.checkoutTotal)} for order GH-${order.orderNumber}`,
     details: [
-      `${qty(order.purchasedQuantity)} bu of ${l.commodityType}`,
+      `${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
       contact(buyer),
       contact(farmer),
     ],
@@ -264,7 +268,7 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
       userId: farmerUser,
       type: "ORDER_PAID",
       title: `Order GH-${order.orderNumber} paid`,
-      body: `${qty(order.purchasedQuantity)} bu of ${l.commodityType}`,
+      body: `${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
       entityType: "order",
       entityId: order.id,
       email: {
@@ -296,7 +300,7 @@ export async function bidPlaced(ex: Ex, bid: typeof s.transportationBids.$inferS
   await reportActivity(ex, {
     summary: `${named(carrier)} quoted ${money(bid.quotedAmount)} to haul order GH-${row.order.orderNumber}`,
     details: [
-      `${qty(row.order.purchasedQuantity)} bu of ${row.commodity}`,
+      `${qty(row.order.purchasedQuantity)} ${unitShort(row.commodity)} of ${row.commodity}`,
       contact(carrier),
       contact(buyer),
     ],
@@ -343,7 +347,7 @@ export async function freightRequested(ex: Ex, order: typeof s.orders.$inferSele
   await reportActivity(ex, {
     summary: `${named(buyer)} asked carriers to quote order GH-${order.orderNumber}`,
     details: [
-      `${qty(order.purchasedQuantity)} bu of ${l.commodityType}`,
+      `${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
       `Pickup: ${l.location}`,
       `Delivery: ${destination}`,
       `${carriers.length} carrier${carriers.length === 1 ? "" : "s"} notified`,
@@ -357,7 +361,7 @@ export async function freightRequested(ex: Ex, order: typeof s.orders.$inferSele
     await notify(ex, {
       userId: c.userId,
       type: "FREIGHT_LOAD_POSTED",
-      title: `New load: ${qty(order.purchasedQuantity)} bu of ${l.commodityType}`,
+      title: `New load: ${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
       body: `${l.location} to ${destination}`,
       entityType: "freight",
       entityId: order.id,
@@ -427,7 +431,7 @@ export async function transportSelected(ex: Ex, orderId: string, bidId: string) 
   await reportActivity(ex, {
     summary: `${named(buyer)} chose ${named(carrier)} to haul order GH-${row.order.orderNumber} for ${money(row.bid.quotedAmount)}`,
     details: [
-      `${qty(row.order.purchasedQuantity)} bu of ${row.listing.commodityType}`,
+      `${qty(row.order.purchasedQuantity)} ${unitShort(row.listing.commodityType)} of ${row.listing.commodityType}`,
       `Pickup: ${row.listing.location}`,
       contact(buyer),
       contact(carrier),
@@ -447,7 +451,7 @@ export async function transportSelected(ex: Ex, orderId: string, bidId: string) 
     userId: carrierUser,
     type: "TRANSPORT_SELECTED",
     title: `Your bid was selected: load GH-${row.order.orderNumber}`,
-    body: `${qty(row.order.purchasedQuantity)} bu of ${row.listing.commodityType}`,
+    body: `${qty(row.order.purchasedQuantity)} ${unitShort(row.listing.commodityType)} of ${row.listing.commodityType}`,
     entityType: "order",
     entityId: orderId,
     email: {

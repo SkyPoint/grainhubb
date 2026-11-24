@@ -5,6 +5,7 @@ import { DomainError } from "../errors";
 import type {
   AccountStatus,
   ListingStatus,
+  SpecStatus,
   ModerationStatus,
   UserRole,
 } from "@/lib/constants/enums";
@@ -199,7 +200,9 @@ export async function getAdminOverview(db: Db, range: AdminRange): Promise<Admin
     n(db.select({ n: count() }).from(s.listings).where(openListing)),
     n(db.select({ n: count() }).from(s.listings).where(eq(s.listings.status, "PENDING"))),
     db
-      .select({ v: sql<string>`coalesce(sum(${s.listings.availableQuantity}), 0)::text` })
+      .select({
+        v: sql<string>`coalesce(sum(${s.listings.availableQuantity}) filter (where ${s.listings.quantityUnit} = 'BUSHEL'), 0)::text`,
+      })
       .from(s.listings)
       .where(openListing),
     n(db.select({ n: count() }).from(s.offers).where(eq(s.offers.status, "PENDING"))),
@@ -287,6 +290,8 @@ export interface AdminUserRow {
   name: string;
   createdAt: Date;
   lastLoginAt: Date | null;
+  /** Buyers only: an administrator has checked their registration and licences. */
+  verifiedBuyer: boolean;
 }
 
 export async function listUsers(
@@ -310,6 +315,7 @@ export async function listUsers(
         farmer: s.farmerProfiles.fullName,
         buyer: s.buyerProfiles.fullName,
         company: s.transportCompanyProfiles.companyName,
+        verifiedAt: s.buyerProfiles.verifiedAt,
       })
       .from(s.users)
       .leftJoin(s.farmerProfiles, eq(s.farmerProfiles.userId, s.users.id))
@@ -330,6 +336,7 @@ export async function listUsers(
       name: r.company ?? r.farmer ?? r.buyer ?? "-",
       createdAt: r.createdAt,
       lastLoginAt: r.lastLoginAt,
+      verifiedBuyer: r.verifiedAt !== null,
     })),
     total: total?.n ?? 0,
     page: q.page,
@@ -387,6 +394,8 @@ export interface AdminListingRow {
   reservedQuantity: string;
   soldQuantity: string;
   askingPricePerBushel: string;
+  specStatus: SpecStatus;
+  quantityUnit: "BUSHEL" | "TON";
   createdAt: Date;
 }
 
@@ -415,6 +424,8 @@ export async function listListings(
         reservedQuantity: s.listings.reservedQuantity,
         soldQuantity: s.listings.soldQuantity,
         askingPricePerBushel: s.listings.askingPricePerBushel,
+        specStatus: s.listings.specStatus,
+        quantityUnit: s.listings.quantityUnit,
         createdAt: s.listings.createdAt,
       })
       .from(s.listings)
@@ -1114,4 +1125,83 @@ export async function refundPaymentIssue(
     metadata: { refundId: result.refundId, amount: attempt.amount },
   });
   return { refundId: result.refundId };
+}
+
+/**
+ * Marks a buyer as verified (or removes the mark). The scope records what was actually checked and
+ * is shown beside the badge with the date; the audit trail keeps who did it and when.
+ */
+export async function setBuyerVerification(
+  db: Db,
+  admin: { id: string },
+  userId: string,
+  verified: boolean,
+  scope?: string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [buyer] = await tx
+      .select({ id: s.buyerProfiles.id })
+      .from(s.buyerProfiles)
+      .where(eq(s.buyerProfiles.userId, userId))
+      .for("update");
+    if (!buyer) throw new DomainError("NOT_FOUND", "Buyer not found");
+    await tx
+      .update(s.buyerProfiles)
+      .set(
+        verified
+          ? { verifiedAt: new Date(), verificationScope: scope ?? null }
+          : { verifiedAt: null, verificationScope: null },
+      )
+      .where(eq(s.buyerProfiles.id, buyer.id));
+    await recordAudit(tx, {
+      actorUserId: admin.id,
+      action: verified ? "admin.buyer_verified" : "admin.buyer_unverified",
+      entityType: "buyer_profile",
+      entityId: buyer.id,
+      metadata: { scope: scope ?? null },
+    });
+  });
+}
+
+/**
+ * Sets how a listing's specifications are backed (sample tested / officially inspected / ...). Only
+ * an administrator can set the two confirmed statuses, and they need specs to confirm.
+ */
+export async function setListingSpecStatus(
+  db: Db,
+  admin: { id: string },
+  listingId: string,
+  status: SpecStatus,
+  note?: string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(s.listings)
+      .where(eq(s.listings.id, listingId))
+      .for("update");
+    if (!row) throw new DomainError("NOT_FOUND", "Listing not found");
+    const hasSpecs = [row.testWeight, row.moisturePct, row.proteinPct, row.dockagePct].some(
+      (v) => v !== null,
+    );
+    if (status !== "NOT_VERIFIED" && !hasSpecs) {
+      throw new DomainError("NO_SPECS", "This listing has no specifications to confirm");
+    }
+    const confirmed = status === "SAMPLE_TESTED" || status === "OFFICIALLY_INSPECTED";
+    await tx
+      .update(s.listings)
+      .set({
+        specStatus: status,
+        specVerifiedAt: confirmed ? new Date() : null,
+        specVerificationNote: confirmed ? (note ?? null) : null,
+      })
+      .where(eq(s.listings.id, listingId));
+    await recordAudit(tx, {
+      actorUserId: admin.id,
+      action: "admin.listing_spec_status",
+      entityType: "listing",
+      entityId: listingId,
+      metadata: { from: row.specStatus, to: status, note: note ?? null },
+    });
+  });
 }

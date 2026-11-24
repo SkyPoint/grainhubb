@@ -78,6 +78,7 @@ export default async function FarmerListingDetail({
           available={listing.availableQuantity}
           reserved={listing.reservedQuantity}
           sold={listing.soldQuantity}
+          unit={listing.quantityUnit}
         />
       </Card>
       <Card title="Details">
@@ -90,6 +91,17 @@ export default async function FarmerListingDetail({
           notes={listing.notes}
           status={listing.status}
           createdAt={listing.createdAt}
+          quantityUnit={listing.quantityUnit}
+          testWeight={listing.testWeight}
+          moisturePct={listing.moisturePct}
+          proteinPct={listing.proteinPct}
+          dockagePct={listing.dockagePct}
+          specStatus={listing.specStatus}
+          specVerifiedAt={listing.specVerifiedAt}
+          specVerificationNote={listing.specVerificationNote}
+          hayType={listing.hayType}
+          baleType={listing.baleType}
+          baleCount={listing.baleCount}
         />
       </Card>
     </>

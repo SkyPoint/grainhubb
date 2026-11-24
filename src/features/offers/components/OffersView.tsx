@@ -8,7 +8,7 @@ import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag, humanize } from "@/components/ui/StatusTag";
 import { OFFER_STATUSES, type OfferStatus } from "@/lib/constants/enums";
-import { formatBushels, formatDate, formatPricePerBushel } from "@/lib/format";
+import { formatDate, formatQtyFor, formatPriceFor } from "@/lib/format";
 import { cancelOfferAction, respondOfferAction } from "@/features/orders/actions";
 
 export interface OfferRowView {
@@ -60,7 +60,9 @@ export function OffersView({ role, rows, total, page, pageSize, status, counts }
     setBusy(null);
     if (r.ok) {
       message.success(
-        decision === "ACCEPT" ? "Offer accepted: bushels reserved for the buyer" : "Offer declined",
+        decision === "ACCEPT"
+          ? "Offer accepted: quantity reserved for the buyer"
+          : "Offer declined",
       );
       router.refresh();
     } else {
@@ -94,14 +96,17 @@ export function OffersView({ role, rows, total, page, pageSize, status, counts }
       title: "Offer",
       render: (_: unknown, r) => (
         <div>
-          <strong>{formatPricePerBushel(r.offer.proposedPricePerBushel)}</strong>
+          <strong>{formatPriceFor(r.listing.commodityType, r.offer.proposedPricePerBushel)}</strong>
           <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
-            asking {formatPricePerBushel(r.listing.askingPricePerBushel)}
+            asking {formatPriceFor(r.listing.commodityType, r.listing.askingPricePerBushel)}
           </div>
         </div>
       ),
     },
-    { title: "Quantity", render: (_: unknown, r) => formatBushels(r.offer.requestedQuantity) },
+    {
+      title: "Quantity",
+      render: (_: unknown, r) => formatQtyFor(r.listing.commodityType, r.offer.requestedQuantity),
+    },
     { title: "Status", render: (_: unknown, r) => <StatusTag status={r.offer.status} /> },
     { title: "Sent", responsive: ["lg"], render: (_: unknown, r) => formatDate(r.offer.createdAt) },
     {
@@ -114,7 +119,7 @@ export function OffersView({ role, rows, total, page, pageSize, status, counts }
             <Space>
               <Popconfirm
                 title="Accept this offer?"
-                description="The bushels are reserved for the buyer at their price."
+                description="The quantity is reserved for the buyer at their price."
                 okText="Accept"
                 onConfirm={() => respond(r.offer.id, "ACCEPT")}
               >

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Alert, Button, Card, Col, Descriptions, Row, Space, Tag, Typography } from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { formatBushels, formatPricePerBushel } from "@/lib/format";
+import { formatQtyFor, formatPriceFor } from "@/lib/format";
 import { startCheckoutAction } from "../actions";
 
 export interface CheckoutData {
@@ -69,11 +69,15 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
               bordered
               items={[
                 { key: "g", label: "Commodity", children: `${data.commodity} (${data.grade})` },
-                { key: "q", label: "Quantity", children: formatBushels(data.quantity) },
+                {
+                  key: "q",
+                  label: "Quantity",
+                  children: formatQtyFor(data.commodity, data.quantity),
+                },
                 {
                   key: "p",
                   label: "Agreed price",
-                  children: formatPricePerBushel(data.pricePerBushel),
+                  children: formatPriceFor(data.commodity, data.pricePerBushel),
                 },
                 { key: "s", label: "Commodity subtotal", children: usd(data.commodityTotal) },
                 ...(Number(data.platformFeeAmount) > 0

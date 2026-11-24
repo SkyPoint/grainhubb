@@ -6,6 +6,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { db } from "@/server/db";
 import { getMarketplaceListing, type MarketplaceListing } from "@/server/services/listings";
 import { getRatingSummary } from "@/server/services/reviews";
+import { getCurrentUser } from "@/server/auth/guards";
+import { userIdForProfile } from "@/server/services/notifications";
+import { MessageMemberButton } from "@/features/community/components/MessageMemberButton";
 import { uuidSchema } from "../schemas";
 import { ListingSummary } from "./ListingSummary";
 
@@ -37,7 +40,11 @@ export async function MarketplaceDetailPage({ listingId, backHref, backLabel, ex
     );
   }
 
-  const sellerRating = await getRatingSummary(db, "FARMER", listing.farmerProfileId);
+  const [sellerRating, sellerUserId, viewer] = await Promise.all([
+    getRatingSummary(db, "FARMER", listing.farmerProfileId),
+    userIdForProfile(db, "FARMER", listing.farmerProfileId),
+    getCurrentUser(),
+  ]);
 
   return (
     <>
@@ -45,9 +52,14 @@ export async function MarketplaceDetailPage({ listingId, backHref, backLabel, ex
         title={`${listing.commodityType} - ${listing.gradeQuality}`}
         subtitle="Listing details"
         extra={
-          <Link href={backHref}>
-            <Button>{backLabel}</Button>
-          </Link>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {sellerUserId && viewer && sellerUserId !== viewer.id && (
+              <MessageMemberButton userId={sellerUserId} label="Message seller" />
+            )}
+            <Link href={backHref}>
+              <Button>{backLabel}</Button>
+            </Link>
+          </div>
         }
       />
       <Card style={{ marginBottom: 16 }}>

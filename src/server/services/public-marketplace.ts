@@ -54,9 +54,9 @@ export async function getMarketplaceSnapshot(db: Db, limit = 3): Promise<Marketp
     db
       .select({
         n: count(),
-        available: sql<string>`coalesce(sum(${s.listings.availableQuantity}), 0)::text`,
-        reserved: sql<string>`coalesce(sum(${s.listings.reservedQuantity}), 0)::text`,
-        sold: sql<string>`coalesce(sum(${s.listings.soldQuantity}), 0)::text`,
+        available: sql<string>`coalesce(sum(${s.listings.availableQuantity}) filter (where ${s.listings.quantityUnit} = 'BUSHEL'), 0)::text`,
+        reserved: sql<string>`coalesce(sum(${s.listings.reservedQuantity}) filter (where ${s.listings.quantityUnit} = 'BUSHEL'), 0)::text`,
+        sold: sql<string>`coalesce(sum(${s.listings.soldQuantity}) filter (where ${s.listings.quantityUnit} = 'BUSHEL'), 0)::text`,
       })
       .from(s.listings)
       .where(isOpen),

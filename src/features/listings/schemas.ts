@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LISTING_STATUSES } from "@/lib/constants/enums";
+import { LISTING_STATUSES, SPEC_STATUSES } from "@/lib/constants/enums";
 
 const decimals = (max: number) => (v: number) => {
   const s = v.toString();
@@ -7,6 +7,25 @@ const decimals = (max: number) => (v: number) => {
   const frac = s.split(".")[1];
   return !frac || frac.length <= max;
 };
+
+const optionalPct = (label: string, max = 100) =>
+  z
+    .number(`Enter ${label} as a number`)
+    .min(0, "Cannot be negative")
+    .max(max, `Cannot exceed ${max}`)
+    .refine(decimals(2), "Use at most 2 decimal places")
+    .nullable()
+    .transform((v) => v ?? undefined)
+    .optional();
+
+const nullableText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .transform((v) => v || undefined)
+    .optional();
 
 export const listingFormSchema = z
   .object({
@@ -31,6 +50,22 @@ export const listingFormSchema = z
       .nullable()
       .transform((v) => v ?? undefined)
       .optional(),
+    /** Spec sheet. Entering any makes the listing "Self-reported"; admins can upgrade the status. */
+    testWeight: optionalPct("test weight", 100),
+    moisturePct: optionalPct("moisture"),
+    proteinPct: optionalPct("protein"),
+    dockagePct: optionalPct("dockage"),
+    /** Hay only. */
+    hayType: nullableText(60),
+    baleType: nullableText(60),
+    baleCount: z
+      .number("Enter a whole number of bales")
+      .int("Bales must be a whole number")
+      .positive("Must be greater than zero")
+      .max(10_000_000)
+      .nullable()
+      .transform((v) => v ?? undefined)
+      .optional(),
     location: z.string().trim().min(2, "Location is required").max(120),
     pickupAvailability: z.string().trim().min(2, "Pickup availability is required").max(200),
     notes: z
@@ -51,6 +86,12 @@ export const uuidSchema = z.uuid();
 export const updateListingSchema = z.object({
   listingId: uuidSchema,
   values: listingFormSchema,
+});
+
+export const setSpecStatusSchema = z.object({
+  listingId: uuidSchema,
+  status: z.enum(SPEC_STATUSES),
+  note: z.string().trim().max(300).optional(),
 });
 
 export const cancelListingSchema = z.object({ listingId: uuidSchema });

@@ -6,6 +6,11 @@
  * ONLY in TRANSPORT_SELECTED (sent to the chosen carrier after payment + selection).
  */
 
+import { isHay, unitPlural as plural, unitShort } from "@/lib/domain/units";
+
+/** "bushel" for grain, "ton" for hay. */
+const per = (commodity: string) => (isHay(commodity) ? "ton" : "bushel");
+
 export interface EmailTemplates {
   OFFER_RECEIVED: { commodity: string; quantity: string; price: string; link: string };
   OFFER_ACCEPTED: {
@@ -85,8 +90,8 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     subject: `New offer on your ${p.commodity}`,
     heading: "You received an offer",
     lines: [
-      `A buyer offered ${p.price} per bushel for ${p.quantity} bushels of ${p.commodity}.`,
-      "Accepting reserves those bushels for the buyer.",
+      `A buyer offered ${p.price} per ${per(p.commodity)} for ${p.quantity} ${plural(p.commodity)} of ${p.commodity}.`,
+      "Accepting reserves that quantity for the buyer.",
     ],
     cta: { label: "Review offer", href: p.link },
   }),
@@ -94,8 +99,8 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     subject: `Your offer was accepted - order GH-${p.orderNumber}`,
     heading: "Offer accepted",
     lines: [
-      `The seller accepted ${p.quantity} bushels of ${p.commodity} at ${p.price} per bushel.`,
-      "The bushels are reserved for you. Complete payment before the reservation expires.",
+      `The seller accepted ${p.quantity} ${plural(p.commodity)} of ${p.commodity} at ${p.price} per ${per(p.commodity)}.`,
+      "The quantity is reserved for you. Complete payment before the reservation expires.",
     ],
     cta: { label: "Pay now", href: p.link },
   }),
@@ -103,7 +108,7 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     subject: `Your offer on ${p.commodity} was declined`,
     heading: "Offer declined",
     lines: [
-      `The seller declined your offer of ${p.price} per bushel. You can make a new offer or buy at the asking price.`,
+      `The seller declined your offer of ${p.price} per ${per(p.commodity)}. You can make a new offer or buy at the asking price.`,
     ],
     cta: { label: "View listing", href: p.link },
   }),
@@ -117,7 +122,7 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     subject: `Reservation expired - order GH-${p.orderNumber}`,
     heading: "Your reservation expired",
     lines: [
-      `Payment for ${p.commodity} (order GH-${p.orderNumber}) was not completed in time, so the bushels were released.`,
+      `Payment for ${p.commodity} (order GH-${p.orderNumber}) was not completed in time, so the quantity was released.`,
     ],
     cta: { label: "View order", href: p.link },
   }),
@@ -133,7 +138,7 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
   PAYMENT_CONFIRMED_FARMER: (p) => ({
     subject: `Order GH-${p.orderNumber} has been paid`,
     heading: "You made a sale",
-    lines: [`A buyer paid for ${p.quantity} bushels of ${p.commodity}.`],
+    lines: [`A buyer paid for ${p.quantity} ${plural(p.commodity)} of ${p.commodity}.`],
     cta: { label: "View order", href: p.link },
   }),
   NEW_BID: (p) => ({
@@ -146,10 +151,10 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     cta: { label: "View quotes", href: p.link },
   }),
   FREIGHT_LOAD_POSTED: (p) => ({
-    subject: `New load to quote: ${p.quantity} bu of ${p.commodity}`,
+    subject: `New load to quote: ${p.quantity} ${unitShort(p.commodity)} of ${p.commodity}`,
     heading: "A paid load needs hauling",
     lines: [
-      `${p.quantity} bushels of ${p.commodity}.`,
+      `${p.quantity} ${plural(p.commodity)} of ${p.commodity}.`,
       `Pickup: ${p.pickup}`,
       `Delivery: ${p.destination}`,
       "Send your quote. The buyer chooses one carrier; transportation is billed directly to the buyer.",
@@ -160,7 +165,7 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     subject: `You were selected - load GH-${p.orderNumber}`,
     heading: "Your bid was selected",
     lines: [
-      `Load: ${p.quantity} bushels of ${p.commodity}. Your quote: ${p.quotedAmount}.`,
+      `Load: ${p.quantity} ${plural(p.commodity)} of ${p.commodity}. Your quote: ${p.quotedAmount}.`,
       `Pickup: ${p.pickup}`,
       `Delivery: ${p.destination}`,
       `Buyer: ${p.buyerName}, ${p.buyerPhone}`,

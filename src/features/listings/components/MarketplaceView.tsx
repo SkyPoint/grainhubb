@@ -17,7 +17,9 @@ import {
 } from "antd";
 import { EnvironmentOutlined, SearchOutlined } from "@ant-design/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { formatBushels, formatPricePerBushel } from "@/lib/format";
+import { SpecStatusTag } from "@/components/ui/SpecStatusTag";
+import { formatPricePerUnit, formatQty } from "@/lib/format";
+import { sellerRoleLabel } from "./ListingSummary";
 import type { MarketplaceListing } from "@/server/services/listings";
 import type { MarketplaceQuery } from "../schemas";
 
@@ -193,14 +195,17 @@ export function MarketplaceView({
                       margin: "12px 0 4px",
                     }}
                   >
-                    {formatPricePerBushel(l.askingPricePerBushel)}
+                    {formatPricePerUnit(l.askingPricePerBushel, l.quantityUnit)}
                   </div>
-                  <div>{formatBushels(l.availableQuantity)} available</div>
+                  <div>{formatQty(l.availableQuantity, l.quantityUnit)} available</div>
+                  <div style={{ marginTop: 6 }}>
+                    <SpecStatusTag status={l.specStatus} />
+                  </div>
                   <div style={{ color: "var(--gh-text-2)", marginTop: 8 }}>
                     <EnvironmentOutlined /> {l.location}
                   </div>
                   <div style={{ color: "var(--gh-text-2)" }}>
-                    Seller: {l.seller.name}
+                    {sellerRoleLabel(l.seller)}: {l.seller.name}
                     {l.seller.state ? `, ${l.seller.state}` : ""}
                   </div>
                 </Card>

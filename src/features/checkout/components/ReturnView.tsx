@@ -82,7 +82,7 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
       <Result
         status="warning"
         title="This order was cancelled"
-        subTitle="The reservation expired or the order was cancelled, so the bushels were released."
+        subTitle="The reservation expired or the order was cancelled, so the quantity was released."
         extra={orderLink}
         data-testid="payment-result"
       />
@@ -93,7 +93,7 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
       <Result
         status="error"
         title="Payment failed"
-        subTitle="You have not been charged for this attempt. Your bushels stay reserved until the timer runs out."
+        subTitle="You have not been charged for this attempt. Your quantity stays reserved until the timer runs out."
         extra={retry}
         data-testid="payment-result"
       />
@@ -104,7 +104,7 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
       <Result
         status="info"
         title="Payment cancelled"
-        subTitle="No charge was made. You can return to checkout while your bushels are reserved."
+        subTitle="No charge was made. You can return to checkout while your quantity is reserved."
         extra={retry}
         data-testid="payment-result"
       />

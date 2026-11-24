@@ -1,13 +1,14 @@
 "use client";
 
 import { Col, Row, Statistic, Tooltip } from "antd";
-import { formatBushels } from "@/lib/format";
+import { formatQty } from "@/lib/format";
 
 interface Props {
   total: string;
   available: string;
   reserved: string;
   sold: string;
+  unit?: "BUSHEL" | "TON";
 }
 
 const SEGMENTS = [
@@ -36,7 +37,7 @@ export function InventoryBreakdown(props: Props) {
         {SEGMENTS.map((seg) => {
           const pct = (Number(props[seg.key]) / total) * 100;
           return pct > 0 ? (
-            <Tooltip key={seg.key} title={`${seg.label}: ${formatBushels(props[seg.key])}`}>
+            <Tooltip key={seg.key} title={`${seg.label}: ${formatQty(props[seg.key], props.unit)}`}>
               <div style={{ width: `${pct}%`, background: seg.color }} />
             </Tooltip>
           ) : null;
@@ -44,7 +45,7 @@ export function InventoryBreakdown(props: Props) {
       </div>
       <Row gutter={[16, 16]}>
         <Col xs={12} md={6}>
-          <Statistic title="Total" value={formatBushels(props.total)} />
+          <Statistic title="Total" value={formatQty(props.total, props.unit)} />
         </Col>
         {SEGMENTS.map((seg) => (
           <Col xs={12} md={6} key={seg.key}>
@@ -64,7 +65,7 @@ export function InventoryBreakdown(props: Props) {
                   {seg.label}
                 </span>
               }
-              value={formatBushels(props[seg.key])}
+              value={formatQty(props[seg.key], props.unit)}
             />
           </Col>
         ))}

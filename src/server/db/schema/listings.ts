@@ -1,6 +1,16 @@
-import { boolean, check, index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { listingStatus } from "./enums";
+import { listingStatus, quantityUnit, specStatus } from "./enums";
 import { createdAt, id, quantity, unitPrice, updatedAt } from "./_shared";
 import { farmerProfiles } from "./users";
 
@@ -25,6 +35,23 @@ export const listings = pgTable(
     location: text("location").notNull(),
     pickupAvailability: text("pickup_availability").notNull(),
     notes: text("notes"),
+    /** Grain: BUSHEL (price per bushel). Hay: TON (the price column then means price per ton). */
+    quantityUnit: quantityUnit("quantity_unit").notNull().default("BUSHEL"),
+    // Spec sheet (all optional; percentages, test weight in lb per bushel).
+    testWeight: numeric("test_weight", { precision: 6, scale: 2 }),
+    moisturePct: numeric("moisture_pct", { precision: 5, scale: 2 }),
+    proteinPct: numeric("protein_pct", { precision: 5, scale: 2 }),
+    dockagePct: numeric("dockage_pct", { precision: 5, scale: 2 }),
+    specStatus: specStatus("spec_status").notNull().default("NOT_VERIFIED"),
+    specVerifiedAt: timestamp("spec_verified_at", { withTimezone: true }),
+    specVerificationNote: text("spec_verification_note"),
+    /** Approximate (about 1 km) point for the map; derived from `location` when saved. */
+    lat: numeric("lat", { precision: 8, scale: 5 }),
+    lng: numeric("lng", { precision: 8, scale: 5 }),
+    // Hay only.
+    hayType: text("hay_type"),
+    baleType: text("bale_type"),
+    baleCount: integer("bale_count"),
     status: listingStatus("status").notNull().default("PENDING"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

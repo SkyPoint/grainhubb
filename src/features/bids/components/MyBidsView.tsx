@@ -7,7 +7,7 @@ import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag, humanize } from "@/components/ui/StatusTag";
 import { BID_STATUSES, type BidStatus } from "@/lib/constants/enums";
-import { formatBushels, formatDate } from "@/lib/format";
+import { formatDate, formatQty } from "@/lib/format";
 import type { FreightLoad } from "@/server/services/bids";
 import { destinationText } from "./FreightViews";
 
@@ -60,7 +60,7 @@ export function MyBidsView({ rows, total, page, pageSize, status, counts }: Prop
             </strong>
           </Link>
           <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
-            {formatBushels(r.load.quantity)} - {r.load.pickupLocation} to{" "}
+            {formatQty(r.load.quantity, r.load.quantityUnit)} - {r.load.pickupLocation} to{" "}
             {destinationText(r.load.destination)}
           </div>
         </div>

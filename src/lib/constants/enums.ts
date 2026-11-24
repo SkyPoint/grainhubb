@@ -44,3 +44,54 @@ export type ModerationStatus = (typeof MODERATION_STATUSES)[number];
 
 export const EMAIL_STATUSES = ["PENDING", "SENT", "FAILED"] as const;
 export type EmailStatus = (typeof EMAIL_STATUSES)[number];
+
+/** How a listing's spec sheet is backed. NOT_VERIFIED = no specs entered / nothing confirmed. */
+export const SPEC_STATUSES = [
+  "NOT_VERIFIED",
+  "SELF_REPORTED",
+  "SAMPLE_TESTED",
+  "OFFICIALLY_INSPECTED",
+] as const;
+export type SpecStatus = (typeof SPEC_STATUSES)[number];
+
+/** What a listing quantity / price is measured in. Grain sells by the bushel, hay by the ton. */
+export const QUANTITY_UNITS = ["BUSHEL", "TON"] as const;
+export type QuantityUnit = (typeof QUANTITY_UNITS)[number];
+
+/** Non-farmer sellers (brokers, grain companies) use the seller profile type. */
+export const SELLER_TYPES = ["FARMER", "BROKER", "BUYER_SELLER", "OTHER"] as const;
+export type SellerType = (typeof SELLER_TYPES)[number];
+
+/** How a carrier prices a haul: the stored quote is always the resulting total. */
+export const PRICING_METHODS = ["FLAT", "PER_BUSHEL", "PER_TON", "PER_CWT"] as const;
+export type PricingMethod = (typeof PRICING_METHODS)[number];
+
+/** Sample submission lifecycle (SRS: requested -> shipped -> received -> tested -> published). */
+export const SAMPLE_STATUSES = [
+  "REQUESTED",
+  "SHIPPED",
+  "RECEIVED",
+  "TESTED",
+  "PUBLISHED",
+  "REJECTED",
+] as const;
+export type SampleStatus = (typeof SAMPLE_STATUSES)[number];
+
+/** What a published sample result makes the listing: tested by a lab or officially inspected. */
+export const SAMPLE_RESULT_KINDS = ["SAMPLE_TESTED", "OFFICIALLY_INSPECTED"] as const;
+export type SampleResultKind = (typeof SAMPLE_RESULT_KINDS)[number];
+
+export const REPORT_STATUSES = ["OPEN", "ACTIONED", "DISMISSED"] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+export const REPORT_TARGET_TYPES = ["REVIEW", "POST", "COMMENT", "MESSAGE"] as const;
+export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
+
+export const DISCUSSION_CATEGORIES = [
+  "General",
+  "Markets & prices",
+  "Hay",
+  "Grain handling & storage",
+  "Trucking & freight",
+  "Using GrainHubb",
+] as const;

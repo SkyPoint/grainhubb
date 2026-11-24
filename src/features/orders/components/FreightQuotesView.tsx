@@ -6,7 +6,7 @@ import { Alert, Button, Card, Empty, Pagination, Table, Tabs, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RatingStars } from "@/components/ui/RatingStars";
-import { formatBushels, formatDate } from "@/lib/format";
+import { formatDate, formatQtyFor } from "@/lib/format";
 import type {
   BuyerFreightLoad,
   BuyerFreightQuote,
@@ -163,7 +163,7 @@ export function FreightQuotesView({
               title={
                 <div style={{ whiteSpace: "normal" }}>
                   GH-{load.orderNumber} · {load.commodityType} ({load.gradeQuality}) ·{" "}
-                  {formatBushels(load.quantity)}
+                  {formatQtyFor(load.commodityType, load.quantity)}
                   <div style={{ color: "var(--gh-text-2)", fontSize: 13, fontWeight: 400 }}>
                     {load.pickupLocation} to{" "}
                     {place(

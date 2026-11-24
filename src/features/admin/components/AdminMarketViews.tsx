@@ -1,6 +1,7 @@
 "use client";
 
 import { Empty, Select, Table } from "antd";
+import { perUnit } from "@/lib/domain/units";
 import { CloseCircleOutlined, CloseOutlined, RollbackOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -8,7 +9,7 @@ import { RowTile } from "@/components/ui/RowTile";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { ListIcon, TagIcon, TruckIcon } from "@/components/ui/icons";
 import { StatusTag } from "@/components/ui/StatusTag";
-import { formatBushels, formatDate } from "@/lib/format";
+import { formatDate, formatQtyFor } from "@/lib/format";
 import type { AdminBidRow, AdminOfferRow, AdminOrderRow } from "@/server/services/admin";
 import { cancelOfferAdminAction, cancelOrderAdminAction, withdrawBidAdminAction } from "../actions";
 import { ReasonButton } from "./ReasonButton";
@@ -81,7 +82,7 @@ export function OrdersAdminView({
         </div>
       ),
     },
-    { title: "Quantity", render: (_: unknown, r) => formatBushels(r.quantity) },
+    { title: "Quantity", render: (_: unknown, r) => formatQtyFor(r.commodity, r.quantity) },
     { title: "Total", render: (_: unknown, r) => money(r.checkoutTotal) },
     { title: "Carrier", responsive: ["md"], render: (_: unknown, r) => r.carrier ?? "-" },
     { title: "Order", dataIndex: "orderStatus", render: (v: string) => <StatusTag status={v} /> },
@@ -110,8 +111,8 @@ export function OrdersAdminView({
             successMessage="Order cancelled"
             run={(reason) => cancelOrderAdminAction({ orderId: r.id, reason })}
           >
-            The reserved bushels return to the listing and the buyer is told why. Paid orders cannot
-            be cancelled here.
+            The reserved quantity returns to the listing and the buyer is told why. Paid orders
+            cannot be cancelled here.
           </ReasonButton>
         ) : null,
     },
@@ -160,8 +161,8 @@ export function OffersAdminView({
       ),
     },
     { title: "Buyer", dataIndex: "buyerName", responsive: ["sm"] },
-    { title: "Quantity", render: (_: unknown, r) => formatBushels(r.quantity) },
-    { title: "Offered", render: (_: unknown, r) => `${money(r.price)} / bu` },
+    { title: "Quantity", render: (_: unknown, r) => formatQtyFor(r.commodity, r.quantity) },
+    { title: "Offered", render: (_: unknown, r) => `${money(r.price)} / ${perUnit(r.commodity)}` },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
     {
       title: "Date",

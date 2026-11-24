@@ -31,7 +31,7 @@ import { RowTile } from "@/components/ui/RowTile";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { LeafIcon, StarIcon, UserIcon } from "@/components/ui/icons";
 import { StatusTag } from "@/components/ui/StatusTag";
-import { formatBushels, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/permissions/roles";
 import type {
   AdminEmailRow,
@@ -50,8 +50,12 @@ import {
   resolveIssueAction,
   retryEmailAction,
   setUserStatusAction,
+  setBuyerVerificationAction,
 } from "../actions";
 import { ReasonButton } from "./ReasonButton";
+import { SpecStatusButton } from "./SpecStatusButton";
+import { SpecStatusTag } from "@/components/ui/SpecStatusTag";
+import { formatQty } from "@/lib/format";
 import { useFilters } from "./useFilters";
 
 interface Paged {
@@ -106,7 +110,12 @@ export function UsersView({
     {
       title: "Role",
       dataIndex: "role",
-      render: (v: keyof typeof ROLE_LABEL) => <Tag>{ROLE_LABEL[v]}</Tag>,
+      render: (v: keyof typeof ROLE_LABEL, r) => (
+        <>
+          <Tag>{ROLE_LABEL[v]}</Tag>
+          {r.verifiedBuyer && <Tag color="green">Verified buyer</Tag>}
+        </>
+      ),
     },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
     {
@@ -119,34 +128,42 @@ export function UsersView({
       title: "Actions",
       align: "right",
       render: (_: unknown, r) =>
-        r.role === "ADMIN" ? null : r.status === "SUSPENDED" ? (
-          <ReasonButton
-            label="Reactivate"
-            positive
-            icon={<CheckCircleOutlined aria-hidden />}
-            title={`Reactivate ${r.email}?`}
-            okText="Reactivate"
-            required={false}
-            successMessage="Account reactivated"
-            run={(reason) =>
-              setUserStatusAction({ userId: r.id, status: "ACTIVE", reason: reason || undefined })
-            }
-          />
-        ) : (
-          <ReasonButton
-            label="Suspend"
-            icon={<StopOutlined aria-hidden />}
-            title={`Suspend ${r.email}?`}
-            okText="Suspend"
-            danger
-            successMessage="Account suspended"
-            run={(reason) => setUserStatusAction({ userId: r.id, status: "SUSPENDED", reason })}
-          >
-            They are signed out immediately and cannot sign in again until reactivated.
-          </ReasonButton>
+        r.role === "ADMIN" ? null : (
+          <Space>
+            {r.role === "BUYER" && <VerifyBuyer row={r} />}
+            {accountAction(r)}
+          </Space>
         ),
     },
   ];
+  function accountAction(r: AdminUserRow) {
+    return r.status === "SUSPENDED" ? (
+      <ReasonButton
+        label="Reactivate"
+        positive
+        icon={<CheckCircleOutlined aria-hidden />}
+        title={`Reactivate ${r.email}?`}
+        okText="Reactivate"
+        required={false}
+        successMessage="Account reactivated"
+        run={(reason) =>
+          setUserStatusAction({ userId: r.id, status: "ACTIVE", reason: reason || undefined })
+        }
+      />
+    ) : (
+      <ReasonButton
+        label="Suspend"
+        icon={<StopOutlined aria-hidden />}
+        title={`Suspend ${r.email}?`}
+        okText="Suspend"
+        danger
+        successMessage="Account suspended"
+        run={(reason) => setUserStatusAction({ userId: r.id, status: "SUSPENDED", reason })}
+      >
+        They are signed out immediately and cannot sign in again until reactivated.
+      </ReasonButton>
+    );
+  }
   return (
     <>
       <PageHeader title="Users" subtitle="Search accounts, suspend or reactivate them." />
@@ -193,6 +210,34 @@ export function UsersView({
   );
 }
 
+function VerifyBuyer({ row }: { row: AdminUserRow }) {
+  return row.verifiedBuyer ? (
+    <ReasonButton
+      label="Remove verification"
+      title={`Remove verified status from ${row.email}?`}
+      okText="Remove"
+      danger
+      successMessage="Verification removed"
+      run={(reason) =>
+        setBuyerVerificationAction({ userId: row.id, verified: false, scope: reason || undefined })
+      }
+    />
+  ) : (
+    <ReasonButton
+      label="Verify buyer"
+      positive
+      icon={<CheckCircleOutlined aria-hidden />}
+      title={`Verify ${row.email}?`}
+      okText="Mark verified"
+      successMessage="Buyer verified"
+      run={(scope) => setBuyerVerificationAction({ userId: row.id, verified: true, scope })}
+    >
+      Describe what was checked (e.g. business registration, grain dealer licence). It is shown to
+      others with the date.
+    </ReasonButton>
+  );
+}
+
 // ------------------------------------------------------------------ listings
 
 export function ListingsAdminView({
@@ -210,10 +255,15 @@ export function ListingsAdminView({
       ),
     },
     {
-      title: "Bushels",
+      title: "Quantity",
       responsive: ["sm"],
       render: (_: unknown, r) =>
-        `${formatBushels(r.availableQuantity)} avail / ${formatBushels(r.reservedQuantity)} resv / ${formatBushels(r.soldQuantity)} sold`,
+        `${formatQty(r.availableQuantity, r.quantityUnit)} avail / ${formatQty(r.reservedQuantity, r.quantityUnit)} resv / ${formatQty(r.soldQuantity, r.quantityUnit)} sold`,
+    },
+    {
+      title: "Specs",
+      responsive: ["md"],
+      render: (_: unknown, r) => <SpecStatusTag status={r.specStatus} />,
     },
     {
       title: "Price",
@@ -227,6 +277,7 @@ export function ListingsAdminView({
       render: (_: unknown, r) =>
         removable(r.status) ? (
           <Space>
+            <SpecStatusButton listingId={r.id} current={r.specStatus} title={r.commodityType} />
             {r.status === "PENDING" && <ApproveButton listingId={r.id} />}
             <ReasonButton
               label="Remove"
@@ -237,8 +288,8 @@ export function ListingsAdminView({
               successMessage="Listing removed"
               run={(reason) => removeListingAction({ listingId: r.id, reason })}
             >
-              Only the unpurchased bushels come off sale. Paid or reserved orders are not affected.
-              The seller is emailed the reason.
+              Only the unpurchased quantity comes off sale. Paid or reserved orders are not
+              affected. The seller is emailed the reason.
             </ReasonButton>
           </Space>
         ) : null,

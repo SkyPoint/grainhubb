@@ -1,5 +1,26 @@
 import { z } from "zod";
 import { phoneField } from "@/features/auth/schemas";
+import { SELLER_TYPES } from "@/lib/constants/enums";
+
+const HTTP_PREFIX = /^https?:\/\//i;
+
+/** Normalises to an absolute http(s) URL; a bare "example.com" gets https://. */
+const websiteField = z
+  .string()
+  .trim()
+  .max(200)
+  .transform((v) => v || undefined)
+  .optional()
+  .refine((v) => {
+    if (!v) return true;
+    try {
+      const u = new URL(HTTP_PREFIX.test(v) ? v : `https://${v}`);
+      return (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".");
+    } catch {
+      return false;
+    }
+  }, "Enter a valid website address")
+  .transform((v) => (v && !HTTP_PREFIX.test(v) ? `https://${v}` : v));
 
 const optionalText = (max: number) =>
   z
@@ -15,6 +36,9 @@ export const farmerProfileSchema = z.object({
   role: z.literal("FARMER"),
   fullName: requiredText("Full name"),
   farmName: optionalText(120),
+  sellerType: z.enum(SELLER_TYPES).optional(),
+  listedAsSellerOnly: z.boolean().optional(),
+  isOrganic: z.boolean().optional(),
   phone: phoneField,
   addressLine: optionalText(160),
   city: optionalText(80),
@@ -25,6 +49,9 @@ export const buyerProfileSchema = z.object({
   role: z.literal("BUYER"),
   fullName: requiredText("Full name"),
   companyName: optionalText(120),
+  websiteUrl: websiteField.optional(),
+  showOnMap: z.boolean().optional(),
+  isOrganic: z.boolean().optional(),
   phone: phoneField,
   city: optionalText(80),
   state: optionalText(40),

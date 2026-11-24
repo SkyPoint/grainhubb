@@ -2,10 +2,23 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AutoComplete, Button, Col, Form, Input, InputNumber, Row, Space } from "antd";
+import {
+  Alert,
+  AutoComplete,
+  Button,
+  Col,
+  Divider,
+  Form,
+  Input,
+  InputNumber,
+  Row,
+  Space,
+} from "antd";
 import { createListingAction, updateListingAction } from "../actions";
 import { applyFieldErrors } from "@/features/auth/components/form-utils";
 import { COMMODITY_SUGGESTIONS, GRADE_SUGGESTIONS } from "@/lib/constants/commodities";
+import { isHay } from "@/lib/domain/units";
+import { BALE_TYPES, HAY_TYPES } from "@/lib/constants/labels";
 
 export interface ListingFormValues {
   commodityType: string;
@@ -13,6 +26,13 @@ export interface ListingFormValues {
   totalQuantity: number;
   askingPricePerBushel: number;
   minPurchaseQuantity?: number | null;
+  testWeight?: number | null;
+  moisturePct?: number | null;
+  proteinPct?: number | null;
+  dockagePct?: number | null;
+  hayType?: string | null;
+  baleType?: string | null;
+  baleCount?: number | null;
   location: string;
   pickupAvailability: string;
   notes?: string;
@@ -40,6 +60,9 @@ export function ListingForm({ mode, listingId, initial, locked, backHref }: Prop
   const [form] = Form.useForm<ListingFormValues>();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const hay = isHay(Form.useWatch("commodityType", form));
+  const unit = hay ? "ton" : "bushel";
+  const unitShort = hay ? "tons" : "bu";
 
   async function onFinish(values: ListingFormValues) {
     setSaving(true);
@@ -77,7 +100,7 @@ export function ListingForm({ mode, listingId, initial, locked, backHref }: Prop
           type="info"
           showIcon
           style={{ marginBottom: 16 }}
-          title="Commodity, grade and quantity are locked because bushels are already reserved or sold."
+          title="Commodity, grade and quantity are locked because quantity is already reserved or sold."
         />
       )}
       <Row gutter={16}>
@@ -102,13 +125,17 @@ export function ListingForm({ mode, listingId, initial, locked, backHref }: Prop
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item name="totalQuantity" label="Quantity (bushels)" rules={required("Quantity")}>
+          <Form.Item
+            name="totalQuantity"
+            label={`Quantity (${hay ? "tons" : "bushels"})`}
+            rules={required("Quantity")}
+          >
             <InputNumber
               min={0}
               precision={3}
               style={{ width: "100%" }}
               disabled={locked}
-              suffix="bu"
+              suffix={unitShort}
               inputMode="decimal"
             />
           </Form.Item>
@@ -116,7 +143,7 @@ export function ListingForm({ mode, listingId, initial, locked, backHref }: Prop
         <Col xs={24} md={12}>
           <Form.Item
             name="askingPricePerBushel"
-            label="Asking price per bushel"
+            label={`Asking price per ${unit}`}
             rules={required("Price")}
           >
             <InputNumber
@@ -133,13 +160,13 @@ export function ListingForm({ mode, listingId, initial, locked, backHref }: Prop
           <Form.Item
             name="minPurchaseQuantity"
             label="Minimum purchase per order (optional)"
-            tooltip="Buyers must buy at least this many bushels, unless they take everything that is left."
+            tooltip="Buyers must buy at least this quantity, unless they take everything that is left."
           >
             <InputNumber
               min={0}
               precision={3}
               style={{ width: "100%" }}
-              suffix="bu"
+              suffix={unitShort}
               inputMode="decimal"
             />
           </Form.Item>
@@ -158,6 +185,77 @@ export function ListingForm({ mode, listingId, initial, locked, backHref }: Prop
             <Input placeholder="e.g. Weekdays 7am-5pm" autoComplete="off" />
           </Form.Item>
         </Col>
+        {hay && (
+          <>
+            <Col xs={24}>
+              <Divider titlePlacement="start" style={{ marginTop: 0 }}>
+                Hay details
+              </Divider>
+            </Col>
+            <Col xs={24} md={8}>
+              <Form.Item name="hayType" label="Hay type (optional)">
+                <AutoComplete
+                  options={suggest(HAY_TYPES)}
+                  placeholder="e.g. Alfalfa"
+                  filterOption={matches}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={8}>
+              <Form.Item name="baleType" label="Bale type / size (optional)">
+                <AutoComplete
+                  options={suggest(BALE_TYPES)}
+                  placeholder="e.g. Round (5x6)"
+                  filterOption={matches}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={8}>
+              <Form.Item
+                name="baleCount"
+                label="Number of bales (optional)"
+                tooltip="Quantity above is in tons; add the bale count if buyers ask for it."
+              >
+                <InputNumber min={0} precision={0} style={{ width: "100%" }} inputMode="numeric" />
+              </Form.Item>
+            </Col>
+          </>
+        )}
+        <Col xs={24}>
+          <Divider titlePlacement="start" style={{ marginTop: 0 }}>
+            Specifications (optional)
+          </Divider>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="Specs you enter are shown to buyers as Self-reported. Listings with no specs show as Not verified. Sample-tested or officially-inspected labels are applied by GrainHubb after testing or documentation."
+          />
+        </Col>
+        {!hay && (
+          <Col xs={12} md={6}>
+            <Form.Item name="testWeight" label="Test weight (lb/bu)">
+              <InputNumber min={0} max={100} precision={2} style={{ width: "100%" }} />
+            </Form.Item>
+          </Col>
+        )}
+        <Col xs={12} md={6}>
+          <Form.Item name="moisturePct" label="Moisture (%)">
+            <InputNumber min={0} max={100} precision={2} style={{ width: "100%" }} />
+          </Form.Item>
+        </Col>
+        <Col xs={12} md={6}>
+          <Form.Item name="proteinPct" label="Protein (%)">
+            <InputNumber min={0} max={100} precision={2} style={{ width: "100%" }} />
+          </Form.Item>
+        </Col>
+        {!hay && (
+          <Col xs={12} md={6}>
+            <Form.Item name="dockagePct" label="Dockage (%)">
+              <InputNumber min={0} max={100} precision={2} style={{ width: "100%" }} />
+            </Form.Item>
+          </Col>
+        )}
         <Col xs={24}>
           <Form.Item name="notes" label="Notes (optional)" style={{ marginBottom: 32 }}>
             <Input.TextArea rows={4} maxLength={1000} showCount />

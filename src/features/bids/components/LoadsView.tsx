@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Card, Descriptions, Empty, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { formatBushels, formatDate } from "@/lib/format";
+import { formatDate, formatQtyFor } from "@/lib/format";
 import type { TransportLoadView } from "@/server/services/transport-selection";
 
 const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
@@ -42,7 +42,11 @@ export function LoadsView({
         </div>
       ),
     },
-    { title: "Quantity", responsive: ["sm"], render: (_: unknown, r) => formatBushels(r.quantity) },
+    {
+      title: "Quantity",
+      responsive: ["sm"],
+      render: (_: unknown, r) => formatQtyFor(r.listing.commodityType, r.quantity),
+    },
     { title: "Pickup", responsive: ["md"], render: (_: unknown, r) => r.listing.location },
     {
       title: "Delivery",
@@ -114,7 +118,11 @@ export function LoadDetail({ load }: { load: TransportLoadView }) {
             size="small"
             column={{ xs: 1, md: 2 }}
             items={[
-              { key: "q", label: "Bushels purchased", children: formatBushels(load.quantity) },
+              {
+                key: "q",
+                label: "Quantity purchased",
+                children: formatQtyFor(load.listing.commodityType, load.quantity),
+              },
               { key: "l", label: "Pickup location", children: load.listing.location },
               { key: "a", label: "Pickup availability", children: load.listing.pickupAvailability },
               { key: "d", label: "Delivery address", children: deliveryAddress || "-" },

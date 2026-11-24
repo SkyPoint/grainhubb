@@ -41,7 +41,7 @@ export function CancelListingButton({
       title={remainder ? "Cancel the unpurchased portion?" : "Cancel this listing?"}
       description={
         remainder
-          ? "Bushels already purchased or reserved are not affected. The rest comes off sale and pending offers are closed."
+          ? "Quantity already purchased or reserved are not affected. The rest comes off sale and pending offers are closed."
           : "Buyers will no longer see it, and pending offers and transport bids will be closed."
       }
       okText={remainder ? "Cancel unpurchased portion" : "Cancel listing"}

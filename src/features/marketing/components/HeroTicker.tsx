@@ -1,6 +1,7 @@
 import styles from "../marketing.module.css";
 import { loadSnapshot } from "../data";
-import { bushelsLabel, plural, priceLabel } from "../format";
+import { formatQtyFor } from "@/lib/format";
+import { plural, priceLabel } from "../format";
 
 interface Quote {
   key: string;
@@ -85,7 +86,7 @@ export async function HeroTicker() {
     const quotes = snap.listings.map((l) => ({
       key: l.id,
       name: l.commodity,
-      meta: `${l.grade} · ${bushelsLabel(l.availableBushels)}`,
+      meta: `${l.grade} · ${formatQtyFor(l.commodity, l.availableBushels)}`,
       price: priceLabel(l.pricePerBushel),
     }));
     return <TickerBand quotes={quotes} label={`Live · ${plural(snap.openListings, "listing")}`} />;

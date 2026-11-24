@@ -5,8 +5,10 @@ import { DomainError } from "../errors";
 import { offersClosed } from "./events";
 import { planListingCancellation } from "@/lib/domain/rules";
 import { deriveListingStatus, isOpenForSale, type Inventory } from "@/lib/domain/inventory";
+import { geocodePlace } from "../integrations/geocode";
+import { isHay, unitFor } from "@/lib/domain/units";
 import { dec, toQuantity, toUnitPrice } from "@/lib/money/decimal";
-import type { ListingStatus } from "@/lib/constants/enums";
+import type { ListingStatus, SellerType, SpecStatus } from "@/lib/constants/enums";
 import type {
   FarmerListQuery,
   ListingFormInput,
@@ -23,6 +25,51 @@ export const toInventory = (row: ListingRow): Inventory => ({
   sold: row.soldQuantity,
 });
 
+const num = (v: number | undefined) => (v === undefined ? null : v.toFixed(2));
+
+/** Spec-sheet and hay columns derived from the form. */
+function detailColumns(input: ListingFormInput) {
+  const hay = isHay(input.commodityType);
+  return {
+    quantityUnit: unitFor(input.commodityType),
+    testWeight: hay ? null : num(input.testWeight),
+    moisturePct: num(input.moisturePct),
+    proteinPct: num(input.proteinPct),
+    dockagePct: hay ? null : num(input.dockagePct),
+    hayType: hay ? (input.hayType ?? null) : null,
+    baleType: hay ? (input.baleType ?? null) : null,
+    baleCount: hay ? (input.baleCount ?? null) : null,
+  };
+}
+
+const hasSpecs = (d: ReturnType<typeof detailColumns>) =>
+  [d.testWeight, d.moisturePct, d.proteinPct, d.dockagePct].some((v) => v !== null);
+
+/**
+ * The seller's own edits only ever produce NOT_VERIFIED or SELF_REPORTED. A tested / inspected
+ * status survives only while the spec numbers are unchanged; changing them drops it back to
+ * self-reported, since the confirmed numbers are no longer the ones shown.
+ */
+function nextSpecStatus(prev: ListingRow | null, d: ReturnType<typeof detailColumns>) {
+  if (!hasSpecs(d))
+    return {
+      specStatus: "NOT_VERIFIED" as const,
+      specVerifiedAt: null,
+      specVerificationNote: null,
+    };
+  if (
+    prev &&
+    (prev.specStatus === "SAMPLE_TESTED" || prev.specStatus === "OFFICIALLY_INSPECTED") &&
+    prev.testWeight === d.testWeight &&
+    prev.moisturePct === d.moisturePct &&
+    prev.proteinPct === d.proteinPct &&
+    prev.dockagePct === d.dockagePct
+  ) {
+    return {};
+  }
+  return { specStatus: "SELF_REPORTED" as const, specVerifiedAt: null, specVerificationNote: null };
+}
+
 const notFound = () => new DomainError("NOT_FOUND", "Listing not found");
 
 // ------------------------------------------------------------------ farmer commands
@@ -35,9 +82,15 @@ export async function createListing(
   opts: { requireApproval: boolean },
 ): Promise<ListingRow> {
   const qty = toQuantity(input.totalQuantity);
+  const details = detailColumns(input);
+  const point = await geocodePlace(input.location);
   const [row] = await db
     .insert(s.listings)
     .values({
+      ...details,
+      lat: point ? String(point.lat) : null,
+      lng: point ? String(point.lng) : null,
+      ...nextSpecStatus(null, details),
       farmerProfileId,
       commodityType: input.commodityType,
       gradeQuality: input.gradeQuality,
@@ -65,6 +118,7 @@ export async function updateListing(
   listingId: string,
   input: ListingFormInput,
 ): Promise<ListingRow> {
+  const point = await geocodePlace(input.location);
   return db.transaction(async (tx) => {
     const [row] = await tx
       .select()
@@ -89,7 +143,7 @@ export async function updateListing(
 
     if (hasActivity) {
       const locked: Record<string, string> = {};
-      const msg = "Cannot be changed after bushels are reserved or sold";
+      const msg = "Cannot be changed after quantity is reserved or sold";
       if (input.commodityType !== row.commodityType) locked.commodityType = msg;
       if (input.gradeQuality !== row.gradeQuality) locked.gradeQuality = msg;
       if (newQty !== row.totalQuantity) locked.totalQuantity = msg;
@@ -98,9 +152,13 @@ export async function updateListing(
       }
     }
 
+    const details = detailColumns(input);
     const [updated] = await tx
       .update(s.listings)
       .set({
+        ...details,
+        ...nextSpecStatus(row, details),
+        ...(point && { lat: String(point.lat), lng: String(point.lng) }),
         commodityType: input.commodityType,
         gradeQuality: input.gradeQuality,
         ...(hasActivity ? {} : { totalQuantity: newQty, availableQuantity: newQty }),
@@ -277,6 +335,17 @@ export interface MarketplaceListing {
   minPurchaseQuantity: string | null;
   status: ListingStatus;
   createdAt: Date;
+  quantityUnit: "BUSHEL" | "TON";
+  testWeight: string | null;
+  moisturePct: string | null;
+  proteinPct: string | null;
+  dockagePct: string | null;
+  specStatus: SpecStatus;
+  specVerifiedAt: Date | null;
+  specVerificationNote: string | null;
+  hayType: string | null;
+  baleType: string | null;
+  baleCount: number | null;
   /**
    * Seller details the farmer put on the platform. The client confirmed these are publicly visible
    * to signed-in users. The account email and password data are never included.
@@ -287,6 +356,10 @@ export interface MarketplaceListing {
     farmName: string | null;
     city: string | null;
     state: string | null;
+    /** Non-farmer sellers (and farmers who opt in) appear as a plain "Seller". */
+    sellerType: SellerType;
+    listedAsSellerOnly: boolean;
+    isOrganic: boolean;
   };
 }
 
@@ -304,6 +377,20 @@ const marketplaceColumns = {
   minPurchaseQuantity: s.listings.minPurchaseQuantity,
   status: s.listings.status,
   createdAt: s.listings.createdAt,
+  quantityUnit: s.listings.quantityUnit,
+  testWeight: s.listings.testWeight,
+  moisturePct: s.listings.moisturePct,
+  proteinPct: s.listings.proteinPct,
+  dockagePct: s.listings.dockagePct,
+  specStatus: s.listings.specStatus,
+  specVerifiedAt: s.listings.specVerifiedAt,
+  specVerificationNote: s.listings.specVerificationNote,
+  hayType: s.listings.hayType,
+  baleType: s.listings.baleType,
+  baleCount: s.listings.baleCount,
+  sellerType: s.farmerProfiles.sellerType,
+  listedAsSellerOnly: s.farmerProfiles.listedAsSellerOnly,
+  isOrganic: s.farmerProfiles.isOrganic,
   farmName: s.farmerProfiles.farmName,
   fullName: s.farmerProfiles.fullName,
   city: s.farmerProfiles.city,
@@ -315,13 +402,25 @@ type MarketplaceRaw = Omit<MarketplaceListing, "seller"> & {
   fullName: string;
   city: string | null;
   state: string | null;
+  sellerType: SellerType;
+  listedAsSellerOnly: boolean;
+  isOrganic: boolean;
 };
 
 function toMarketplaceListing(r: MarketplaceRaw): MarketplaceListing {
-  const { farmName, fullName, city, state, ...rest } = r;
+  const { farmName, fullName, city, state, sellerType, listedAsSellerOnly, isOrganic, ...rest } = r;
   return {
     ...rest,
-    seller: { name: farmName || fullName, fullName, farmName, city, state },
+    seller: {
+      name: farmName || fullName,
+      fullName,
+      farmName,
+      city,
+      state,
+      sellerType,
+      listedAsSellerOnly,
+      isOrganic,
+    },
   };
 }
 

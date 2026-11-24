@@ -8,7 +8,7 @@ import { PlusOutlined } from "@ant-design/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag, humanize } from "@/components/ui/StatusTag";
 import { LISTING_STATUSES, type ListingStatus } from "@/lib/constants/enums";
-import { formatBushels, formatDate, formatPricePerBushel } from "@/lib/format";
+import { formatDate, formatQty, formatPricePerUnit } from "@/lib/format";
 
 export interface FarmerListingRow {
   id: string;
@@ -20,6 +20,7 @@ export interface FarmerListingRow {
   location: string;
   status: ListingStatus;
   createdAt: Date;
+  quantityUnit?: "BUSHEL" | "TON";
 }
 
 interface Props {
@@ -60,12 +61,12 @@ export function FarmerListingsView({ rows, total, page, pageSize, status, counts
       title: "Available / Total",
       responsive: ["sm"],
       render: (_: unknown, r) =>
-        `${formatBushels(r.availableQuantity)} / ${formatBushels(r.totalQuantity)}`,
+        `${formatQty(r.availableQuantity, r.quantityUnit)} / ${formatQty(r.totalQuantity, r.quantityUnit)}`,
     },
     {
       title: "Price",
       dataIndex: "askingPricePerBushel",
-      render: (v: string) => formatPricePerBushel(v),
+      render: (v: string, r) => formatPricePerUnit(v, r.quantityUnit),
     },
     { title: "Location", dataIndex: "location", responsive: ["lg"] },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },

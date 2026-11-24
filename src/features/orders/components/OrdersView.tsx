@@ -7,7 +7,7 @@ import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag, humanize } from "@/components/ui/StatusTag";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/constants/enums";
-import { formatBushels, formatDate } from "@/lib/format";
+import { formatDate, formatQtyFor } from "@/lib/format";
 
 export interface OrderRowView {
   order: {
@@ -71,7 +71,7 @@ export function OrdersView({ role, rows, total, page, pageSize, status, counts }
     {
       title: "Quantity",
       responsive: ["sm"],
-      render: (_: unknown, r) => formatBushels(r.order.purchasedQuantity),
+      render: (_: unknown, r) => formatQtyFor(r.listing.commodityType, r.order.purchasedQuantity),
     },
     { title: "Total", render: (_: unknown, r) => <strong>{usd(r.order.checkoutTotal)}</strong> },
     { title: "Order", render: (_: unknown, r) => <StatusTag status={r.order.orderStatus} /> },

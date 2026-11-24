@@ -16,8 +16,10 @@ import {
   resolvePaymentIssue,
   retryEmail,
   setUserStatus,
+  setBuyerVerification,
+  setListingSpecStatus,
 } from "@/server/services/admin";
-import { uuidSchema } from "@/features/listings/schemas";
+import { setSpecStatusSchema, uuidSchema } from "@/features/listings/schemas";
 import { getPaymentProvider } from "@/server/integrations/payment";
 
 const reason = z.string().trim().min(3, "Please give a short reason").max(500);
@@ -40,6 +42,46 @@ export async function setUserStatusAction(raw: unknown): Promise<ActionResult> {
       handler: async ({ input, user }) => {
         await setUserStatus(db, admin(user), input.userId, input.status, input.reason);
         revalidatePath("/admin/users");
+        return undefined;
+      },
+    },
+    raw,
+  );
+}
+
+export async function setBuyerVerificationAction(raw: unknown): Promise<ActionResult> {
+  return runAction(
+    {
+      schema: z.object({
+        userId: uuidSchema,
+        verified: z.boolean(),
+        scope: z.string().trim().min(3, "Say what was checked").max(300).optional(),
+      }),
+      ...base,
+      handler: async ({ input, user }) => {
+        if (input.verified && !input.scope) {
+          throw new DomainError("SCOPE_REQUIRED", "Say what was checked", {
+            reason: "Say what was checked",
+          });
+        }
+        await setBuyerVerification(db, admin(user), input.userId, input.verified, input.scope);
+        revalidatePath("/admin/users");
+        return undefined;
+      },
+    },
+    raw,
+  );
+}
+
+export async function setSpecStatusAction(raw: unknown): Promise<ActionResult> {
+  return runAction(
+    {
+      schema: setSpecStatusSchema,
+      ...base,
+      handler: async ({ input, user }) => {
+        await setListingSpecStatus(db, admin(user), input.listingId, input.status, input.note);
+        revalidatePath("/admin/listings");
+        revalidatePath("/buyer/marketplace");
         return undefined;
       },
     },

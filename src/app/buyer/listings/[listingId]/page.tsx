@@ -25,6 +25,7 @@ export default async function BuyerListingPage({
           availableQuantity={listing.availableQuantity}
           platformFeePercent={purchaseOptions().platformFeePercent}
           minPurchaseQuantity={listing.minPurchaseQuantity}
+          unit={listing.quantityUnit}
         />
       )}
     />

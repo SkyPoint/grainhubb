@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import styles from "../marketing.module.css";
 import { loadSnapshot } from "../data";
-import { bushelsLabel, priceLabel } from "../format";
+import { perUnit } from "@/lib/domain/units";
+import { formatQtyFor } from "@/lib/format";
+import { priceLabel } from "../format";
 import { CardIcon, ListIcon, TagIcon, UserIcon } from "./icons";
 import { ROLE_DASHBOARD_LABEL, ROLE_HOME } from "@/lib/permissions/roles";
 import type { Viewer } from "../viewer";
@@ -144,8 +146,8 @@ export function HowItWorks() {
 async function LiveRoleShowcase() {
   const snap = await loadSnapshot();
   const rows = snap?.listings.map((l) => ({
-    label: `${l.commodity} · ${l.grade} · ${bushelsLabel(l.availableBushels)}`,
-    value: `${priceLabel(l.pricePerBushel)}/bu`,
+    label: `${l.commodity} · ${l.grade} · ${formatQtyFor(l.commodity, l.availableBushels)}`,
+    value: `${priceLabel(l.pricePerBushel)}/${perUnit(l.commodity)}`,
     tone: "ink" as const,
   }));
   return <RoleShowcase buyerRows={rows && rows.length > 0 ? rows : undefined} />;

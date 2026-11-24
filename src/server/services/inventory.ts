@@ -46,9 +46,7 @@ export async function lockListing(tx: Tx, listingId: string, t?: MaybeTracer): P
 function mapInventoryError(err: unknown): never {
   if (err instanceof InventoryError) {
     const message =
-      err.code === "INSUFFICIENT_QUANTITY"
-        ? "Not enough bushels are available any more"
-        : err.message;
+      err.code === "INSUFFICIENT_QUANTITY" ? "Not enough is available any more" : err.message;
     throw new DomainError(err.code, message);
   }
   throw err;

@@ -6,7 +6,7 @@ import { Button, Card, Descriptions, Empty, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
-import { formatBushels, formatDate } from "@/lib/format";
+import { formatDate, formatQty } from "@/lib/format";
 import type { FreightLoad, FreightLoadRow } from "@/server/services/bids";
 
 const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
@@ -39,7 +39,10 @@ export function FreightLoadsView({
         </Link>
       ),
     },
-    { title: "Bushels", render: (_: unknown, r) => formatBushels(r.load.quantity) },
+    {
+      title: "Quantity",
+      render: (_: unknown, r) => formatQty(r.load.quantity, r.load.quantityUnit),
+    },
     {
       // The route is what carriers price, so it is shown at every screen size.
       title: "Route",
@@ -121,7 +124,11 @@ export function FreightLoadSummary({ load }: { load: FreightLoad }) {
             label: "Grain",
             children: `${load.commodityType} (${load.gradeQuality})`,
           },
-          { key: "q", label: "Bushels", children: formatBushels(load.quantity) },
+          {
+            key: "q",
+            label: "Quantity",
+            children: `${formatQty(load.quantity, load.quantityUnit)} (about ${(load.approxWeightLb / 2000).toLocaleString("en-US", { maximumFractionDigits: 1 })} tons / ${(load.approxWeightLb / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })} cwt)`,
+          },
           { key: "p", label: "Pickup", children: load.pickupLocation },
           { key: "pa", label: "Pickup availability", children: load.pickupAvailability },
           { key: "d", label: "Delivery", children: destinationText(load.destination) },

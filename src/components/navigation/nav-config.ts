@@ -15,7 +15,14 @@ export type NavIcon =
   | "reviews"
   | "mail"
   | "audit"
-  | "site";
+  | "site"
+  | "community"
+  | "messages"
+  | "map"
+  | "help"
+  | "samples"
+  | "reports"
+  | "prospects";
 
 export interface NavItem {
   key: string;
@@ -34,6 +41,19 @@ export const SITE_NAV_ITEM: NavItem = {
   icon: "site",
   group: "Website",
 };
+
+const COMMUNITY: NavItem[] = [
+  {
+    key: "community",
+    label: "Discussion",
+    href: "/community",
+    icon: "community",
+    group: "Community",
+  },
+  { key: "messages", label: "Messages", href: "/messages", icon: "messages", group: "Community" },
+  { key: "map", label: "Map", href: "/map", icon: "map", group: "Community" },
+  { key: "help", label: "How it works", href: "/help", icon: "help", group: "Community" },
+];
 
 /** Only routes that exist are listed; later phases append Listings, Offers, Orders, Bids... */
 export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
@@ -54,6 +74,14 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
     },
     { key: "offers", label: "Offers", href: "/farmer/offers", icon: "offers", group: "Selling" },
     { key: "orders", label: "Orders", href: "/farmer/orders", icon: "orders", group: "Selling" },
+    {
+      key: "samples",
+      label: "Sample kits",
+      href: "/farmer/samples",
+      icon: "samples",
+      group: "Selling",
+    },
+    ...COMMUNITY,
     { key: "profile", label: "Profile", href: "/account/profile", icon: "user", group: "Account" },
   ],
   BUYER: [
@@ -80,6 +108,7 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
       icon: "loads",
       group: "Buying",
     },
+    ...COMMUNITY,
     { key: "profile", label: "Profile", href: "/account/profile", icon: "user", group: "Account" },
   ],
   TRANSPORT: [
@@ -105,6 +134,7 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
       icon: "orders",
       group: "Hauling",
     },
+    ...COMMUNITY,
     { key: "profile", label: "Profile", href: "/account/profile", icon: "user", group: "Account" },
   ],
   ADMIN: [
@@ -133,6 +163,28 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
       icon: "reviews",
       group: "Marketplace",
     },
+    {
+      key: "samples",
+      label: "Sample kits",
+      href: "/admin/samples",
+      icon: "samples",
+      group: "Marketplace",
+    },
+    {
+      key: "reports",
+      label: "Reports",
+      href: "/admin/reports",
+      icon: "reports",
+      group: "Marketplace",
+    },
+    {
+      key: "prospects",
+      label: "Outreach tracker",
+      href: "/admin/prospects",
+      icon: "prospects",
+      group: "Marketplace",
+    },
+    ...COMMUNITY,
     {
       key: "payments",
       label: "Payments",

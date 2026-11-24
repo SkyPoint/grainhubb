@@ -47,6 +47,11 @@ export default async function FreightLoadPage({
           orderId={load.orderId}
           loadOpen={load.open}
           bid={myBid}
+          basis={{
+            commodity: load.commodityType,
+            quantity: load.quantity,
+            unit: load.quantityUnit,
+          }}
           otherBidCount={Math.max(0, load.liveBidCount - (mineLive ? 1 : 0))}
         />
       </div>

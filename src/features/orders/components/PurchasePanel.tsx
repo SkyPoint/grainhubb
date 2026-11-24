@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Descriptions, Form, InputNumber, Tabs, Typography } from "antd";
 import { applyFieldErrors } from "@/features/auth/components/form-utils";
 import { calculateCheckout } from "@/lib/domain/rules";
-import { formatBushels, formatPricePerBushel } from "@/lib/format";
+import { formatPricePerUnit, formatQty } from "@/lib/format";
 import { directPurchaseAction, submitOfferAction } from "../actions";
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   platformFeePercent: number;
   /** Seller-set minimum bushels per purchase (null = none). */
   minPurchaseQuantity: string | null;
+  /** Grain is sold by the bushel, hay by the ton. */
+  unit?: "BUSHEL" | "TON";
 }
 
 const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
@@ -23,12 +25,17 @@ const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFracti
 export function PurchasePanel({
   listingId,
   askingPricePerBushel,
+  unit = "BUSHEL",
   availableQuantity,
   platformFeePercent,
   minPurchaseQuantity,
 }: Props) {
   const router = useRouter();
   const [buyForm] = Form.useForm<{ quantity?: number }>();
+  const unitWord =
+    unit === "TON"
+      ? { plural: "tons", singular: "ton", short: "tons" }
+      : { plural: "bushels", singular: "bushel", short: "bu" };
   const [offerForm] = Form.useForm<{ pricePerBushel?: number; quantity?: number }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,22 +102,22 @@ export function PurchasePanel({
                 style={{ maxWidth: 460 }}
               >
                 <Typography.Paragraph type="secondary">
-                  Asking price {formatPricePerBushel(askingPricePerBushel)}. You can buy all or part
-                  of the {formatBushels(availableQuantity)} available. The bushels are reserved for
-                  you while you complete checkout.
+                  Asking price {formatPricePerUnit(askingPricePerBushel, unit)}. You can buy all or
+                  part of the {formatQty(availableQuantity, unit)} available. The {unitWord.plural}{" "}
+                  are reserved for you while you complete checkout.
                   {minPurchaseQuantity &&
-                    ` Minimum purchase: ${formatBushels(minPurchaseQuantity)}, or everything that is left.`}
+                    ` Minimum purchase: ${formatQty(minPurchaseQuantity, unit)}, or everything that is left.`}
                 </Typography.Paragraph>
                 <Form.Item
                   name="quantity"
-                  label="Quantity (bushels)"
+                  label={`Quantity (${unitWord.plural})`}
                   rules={[{ required: true, message: "Enter a quantity" }]}
                 >
                   <InputNumber
                     min={0}
                     max={Number(availableQuantity)}
                     precision={3}
-                    suffix="bu"
+                    suffix={unitWord.short}
                     style={{ width: "100%" }}
                     inputMode="decimal"
                   />
@@ -167,13 +174,13 @@ export function PurchasePanel({
                 style={{ maxWidth: 460 }}
               >
                 <Typography.Paragraph type="secondary">
-                  Offer below the {formatPricePerBushel(askingPricePerBushel)} asking price. Nothing
-                  is reserved until the seller accepts. There are no counteroffers: the seller
-                  accepts or declines.
+                  Offer below the {formatPricePerUnit(askingPricePerBushel, unit)} asking price.
+                  Nothing is reserved until the seller accepts. There are no counteroffers: the
+                  seller accepts or declines.
                 </Typography.Paragraph>
                 <Form.Item
                   name="pricePerBushel"
-                  label="Your price per bushel"
+                  label={`Your price per ${unitWord.singular}`}
                   rules={[{ required: true, message: "Enter your price" }]}
                 >
                   <InputNumber
@@ -188,14 +195,14 @@ export function PurchasePanel({
                 </Form.Item>
                 <Form.Item
                   name="quantity"
-                  label="Quantity (bushels)"
+                  label={`Quantity (${unitWord.plural})`}
                   rules={[{ required: true, message: "Enter a quantity" }]}
                 >
                   <InputNumber
                     min={0}
                     max={Number(availableQuantity)}
                     precision={3}
-                    suffix="bu"
+                    suffix={unitWord.short}
                     style={{ width: "100%" }}
                     inputMode="decimal"
                   />
