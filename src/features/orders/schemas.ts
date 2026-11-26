@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { OFFER_STATUSES, ORDER_STATUSES } from "@/lib/constants/enums";
 import { uuidSchema } from "@/features/listings/schemas";
+import { paymentDetailsSchema } from "./payment-details";
 
 const decimals = (max: number) => (v: number) => {
   const s = v.toString();
@@ -83,11 +84,7 @@ export const offerListQuerySchema = z.object({
 /** The invoice amount is never sent from the browser: the server uses the order's grain total. */
 export const sendInvoiceSchema = z.object({
   orderId: uuidSchema,
-  paymentInstructions: z
-    .string()
-    .trim()
-    .min(10, "Tell the buyer how to pay you (bank details, cheque, etc.)")
-    .max(1000, "Keep this under 1000 characters"),
+  payment: paymentDetailsSchema,
   dueDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date")

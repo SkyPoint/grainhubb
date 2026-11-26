@@ -9,6 +9,7 @@ import {
   respondOfferSchema,
   sendInvoiceSchema,
 } from "./schemas";
+import { formatPaymentInstructions } from "./payment-details";
 import { runAction, type ActionResult } from "@/server/actions/safe-action";
 import { purchaseOptionsForCheckout } from "@/server/config/purchase";
 import { db } from "@/server/db";
@@ -234,7 +235,7 @@ export async function sendInvoiceAction(raw: unknown): Promise<ActionResult> {
         const u = needUser(user);
         const profileId = await getFarmerProfileId(db, u.id);
         const { resent } = await sendInvoice(db, { profileId, userId: u.id }, input.orderId, {
-          paymentInstructions: input.paymentInstructions,
+          paymentInstructions: formatPaymentInstructions(input.payment),
           dueDate: input.dueDate,
         });
         await recordAudit(db, {

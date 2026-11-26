@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { OrdersAdminView } from "@/features/admin/components/AdminMarketViews";
-import { statusQuery } from "@/features/admin/schemas";
+import { ordersQuery } from "@/features/admin/schemas";
 import { firstParams } from "@/features/listings/schemas";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
@@ -15,7 +15,7 @@ export default async function AdminOrdersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireRole("ADMIN");
-  const q = statusQuery.parse(firstParams(await searchParams));
+  const q = ordersQuery.parse(firstParams(await searchParams));
   const res = await listOrders(db, q);
   return (
     <OrdersAdminView
@@ -24,6 +24,7 @@ export default async function AdminOrdersPage({
       page={res.page}
       pageSize={res.pageSize}
       status={q.status}
+      view={q.view}
     />
   );
 }

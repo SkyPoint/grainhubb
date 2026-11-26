@@ -26,6 +26,11 @@ export const reviewsQuery = z.object({
 });
 export const pageQuery = z.object({ page });
 export const auditQuery = z.object({ page, action: text });
+export const ordersQuery = z.object({
+  page,
+  status: z.string().trim().max(30).optional().catch(undefined),
+  view: z.enum(["in_process", "settled", "fee_unpaid"]).optional().catch(undefined),
+});
 export const statusQuery = z.object({
   page,
   status: z.string().trim().max(30).optional().catch(undefined),

@@ -1,6 +1,6 @@
 "use client";
 
-import { Empty, Select, Table } from "antd";
+import { Empty, Segmented, Select, Table, Tag } from "antd";
 import { perUnit } from "@/lib/domain/units";
 import { CloseCircleOutlined, CloseOutlined, RollbackOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
@@ -10,6 +10,7 @@ import { Toolbar } from "@/components/ui/Toolbar";
 import { ListIcon, TagIcon, TruckIcon } from "@/components/ui/icons";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatDate, formatQtyFor } from "@/lib/format";
+import { SETTLEMENT_COLOR, SETTLEMENT_LABEL } from "@/lib/domain/settlement";
 import type { AdminBidRow, AdminOfferRow, AdminOrderRow } from "@/server/services/admin";
 import { cancelOfferAdminAction, cancelOrderAdminAction, withdrawBidAdminAction } from "../actions";
 import { ReasonButton } from "./ReasonButton";
@@ -53,12 +54,15 @@ function StatusFilter({
     </Toolbar>
   );
 }
+const day = (d: Date | null) => (d ? formatDate(d) : "-");
+
 export function OrdersAdminView({
   rows,
   status,
+  view,
   ...p
-}: Paged & { rows: AdminOrderRow[]; status?: string }) {
-  const go = useFilters("/admin/orders", { status });
+}: Paged & { rows: AdminOrderRow[]; status?: string; view?: string }) {
+  const go = useFilters("/admin/orders", { status, view });
   const columns: ColumnsType<AdminOrderRow> = [
     {
       title: "Order",
@@ -83,14 +87,43 @@ export function OrdersAdminView({
       ),
     },
     { title: "Quantity", render: (_: unknown, r) => formatQtyFor(r.commodity, r.quantity) },
-    { title: "Total", render: (_: unknown, r) => money(r.checkoutTotal) },
+    {
+      title: "Grain total",
+      render: (_: unknown, r) => (
+        <div>
+          {money(r.commodityTotal)}
+          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>paid seller directly</div>
+        </div>
+      ),
+    },
+    {
+      title: "Platform fee",
+      render: (_: unknown, r) => (
+        <div>
+          {money(r.platformFeeAmount)}
+          <div style={{ fontSize: 12 }}>
+            <StatusTag status={r.paymentStatus} />
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Grain payment (buyer and seller)",
+      render: (_: unknown, r) => (
+        <div data-testid={`settlement-${r.orderNumber}`}>
+          <Tag color={SETTLEMENT_COLOR[r.settlement]}>{SETTLEMENT_LABEL[r.settlement]}</Tag>
+          {r.paymentStatus === "SUCCEEDED" && (
+            <div style={{ color: "var(--gh-text-2)", fontSize: 12, lineHeight: 1.6 }}>
+              <div>Invoice sent: {day(r.invoiceSentAt)}</div>
+              <div>Buyer paid: {day(r.buyerConfirmedPaidAt)}</div>
+              <div>Seller received: {day(r.sellerConfirmedPaidAt)}</div>
+            </div>
+          )}
+        </div>
+      ),
+    },
     { title: "Carrier", responsive: ["md"], render: (_: unknown, r) => r.carrier ?? "-" },
     { title: "Order", dataIndex: "orderStatus", render: (v: string) => <StatusTag status={v} /> },
-    {
-      title: "Payment",
-      dataIndex: "paymentStatus",
-      render: (v: string) => <StatusTag status={v} />,
-    },
     {
       title: "Date",
       dataIndex: "createdAt",
@@ -119,15 +152,35 @@ export function OrdersAdminView({
   ];
   return (
     <>
-      <PageHeader title="Orders" subtitle="Every order and its payment state." />
-      <StatusFilter
-        base="/admin/orders"
-        count={p.total}
-        noun="orders"
-        value={status}
-        label="Filter by order status"
-        options={["PENDING_PAYMENT", "PAID", "CANCELLED", "COMPLETED"]}
+      <PageHeader
+        title="Orders"
+        subtitle="Platform fee status, and where buyer and seller are on paying for the grain."
       />
+      <Toolbar count={p.total} noun="orders">
+        <Segmented
+          aria-label="Filter by settlement"
+          value={view ?? "all"}
+          onChange={(v) => go({ view: v === "all" ? undefined : String(v) })}
+          options={[
+            { value: "all", label: "All" },
+            { value: "in_process", label: "In process" },
+            { value: "settled", label: "Settled" },
+            { value: "fee_unpaid", label: "Fee unpaid" },
+          ]}
+        />
+        <Select
+          allowClear
+          placeholder="Order status"
+          aria-label="Filter by order status"
+          value={status}
+          style={{ width: 210 }}
+          onChange={(v) => go({ status: v })}
+          options={["PENDING_PAYMENT", "PAID", "CANCELLED", "COMPLETED"].map((o) => ({
+            value: o,
+            label: o.replace("_", " "),
+          }))}
+        />
+      </Toolbar>
       <Table<AdminOrderRow>
         rowKey="id"
         columns={columns}

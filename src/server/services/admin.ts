@@ -9,6 +9,7 @@ import type {
   ModerationStatus,
   UserRole,
 } from "@/lib/constants/enums";
+import { settlementStage, type SettlementStage } from "@/lib/domain/settlement";
 import { recordAudit } from "./audit";
 import { adminActed } from "./events";
 import { notify } from "./notifications";
@@ -817,18 +818,39 @@ export interface AdminOrderRow {
   buyerName: string;
   quantity: string;
   checkoutTotal: string;
+  commodityTotal: string;
+  platformFeeAmount: string;
   orderStatus: string;
   paymentStatus: string;
+  invoiceSentAt: Date | null;
+  buyerConfirmedPaidAt: Date | null;
+  sellerConfirmedPaidAt: Date | null;
+  /** Where the buyer and seller stand on the off-platform payment for the grain. */
+  settlement: SettlementStage;
   carrier: string | null;
   createdAt: Date;
 }
 
+/** "In process" = the platform fee is paid but buyer and seller have not both confirmed yet. */
+export type OrderView = "in_process" | "settled" | "fee_unpaid";
+
 export async function listOrders(
   db: Db,
-  q: { status?: string; page: number },
+  q: { status?: string; view?: OrderView; page: number },
 ): Promise<PageResult<AdminOrderRow>> {
-  const where = q.status ? sql`${s.orders.orderStatus} = ${q.status}` : undefined;
-  const [rows, [total]] = await Promise.all([
+  const viewFilter =
+    q.view === "in_process"
+      ? and(
+          eq(s.orders.paymentStatus, "SUCCEEDED"),
+          or(isNull(s.orders.buyerConfirmedPaidAt), isNull(s.orders.sellerConfirmedPaidAt)),
+        )
+      : q.view === "settled"
+        ? and(isNotNull(s.orders.buyerConfirmedPaidAt), isNotNull(s.orders.sellerConfirmedPaidAt))
+        : q.view === "fee_unpaid"
+          ? eq(s.orders.orderStatus, "PENDING_PAYMENT")
+          : undefined;
+  const where = and(q.status ? sql`${s.orders.orderStatus} = ${q.status}` : undefined, viewFilter);
+  const [found, [total]] = await Promise.all([
     db
       .select({
         id: s.orders.id,
@@ -838,8 +860,13 @@ export async function listOrders(
         buyerName: s.buyerProfiles.fullName,
         quantity: s.orders.purchasedQuantity,
         checkoutTotal: s.orders.checkoutTotal,
+        commodityTotal: s.orders.commodityTotal,
+        platformFeeAmount: s.orders.platformFeeAmount,
         orderStatus: s.orders.orderStatus,
         paymentStatus: s.orders.paymentStatus,
+        invoiceSentAt: s.orders.invoiceSentAt,
+        buyerConfirmedPaidAt: s.orders.buyerConfirmedPaidAt,
+        sellerConfirmedPaidAt: s.orders.sellerConfirmedPaidAt,
         carrier: s.transportCompanyProfiles.companyName,
         createdAt: s.orders.createdAt,
       })
@@ -861,6 +888,7 @@ export async function listOrders(
       .offset(offsetOf(q.page)),
     db.select({ n: count() }).from(s.orders).where(where),
   ]);
+  const rows = found.map((r) => ({ ...r, settlement: settlementStage(r) }));
   return { rows, total: total?.n ?? 0, page: q.page, pageSize: PAGE_SIZE };
 }
 
