@@ -23,11 +23,18 @@ export interface EmailTemplates {
   OFFER_DECLINED: { commodity: string; price: string; link: string };
   OFFER_CLOSED: { commodity: string; link: string };
   RESERVATION_EXPIRED: { commodity: string; orderNumber: number; link: string };
-  PAYMENT_CONFIRMED_BUYER: { commodity: string; orderNumber: number; total: string; link: string };
+  PAYMENT_CONFIRMED_BUYER: {
+    commodity: string;
+    orderNumber: number;
+    fee: string;
+    grainTotal: string;
+    link: string;
+  };
   PAYMENT_CONFIRMED_FARMER: {
     commodity: string;
     orderNumber: number;
     quantity: string;
+    grainTotal: string;
     link: string;
   };
   NEW_BID: { orderNumber: number; commodity: string; amount: string; link: string };
@@ -127,18 +134,22 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     cta: { label: "View order", href: p.link },
   }),
   PAYMENT_CONFIRMED_BUYER: (p) => ({
-    subject: `Payment confirmed - order GH-${p.orderNumber}`,
-    heading: "Payment confirmed",
+    subject: `Platform fee paid - order GH-${p.orderNumber}`,
+    heading: "Platform fee paid",
     lines: [
-      `We received your payment of ${p.total} for ${p.commodity}.`,
-      "Next, tell carriers where the grain is going to get freight quotes (or arrange your own), and review the seller.",
+      `We received your ${p.fee} platform fee for ${p.commodity}.`,
+      `The seller will now send you an invoice for the grain (${p.grainTotal}). Pay the seller directly; their contact details are on your order.`,
+      "You can also tell carriers where the grain is going to get freight quotes (or arrange your own), and review the seller.",
     ],
     cta: { label: "View order", href: p.link },
   }),
   PAYMENT_CONFIRMED_FARMER: (p) => ({
     subject: `Order GH-${p.orderNumber} has been paid`,
     heading: "You made a sale",
-    lines: [`A buyer paid for ${p.quantity} ${plural(p.commodity)} of ${p.commodity}.`],
+    lines: [
+      `A buyer has committed to ${p.quantity} ${plural(p.commodity)} of ${p.commodity}.`,
+      `Next step: send the buyer an invoice for ${p.grainTotal}. The buyer pays you directly, outside GrainHubb. Their contact details are on the order.`,
+    ],
     cta: { label: "View order", href: p.link },
   }),
   NEW_BID: (p) => ({

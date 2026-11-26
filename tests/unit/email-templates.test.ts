@@ -43,6 +43,7 @@ describe("email templates", () => {
       commodity: "Corn",
       orderNumber: 1001,
       quantity: "100",
+      grainTotal: "$400.00",
       link: "https://x.test/o",
     });
     expect(other.text).not.toMatch(/\d{3}-\d{3}-\d{4}/);

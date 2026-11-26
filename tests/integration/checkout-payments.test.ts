@@ -30,7 +30,7 @@ afterAll(() => pool.end());
 
 const SECRET = "int-test-secret";
 const provider = new MockPaymentProvider("http://localhost:3000", SECRET);
-const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 0 };
+const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 10 };
 const URLS = { currency: "USD", successUrl: "http://x/ok", cancelUrl: "http://x/no" };
 const asBuyer = (b: Awaited<ReturnType<typeof makeBuyer>>) => ({
   profileId: b.profile.id,
@@ -301,8 +301,8 @@ describe("what a transportation company can see", () => {
   });
 });
 
-describe("startCheckout: commodity only", () => {
-  it("charges exactly commodity + platform fee, whatever freight is quoted on the listing", async () => {
+describe("startCheckout: platform fee only", () => {
+  it("charges exactly the platform fee, never the grain or freight quoted on the listing", async () => {
     const { listing } = await market(1000, 4);
     const earlier = await paidLoad(listing.id);
     await bidFor(earlier.order.id, 7777.77); // expensive freight on another buyer's load
@@ -317,8 +317,8 @@ describe("startCheckout: commodity only", () => {
       .select()
       .from(s.paymentAttempts)
       .where(eq(s.paymentAttempts.id, co.attemptId));
-    expect(att.amount).toBe("2040.00"); // 500 x 4 = 2000 + 2% fee, NOT + 7777.77
-    expect(att.amount).toBe(order.checkoutTotal);
+    expect(att.amount).toBe("40.00"); // 2% of 500 x 4 = 2000: neither the grain nor 7777.77 freight
+    expect(att.amount).toBe(order.platformFeeAmount);
     expect(att.currency).toBe("USD");
     expect(att.providerReference).toMatch(/^mock_/);
     const events = await db.select().from(s.orderEvents).where(eq(s.orderEvents.orderId, order.id));

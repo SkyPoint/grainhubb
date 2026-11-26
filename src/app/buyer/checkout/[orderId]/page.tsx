@@ -38,7 +38,6 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
         pricePerBushel: order.agreedPricePerBushel,
         commodityTotal: order.commodityTotal,
         platformFeeAmount: order.platformFeeAmount,
-        checkoutTotal: order.checkoutTotal,
         currency: getEnv().PAYMENT_CURRENCY,
         payable,
       }}

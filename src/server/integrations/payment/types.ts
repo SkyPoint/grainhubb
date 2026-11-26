@@ -1,7 +1,7 @@
 /**
  * Payment adapter boundary. The marketplace core only knows this interface; a real provider
  * (Stripe or another) is a new file implementing it. The charge amount is ALWAYS the order's
- * checkout_total (commodity + platform fee). Transportation is never part of a payment request.
+ * platform_fee_amount. The commodity is settled off platform and transportation is never part of a payment request.
  */
 export interface CheckoutRequest {
   orderId: string;

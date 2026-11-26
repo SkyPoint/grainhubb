@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, App, Button, Card, Col, Descriptions, Popconfirm, Row, Timeline } from "antd";
+import { Alert, App, Button, Card, Col, Descriptions, Popconfirm, Row, Tag, Timeline } from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatQtyFor, formatPriceFor } from "@/lib/format";
-import { cancelOrderAction } from "../actions";
+import { cancelOrderAction, confirmOffPlatformPaymentAction } from "../actions";
 import { FreightPanel, type FreightPanelData } from "./FreightPanel";
 import { ReviewPanel } from "@/features/reviews/components/ReviewPanel";
 import type { OrderReviewState } from "@/server/services/reviews";
@@ -25,6 +25,8 @@ export interface OrderDetailData {
     paymentStatus: string;
     offerId: string | null;
     createdAt: Date;
+    buyerConfirmedPaidAt: Date | null;
+    sellerConfirmedPaidAt: Date | null;
   };
   listing: { id: string; commodityType: string; gradeQuality: string; location: string };
   reservation: { status: string; expiresAt: Date } | null;
@@ -34,10 +36,13 @@ export interface OrderDetailData {
   sellerContact?: {
     name: string;
     phone: string;
+    email: string;
     addressLine: string | null;
     city: string | null;
     state: string | null;
   } | null;
+  /** Seller view only, after the platform fee is paid: who to invoice. */
+  buyerContact?: { name: string; company: string | null; phone: string; email: string } | null;
   /** Buyer view only: freight quotes (paid orders without a carrier yet). */
   freight?: FreightPanelData | null;
   /** Buyer view only: review state once paid. */
@@ -65,6 +70,8 @@ const EVENT_LABEL: Record<string, string> = {
   TRANSPORT_SELECTED: "Carrier selected",
   FREIGHT_REQUESTED: "Freight quotes requested",
   DESTINATION_UPDATED: "Delivery destination changed",
+  BUYER_CONFIRMED_PAID: "Buyer confirmed they paid the seller",
+  SELLER_CONFIRMED_PAID: "Seller confirmed they received payment",
 };
 
 function Countdown({ to }: { to: Date }) {
@@ -95,6 +102,24 @@ export function OrderDetailView({
   const { order, listing, reservation } = data;
   const pending = order.orderStatus === "PENDING_PAYMENT";
   const reserved = pending && reservation?.status === "ACTIVE";
+
+  const feePaid = order.paymentStatus === "SUCCEEDED";
+  const myConfirmedAt = role === "buyer" ? order.buyerConfirmedPaidAt : order.sellerConfirmedPaidAt;
+  const theirConfirmedAt =
+    role === "buyer" ? order.sellerConfirmedPaidAt : order.buyerConfirmedPaidAt;
+  const [confirming, setConfirming] = useState(false);
+
+  async function confirmPayment() {
+    setConfirming(true);
+    const r = await confirmOffPlatformPaymentAction({ orderId: order.id });
+    setConfirming(false);
+    if (r.ok) {
+      message.success("Thanks, your confirmation was recorded");
+      router.refresh();
+    } else {
+      message.error(r.error);
+    }
+  }
 
   async function cancel() {
     const r = await cancelOrderAction({ orderId: order.id });
@@ -167,14 +192,15 @@ export function OrderDetailView({
                   label: order.offerId ? "Agreed price (accepted offer)" : "Price",
                   children: formatPriceFor(listing.commodityType, order.agreedPricePerBushel),
                 },
-                { key: "sub", label: "Commodity subtotal", children: usd(order.commodityTotal) },
-                ...(Number(order.platformFeeAmount) > 0
-                  ? [{ key: "fee", label: "Platform fee", children: usd(order.platformFeeAmount) }]
-                  : []),
+                {
+                  key: "sub",
+                  label: "Grain total (settled directly)",
+                  children: usd(order.commodityTotal),
+                },
                 {
                   key: "tot",
-                  label: "GrainHubb checkout total",
-                  children: <strong>{usd(order.checkoutTotal)}</strong>,
+                  label: "Platform fee (paid to GrainHubb)",
+                  children: <strong>{usd(order.platformFeeAmount)}</strong>,
                 },
                 {
                   key: "os",
@@ -189,8 +215,9 @@ export function OrderDetailView({
               ]}
             />
             <p style={{ color: "var(--gh-text-2)", marginBottom: 0, marginTop: 12 }}>
-              Transportation is optional, quoted by carriers once the grain is paid for, and paid
-              directly to the carrier. It is never part of the GrainHubb total.
+              The grain itself is paid for directly between buyer and seller, not through GrainHubb.
+              Transportation is optional, quoted by carriers once the platform fee is paid, and paid
+              directly to the carrier.
             </p>
             {role === "buyer" && reserved && (
               <div style={{ marginTop: 16 }}>
@@ -224,14 +251,106 @@ export function OrderDetailView({
           {role === "buyer" && data.reviews && (
             <ReviewPanel orderId={order.id} state={data.reviews} />
           )}
+          {feePaid && (
+            <Card
+              title="Payment for the grain"
+              style={{ marginBottom: 16 }}
+              data-testid="payment-confirmation"
+            >
+              <p style={{ marginTop: 0, color: "var(--gh-text-2)" }}>
+                The grain is paid for directly between buyer and seller, outside GrainHubb. These
+                confirmations are just so you both know where things stand.
+              </p>
+              <div style={{ marginBottom: 8 }}>
+                Buyer paid the seller:{" "}
+                {order.buyerConfirmedPaidAt ? (
+                  <Tag color="green" data-testid="buyer-confirmed">
+                    Confirmed {new Date(order.buyerConfirmedPaidAt).toLocaleDateString("en-US")}
+                  </Tag>
+                ) : (
+                  <Tag data-testid="buyer-confirmed">Not confirmed yet</Tag>
+                )}
+              </div>
+              <div style={{ marginBottom: 12 }}>
+                Seller received payment:{" "}
+                {order.sellerConfirmedPaidAt ? (
+                  <Tag color="green" data-testid="seller-confirmed">
+                    Confirmed {new Date(order.sellerConfirmedPaidAt).toLocaleDateString("en-US")}
+                  </Tag>
+                ) : (
+                  <Tag data-testid="seller-confirmed">Not confirmed yet</Tag>
+                )}
+              </div>
+              {!myConfirmedAt && (
+                <Popconfirm
+                  title={
+                    role === "buyer"
+                      ? "Confirm you have paid the seller?"
+                      : "Confirm you have received payment from the buyer?"
+                  }
+                  okText="Yes, confirm"
+                  cancelText="Not yet"
+                  onConfirm={confirmPayment}
+                >
+                  <Button type="primary" loading={confirming} data-testid="confirm-payment">
+                    {role === "buyer" ? "I have paid the seller" : "I have received the payment"}
+                  </Button>
+                </Popconfirm>
+              )}
+              {myConfirmedAt && !theirConfirmedAt && (
+                <span style={{ color: "var(--gh-text-2)" }}>
+                  Waiting for the {role === "buyer" ? "seller" : "buyer"} to confirm.
+                </span>
+              )}
+            </Card>
+          )}
+          {role === "farmer" && data.buyerContact && (
+            <Card
+              title="Next step: invoice the buyer"
+              style={{ marginBottom: 16 }}
+              data-testid="invoice-seller"
+            >
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 12 }}
+                title={`Send ${data.buyerContact.name} an invoice for ${usd(order.commodityTotal)}.`}
+              />
+              <p style={{ marginTop: 0 }}>
+                The buyer has paid the GrainHubb platform fee. The payment for the grain happens
+                directly between you and the buyer, outside GrainHubb. Send the invoice yourself
+                using the contact details below, and include order GH-{order.orderNumber}.
+              </p>
+              <strong>{data.buyerContact.company || data.buyerContact.name}</strong>
+              {data.buyerContact.company && <div>Contact: {data.buyerContact.name}</div>}
+              <div>Phone: {data.buyerContact.phone}</div>
+              <div>
+                Email: <a href={`mailto:${data.buyerContact.email}`}>{data.buyerContact.email}</a>
+              </div>
+            </Card>
+          )}
           {role === "buyer" && data.sellerContact && (
             <Card
-              title="Seller contact (pickup)"
+              title="Seller contact (invoice and pickup)"
               style={{ marginBottom: 16 }}
               data-testid="seller-contact"
             >
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 12 }}
+                title={`Expect an invoice from the seller for ${usd(order.commodityTotal)}.`}
+              />
+              <p style={{ marginTop: 0 }}>
+                You have paid the GrainHubb platform fee. Pay the seller directly for the grain,
+                outside GrainHubb. If you have not received an invoice yet, contact the seller and
+                mention order GH-{order.orderNumber}.
+              </p>
               <strong>{data.sellerContact.name}</strong>
               <div>Phone: {data.sellerContact.phone}</div>
+              <div>
+                Email: <a href={`mailto:${data.sellerContact.email}`}>{data.sellerContact.email}</a>
+              </div>
               {[data.sellerContact.addressLine, data.sellerContact.city, data.sellerContact.state]
                 .filter(Boolean)
                 .join(", ") && (

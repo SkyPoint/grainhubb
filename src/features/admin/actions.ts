@@ -19,6 +19,7 @@ import {
   setBuyerVerification,
   setListingSpecStatus,
 } from "@/server/services/admin";
+import { setPlatformFee } from "@/server/services/settings";
 import { setSpecStatusSchema, uuidSchema } from "@/features/listings/schemas";
 import { getPaymentProvider } from "@/server/integrations/payment";
 
@@ -228,6 +229,27 @@ export async function refundIssueAction(raw: unknown): Promise<ActionResult<{ re
         );
         revalidatePath("/admin/payments");
         return result;
+      },
+    },
+    raw,
+  );
+}
+
+export async function setPlatformFeeAction(raw: unknown): Promise<ActionResult> {
+  return runAction(
+    {
+      schema: z.object({
+        percent: z
+          .number("Enter a percentage")
+          .gt(0, "The fee must be above 0%")
+          .max(100, "The fee cannot be above 100%"),
+      }),
+      ...base,
+      handler: async ({ input, user }) => {
+        await setPlatformFee(db, admin(user), input.percent);
+        revalidatePath("/admin/settings");
+        revalidatePath("/buyer/listings", "layout");
+        return undefined;
       },
     },
     raw,

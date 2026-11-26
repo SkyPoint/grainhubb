@@ -78,8 +78,8 @@ test("full purchase: pay first, then carriers quote the route and the buyer choo
   const orderId = await reserve(b, listingId, "100");
   await openCheckout(b);
 
-  // The GrainHubb total is commodity only; transportation is a separate, clearly marked panel.
-  await expect(b.getByTestId("checkout-total")).toContainText("$400.00");
+  // GrainHubb charges the platform fee only (10% here), not the grain; transportation is a separate, clearly marked panel.
+  await expect(b.getByTestId("checkout-total")).toContainText("$40.00");
   const panel = b.getByTestId("transport-panel");
   await expect(panel).toContainText(
     "Paid separately to transportation provider - not included in GrainHubb checkout.",
@@ -160,7 +160,7 @@ test("own carrier, failed payment can be retried, cancelled payment keeps the re
   const orderId = await reserve(b, listingId, "50");
   await openCheckout(b);
 
-  await expect(b.getByTestId("checkout-total")).toContainText("$150.00");
+  await expect(b.getByTestId("checkout-total")).toContainText("$15.00");
   await expect(b.getByTestId("transport-panel")).toContainText("After you pay");
 
   // Failed payment: not charged, order still payable

@@ -17,9 +17,10 @@ export type PaymentAttemptRow = typeof s.paymentAttempts.$inferSelect;
 // ------------------------------------------------------------------ start checkout
 
 /**
- * Creates a payment attempt for the order's COMMODITY checkout total and asks the provider for a
- * hosted checkout page. The amount comes only from orders.checkout_total (= commodity + platform
- * fee): there is no code path that can add a transportation charge.
+ * Creates a payment attempt for the order's PLATFORM FEE ONLY and asks the provider for a hosted
+ * checkout page. The commodity itself is settled directly between buyer and seller (the seller
+ * invoices the buyer off platform), so the amount comes only from orders.platform_fee_amount: there
+ * is no code path that can add the commodity price or a transportation charge.
  */
 export async function startCheckout(
   db: Db,
@@ -41,6 +42,10 @@ export async function startCheckout(
     if (order.orderStatus !== "PENDING_PAYMENT" || order.paymentStatus !== "PENDING") {
       throw new DomainError("NOT_PAYABLE", "This order can no longer be paid");
     }
+    if (!dec(order.platformFeeAmount).gt(0)) {
+      // Nothing to charge: PLATFORM_FEE_PERCENT is 0, so a fee-only checkout would be a $0 payment.
+      throw new DomainError("NO_PLATFORM_FEE", "The platform fee is not configured");
+    }
     const [reservation] = await tx
       .select()
       .from(s.inventoryReservations)
@@ -60,7 +65,7 @@ export async function startCheckout(
       .values({
         orderId,
         provider: provider.name,
-        amount: order.checkoutTotal,
+        amount: order.platformFeeAmount,
         currency: opts.currency,
         idempotencyKey: `${orderId}:${randomUUID()}`,
       })

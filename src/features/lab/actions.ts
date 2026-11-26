@@ -86,7 +86,7 @@ export async function labRaceAction(
       ...base,
       handler: async ({ input }) => {
         gate();
-        const race = await runRace(db, input, purchaseOptions());
+        const race = await runRace(db, input, await purchaseOptions());
         return { race, state: await state(input.listingId) };
       },
     },
@@ -118,8 +118,8 @@ function traceAction(
 export async function labExplainAction(raw: unknown): Promise<ActionResult<TraceResult>> {
   return traceAction(
     z.object({ listingId: uuidSchema, quantity: z.number().positive().max(100_000) }),
-    (i: { listingId: string; quantity: number }) =>
-      explainPurchase(db, i.listingId, i.quantity, purchaseOptions()),
+    async (i: { listingId: string; quantity: number }) =>
+      explainPurchase(db, i.listingId, i.quantity, await purchaseOptions()),
   )(raw);
 }
 

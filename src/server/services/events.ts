@@ -230,7 +230,7 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
     party(ex, "FARMER", order.farmerProfileId),
   ]);
   await reportActivity(ex, {
-    summary: `${named(buyer)} paid ${money(order.checkoutTotal)} for order GH-${order.orderNumber}`,
+    summary: `${named(buyer)} paid the ${money(order.platformFeeAmount)} platform fee for order GH-${order.orderNumber} (grain ${money(order.commodityTotal)}, settled off platform)`,
     details: [
       `${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
       contact(buyer),
@@ -248,8 +248,8 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
     await notify(ex, {
       userId: buyerUser,
       type: "PAYMENT_CONFIRMED",
-      title: `Payment confirmed: order GH-${order.orderNumber}`,
-      body: "Request freight quotes for delivery and review the seller",
+      title: `Platform fee paid: order GH-${order.orderNumber}`,
+      body: "The seller will invoice you for the grain. Their contact details are on the order",
       entityType: "order",
       entityId: order.id,
       email: {
@@ -257,7 +257,8 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
         payload: {
           commodity: l.commodityType,
           orderNumber: order.orderNumber,
-          total: money(order.checkoutTotal),
+          fee: money(order.platformFeeAmount),
+          grainTotal: money(order.commodityTotal),
           link: link(`/buyer/orders/${order.id}`),
         },
       },
@@ -267,8 +268,8 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
     await notify(ex, {
       userId: farmerUser,
       type: "ORDER_PAID",
-      title: `Order GH-${order.orderNumber} paid`,
-      body: `${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
+      title: `Order GH-${order.orderNumber}: send the buyer an invoice`,
+      body: `Invoice ${money(order.commodityTotal)} for ${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}. The buyer's contact details are on the order`,
       entityType: "order",
       entityId: order.id,
       email: {
@@ -277,6 +278,7 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
           commodity: l.commodityType,
           orderNumber: order.orderNumber,
           quantity: qty(order.purchasedQuantity),
+          grainTotal: money(order.commodityTotal),
           link: link(`/farmer/orders/${order.id}`),
         },
       },

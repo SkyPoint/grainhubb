@@ -30,6 +30,12 @@ export const orders = pgTable(
     ),
     transportSelectedAt: timestamp("transport_selected_at", { withTimezone: true }),
     /**
+     * The grain is paid for off platform. These are simple acknowledgements, not payment tracking:
+     * the buyer says "I paid the seller", the seller says "I received payment".
+     */
+    buyerConfirmedPaidAt: timestamp("buyer_confirmed_paid_at", { withTimezone: true }),
+    sellerConfirmedPaidAt: timestamp("seller_confirmed_paid_at", { withTimezone: true }),
+    /**
      * Where the buyer wants the grain delivered. Set after payment when the buyer asks carriers for
      * freight quotes (client rule: carriers bid only once they know where the load is going).
      * Carriers see city/state/ZIP while bidding; the street address only once they are selected.

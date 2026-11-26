@@ -200,7 +200,7 @@ const FAQS = [
   },
   {
     q: "What does it cost?",
-    a: "If a platform fee applies, it's shown in your checkout total before you pay.",
+    a: "At checkout you pay GrainHubb only a platform fee, shown before you pay. The grain itself is paid for directly between you and the seller, who sends you an invoice.",
   },
 ];
 

@@ -561,10 +561,13 @@ export interface OrderDetail {
   sellerContact?: {
     name: string;
     phone: string;
+    email: string;
     addressLine: string | null;
     city: string | null;
     state: string | null;
   } | null;
+  /** Farmer view only: who to send the invoice to. Visible once the platform fee is paid. */
+  buyerContact?: { name: string; company: string | null; phone: string; email: string } | null;
 }
 
 async function loadOrderDetail(
@@ -606,12 +609,14 @@ export async function getBuyerOrder(db: Db, buyerProfileId: string, orderId: str
       farmName: s.farmerProfiles.farmName,
       fullName: s.farmerProfiles.fullName,
       phone: s.farmerProfiles.phone,
+      email: s.users.email,
       addressLine: s.farmerProfiles.addressLine,
       city: s.farmerProfiles.city,
       state: s.farmerProfiles.state,
     })
     .from(s.orders)
     .innerJoin(s.farmerProfiles, eq(s.orders.farmerProfileId, s.farmerProfiles.id))
+    .innerJoin(s.users, eq(s.farmerProfiles.userId, s.users.id))
     .where(and(eq(s.orders.id, orderId), eq(s.orders.buyerProfileId, buyerProfileId)));
   if (!row) return null;
   const name = row.farmName || row.fullName;
@@ -619,7 +624,14 @@ export async function getBuyerOrder(db: Db, buyerProfileId: string, orderId: str
   // The seller's phone and address are released to the buyer only after payment succeeds.
   detail.sellerContact =
     row.order.paymentStatus === "SUCCEEDED"
-      ? { name, phone: row.phone, addressLine: row.addressLine, city: row.city, state: row.state }
+      ? {
+          name,
+          phone: row.phone,
+          email: row.email,
+          addressLine: row.addressLine,
+          city: row.city,
+          state: row.state,
+        }
       : null;
   return detail;
 }
@@ -630,13 +642,25 @@ export async function getFarmerOrder(db: Db, farmerProfileId: string, orderId: s
       order: s.orders,
       name: s.buyerProfiles.fullName,
       company: s.buyerProfiles.companyName,
+      phone: s.buyerProfiles.phone,
+      email: s.users.email,
     })
     .from(s.orders)
     .innerJoin(s.buyerProfiles, eq(s.orders.buyerProfileId, s.buyerProfiles.id))
+    .innerJoin(s.users, eq(s.buyerProfiles.userId, s.users.id))
     .where(
       and(eq(s.orders.id, orderId), eq(s.orders.farmerProfileId, farmerProfileId), sellerVisible()),
     );
-  return row ? loadOrderDetail(db, row.order, row.company || row.name) : null;
+  if (!row) return null;
+  const detail = await loadOrderDetail(db, row.order, row.company || row.name);
+  // sellerVisible() already guarantees the platform fee was paid, so the buyer's contact is released.
+  detail.buyerContact = {
+    name: row.name,
+    company: row.company,
+    phone: row.phone,
+    email: row.email,
+  };
+  return detail;
 }
 
 export async function getOrderCounts(

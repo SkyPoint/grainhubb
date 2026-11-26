@@ -137,7 +137,7 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
     () => b.getByTestId("continue-checkout").click({ timeout: 2000 }),
     () => expect(b).toHaveURL(/\/buyer\/checkout\//, { timeout: 3000 }),
   );
-  await expect(b.getByTestId("checkout-total")).toContainText("$1,500.00"); // 300 x $5, no freight
+  await expect(b.getByTestId("checkout-total")).toContainText("$150.00"); // 10% fee on 300 x $5, no grain, no freight
   await expect(b.getByTestId("checkout-total")).not.toContainText("900");
   await b.goBack();
   const reference = await payOrder(b);

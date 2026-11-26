@@ -23,7 +23,7 @@ export default async function BuyerListingPage({
           listingId={listing.id}
           askingPricePerBushel={listing.askingPricePerBushel}
           availableQuantity={listing.availableQuantity}
-          platformFeePercent={purchaseOptions().platformFeePercent}
+          platformFeePercent={(await purchaseOptions()).platformFeePercent}
           minPurchaseQuantity={listing.minPurchaseQuantity}
           unit={listing.quantityUnit}
         />

@@ -17,7 +17,7 @@ import { db, makeBuyer, makeFarmer, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
-const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 0 };
+const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 10 };
 const SECRET = "whsec_flow_secret";
 const stripe = new Stripe("sk_test_dummy");
 const asBuyer = (b: Awaited<ReturnType<typeof makeBuyer>>) => ({
@@ -70,7 +70,7 @@ async function market(total = 100, price = 5) {
 }
 
 describe("Stripe checkout -> signed webhook -> paid order", () => {
-  it("starts a Stripe checkout for exactly the commodity total and finalizes on the webhook", async () => {
+  it("starts a Stripe checkout for exactly the platform fee and finalizes on the webhook", async () => {
     const { listing } = await market(100, 5);
     const buyer = await makeBuyer();
     const { order } = await directPurchase(db, asBuyer(buyer), listing.id, 40, OPTS);
@@ -85,7 +85,7 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
       cancelUrl: "https://x.test/r?outcome=cancelled",
     });
     expect(out.redirectUrl).toBe("https://checkout.stripe.com/c/pay/cs_flow_1");
-    expect(create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(20000); // 40 x $5
+    expect(create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(2000); // 10% fee on 40 x $5 = $200, grain not charged
     const [attempt] = await db
       .select()
       .from(s.paymentAttempts)
@@ -93,12 +93,12 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
     expect(attempt).toMatchObject({
       provider: "stripe",
       providerReference: "cs_flow_1",
-      amount: "200.00",
+      amount: "20.00",
     });
 
     const ev = webhook("checkout.session.completed", {
       id: "cs_flow_1",
-      amount_total: 20000,
+      amount_total: 2000,
       currency: "usd",
       payment_status: "paid",
     });
@@ -114,7 +114,7 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
     // a different event for the same session: still not applied twice
     const again = webhook("checkout.session.async_payment_succeeded", {
       id: "cs_flow_1",
-      amount_total: 20000,
+      amount_total: 2000,
       currency: "usd",
     });
     expect(
@@ -138,7 +138,7 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
     });
     const ev = webhook("checkout.session.completed", {
       id: "cs_flow_2",
-      amount_total: 100, // $1.00 instead of $50.00
+      amount_total: 100, // $1.00 instead of the $5.00 fee
       currency: "usd",
       payment_status: "paid",
     });
@@ -164,7 +164,7 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
     });
     const ev = webhook("checkout.session.expired", {
       id: "cs_flow_3",
-      amount_total: 5000,
+      amount_total: 500,
       currency: "usd",
     });
     expect(
@@ -190,7 +190,7 @@ describe("late payment -> seller alerted -> admin refunds through Stripe", () =>
       orderId: order.id,
       provider: "stripe",
       providerReference: reference,
-      amount: order.checkoutTotal,
+      amount: order.platformFeeAmount,
       status: "PENDING",
       idempotencyKey: `idem-${reference}`,
     });
@@ -201,7 +201,7 @@ describe("late payment -> seller alerted -> admin refunds through Stripe", () =>
     const provider = stripeProvider();
     const ev = webhook("checkout.session.completed", {
       id: reference,
-      amount_total: 5000,
+      amount_total: 500,
       currency: "usd",
       payment_status: "paid",
     });
@@ -315,7 +315,7 @@ describe("webhook safety net: asking Stripe directly", () => {
     const paid = {
       status: "complete",
       payment_status: "paid",
-      amount_total: 10000,
+      amount_total: 1000,
       currency: "usd",
     };
     const { order, provider } = await startedOrder("cs_lookup_1", paid);
@@ -355,7 +355,7 @@ describe("webhook safety net: asking Stripe directly", () => {
     const paid = {
       status: "complete",
       payment_status: "paid",
-      amount_total: 10000,
+      amount_total: 1000,
       currency: "usd",
     };
     const { order, listing, provider } = await startedOrder("cs_lookup_4", paid);

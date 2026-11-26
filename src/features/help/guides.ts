@@ -71,8 +71,8 @@ export const GUIDES: Guide[] = [
         body: "Buy at the asking price, or offer less. The quantity is reserved for you while you pay.",
       },
       {
-        title: "Pay, then tell carriers where it goes",
-        body: "After payment, enter the delivery destination and load details. Eligible carriers are notified and send quotes.",
+        title: "Pay the fee, then pay the seller",
+        body: "At checkout you pay only the platform fee. The seller then sends you an invoice for the grain, and you pay them directly. After the fee is paid, enter the delivery destination and load details. Eligible carriers are notified and send quotes.",
       },
       {
         title: "Choose a carrier",
@@ -141,7 +141,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Payments",
-        body: "Checkout is handled by our payment provider. Transportation is billed separately between buyer and carrier. If something goes wrong with an order, contact the GrainHubb team from Messages or Discussion.",
+        body: "At checkout the buyer pays only the GrainHubb platform fee, handled by our payment provider. The seller then sends the buyer an invoice for the grain and is paid directly, outside GrainHubb. Transportation is billed separately between buyer and carrier. If something goes wrong with an order, contact the GrainHubb team from Messages or Discussion.",
       },
       {
         title: "Reporting",

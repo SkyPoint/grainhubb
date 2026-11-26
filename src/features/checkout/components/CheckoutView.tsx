@@ -16,7 +16,6 @@ export interface CheckoutData {
   pricePerBushel: string;
   commodityTotal: string;
   platformFeeAmount: string;
-  checkoutTotal: string;
   currency: string;
   payable: boolean;
 }
@@ -62,7 +61,7 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={13}>
-          <Card title="Pay GrainHubb for the grain" data-testid="checkout-summary">
+          <Card title="Pay the GrainHubb platform fee" data-testid="checkout-summary">
             <Descriptions
               size="small"
               column={1}
@@ -79,25 +78,28 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
                   label: "Agreed price",
                   children: formatPriceFor(data.commodity, data.pricePerBushel),
                 },
-                { key: "s", label: "Commodity subtotal", children: usd(data.commodityTotal) },
-                ...(Number(data.platformFeeAmount) > 0
-                  ? [{ key: "f", label: "Platform fee", children: usd(data.platformFeeAmount) }]
-                  : []),
+                {
+                  key: "s",
+                  label: "Grain total (paid to the seller)",
+                  children: usd(data.commodityTotal),
+                },
                 {
                   key: "t",
-                  label: <strong>GrainHubb checkout total</strong>,
+                  label: <strong>Platform fee (pay now)</strong>,
                   children: (
                     <strong data-testid="checkout-total" style={{ fontSize: 20 }}>
-                      {usd(data.checkoutTotal)} {data.currency}
+                      {usd(data.platformFeeAmount)} {data.currency}
                     </strong>
                   ),
                 },
               ]}
             />
-            <Typography.Paragraph type="secondary" style={{ margin: "12px 0" }}>
-              This is the only amount GrainHubb charges. You cannot complete the purchase without
-              paying.
-            </Typography.Paragraph>
+            <Alert
+              type="info"
+              showIcon
+              style={{ margin: "12px 0" }}
+              title="You only pay the platform fee here. After that you get the seller's contact details, the seller sends you an invoice for the grain, and you pay them directly."
+            />
             <Button
               type="primary"
               size="large"
@@ -106,7 +108,7 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
               disabled={!data.payable}
               onClick={pay}
             >
-              Pay {usd(data.checkoutTotal)} securely
+              Pay {usd(data.platformFeeAmount)} platform fee
             </Button>
           </Card>
         </Col>

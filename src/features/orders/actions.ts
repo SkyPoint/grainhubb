@@ -9,11 +9,12 @@ import {
   respondOfferSchema,
 } from "./schemas";
 import { runAction, type ActionResult } from "@/server/actions/safe-action";
-import { purchaseOptions } from "@/server/config/purchase";
+import { purchaseOptionsForCheckout } from "@/server/config/purchase";
 import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
 import { cancelOffer, respondToOffer, submitOffer } from "@/server/services/offers";
 import { cancelOrder, directPurchase } from "@/server/services/orders";
+import { confirmOffPlatformPayment } from "@/server/services/off-platform-payment";
 import { getBuyerProfileId, getFarmerProfileId } from "@/server/services/profiles";
 import { recordAudit } from "@/server/services/audit";
 
@@ -59,7 +60,7 @@ export async function directPurchaseAction(
           { profileId, userId: u.id },
           input.listingId,
           input.quantity,
-          purchaseOptions(),
+          await purchaseOptionsForCheckout(),
         );
         await recordAudit(db, {
           actorUserId: u.id,
@@ -170,7 +171,7 @@ export async function respondOfferAction(
           { profileId, userId: u.id },
           input.offerId,
           input.decision,
-          purchaseOptions(),
+          await purchaseOptionsForCheckout(),
         );
         await recordAudit(db, {
           actorUserId: u.id,
@@ -181,6 +182,40 @@ export async function respondOfferAction(
         });
         revalidateTrading(offer.listingId);
         return { orderId: order?.id ?? null };
+      },
+    },
+    raw,
+  );
+}
+
+/**
+ * "I paid the seller" (buyer) or "I received the payment" (seller). Only an acknowledgement: the
+ * grain is paid for outside GrainHubb, so nothing is charged or verified here.
+ */
+export async function confirmOffPlatformPaymentAction(raw: unknown): Promise<ActionResult> {
+  return runAction(
+    {
+      schema: orderIdSchema,
+      roles: ["BUYER", "FARMER"],
+      rateLimit: "mutation",
+      handler: async ({ input, user }) => {
+        const u = needUser(user);
+        const party = u.role === "BUYER" ? "BUYER" : "SELLER";
+        const profileId =
+          party === "BUYER"
+            ? await getBuyerProfileId(db, u.id)
+            : await getFarmerProfileId(db, u.id);
+        await confirmOffPlatformPayment(db, { party, profileId, userId: u.id }, input.orderId);
+        await recordAudit(db, {
+          actorUserId: u.id,
+          action: party === "BUYER" ? "order.buyer_confirmed_paid" : "order.seller_confirmed_paid",
+          entityType: "order",
+          entityId: input.orderId,
+        });
+        revalidatePath(`/buyer/orders/${input.orderId}`);
+        revalidatePath(`/farmer/orders/${input.orderId}`);
+        revalidatePath("/admin/orders");
+        return undefined;
       },
     },
     raw,

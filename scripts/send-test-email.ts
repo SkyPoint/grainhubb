@@ -8,7 +8,8 @@ async function main() {
   const mail = renderEmail("PAYMENT_CONFIRMED_BUYER", {
     commodity: "Yellow Corn",
     orderNumber: 1000,
-    total: "$400.00",
+    fee: "$8.00",
+    grainTotal: "$400.00",
     link: `${process.env.APP_URL ?? "http://localhost:3000"}/buyer/orders`,
   });
   const transport = nodemailer.createTransport({

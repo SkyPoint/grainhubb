@@ -133,27 +133,18 @@ export function PurchasePanel({
                         label: "Commodity total",
                         children: usd(buyTotals.commodityTotal),
                       },
-                      ...(platformFeePercent > 0
-                        ? [
-                            {
-                              key: "f",
-                              label: "Platform fee",
-                              children: usd(buyTotals.platformFeeAmount),
-                            },
-                          ]
-                        : []),
                       {
                         key: "t",
-                        label: "GrainHubb checkout total",
-                        children: <strong>{usd(buyTotals.checkoutTotal)}</strong>,
+                        label: "Platform fee (paid to GrainHubb at checkout)",
+                        children: <strong>{usd(buyTotals.platformFeeAmount)}</strong>,
                       },
                     ]}
                   />
                 )}
                 <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
-                  Transportation is separate and optional: once you have paid, carriers quote the
-                  haul to your destination. It is paid directly to the carrier and is not included
-                  in the GrainHubb total.
+                  At checkout you pay only the platform fee. The seller then invoices you for the
+                  grain and you pay them directly. Transportation is separate and optional: carriers
+                  quote the haul once the fee is paid, and you pay the carrier directly.
                 </Typography.Paragraph>
                 <Button type="primary" htmlType="submit" loading={busy}>
                   Reserve and continue

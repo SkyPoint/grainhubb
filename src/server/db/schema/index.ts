@@ -9,3 +9,4 @@ export * from "./engagement";
 export * from "./security";
 export * from "./community";
 export * from "./samples";
+export * from "./settings";
