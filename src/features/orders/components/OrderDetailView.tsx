@@ -98,7 +98,21 @@ function Countdown({ to }: { to: Date }) {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+  const router = useRouter();
   const left = Math.max(0, new Date(to).getTime() - now);
+  // When time runs out, reload once so the server releases the reservation and the order shows as
+  // cancelled, instead of sitting on "expired" until the person refreshes.
+  useEffect(() => {
+    if (left > 0) return;
+    // Keeps trying until the order turns cancelled (this component then disappears): the server
+    // throttles the release to once per 10s, so the first reload can land inside that window.
+    const first = setTimeout(() => router.refresh(), 1500);
+    const again = setInterval(() => router.refresh(), 5000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(again);
+    };
+  }, [left, router]);
   const m = Math.floor(left / 60000);
   const s = Math.floor((left % 60000) / 1000);
   return (

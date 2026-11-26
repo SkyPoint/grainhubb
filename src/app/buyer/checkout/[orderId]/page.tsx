@@ -5,6 +5,7 @@ import { uuidSchema } from "@/features/listings/schemas";
 import { getEnv } from "@/env";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
+import { releaseExpiredReservationsIfDue } from "@/server/jobs/release-expired";
 import { getBuyerOrder } from "@/server/services/orders";
 import { getBuyerProfileId } from "@/server/services/profiles";
 
@@ -17,6 +18,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
   if (!uuidSchema.safeParse(orderId).success) notFound();
 
   const buyerProfileId = await getBuyerProfileId(db, user.id);
+  await releaseExpiredReservationsIfDue();
   const detail = await getBuyerOrder(db, buyerProfileId, orderId);
   if (!detail) notFound();
 

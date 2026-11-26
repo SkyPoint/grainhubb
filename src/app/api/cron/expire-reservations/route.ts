@@ -1,12 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getEnv } from "@/env";
-import { db } from "@/server/db";
 import { sendQueuedEmailsSoon } from "@/server/integrations/mailer";
-import { getPaymentProvider } from "@/server/integrations/payment";
+import { releaseExpiredReservations } from "@/server/jobs/release-expired";
 import { logger } from "@/server/logging/logger";
-import { expireReservations } from "@/server/services/orders";
-import { reconcileExpiringPayments } from "@/server/services/payments";
 
 export const dynamic = "force-dynamic";
 
@@ -24,17 +21,10 @@ function authorized(request: Request): boolean {
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
-    // Before releasing stock, make sure none of those orders was actually paid (missed webhook).
-    let paidLate = 0;
-    try {
-      paidLate = await reconcileExpiringPayments(db, getPaymentProvider());
-    } catch (err) {
-      logger.error({ err }, "payment lookup before expiry failed");
-    }
-    const result = await expireReservations(db);
+    // Same job the app also runs lazily when people use it (see release-expired.ts).
+    const result = await releaseExpiredReservations();
     sendQueuedEmailsSoon();
-    if (result.expired > 0) logger.info(result, "expired reservations released");
-    return NextResponse.json({ ok: true, ...result, paidLate });
+    return NextResponse.json({ ok: true, ...result });
   } catch (err) {
     logger.error({ err }, "expire-reservations cron failed");
     return NextResponse.json({ ok: false }, { status: 500 });

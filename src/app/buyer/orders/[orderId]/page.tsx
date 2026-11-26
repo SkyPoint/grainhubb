@@ -6,6 +6,7 @@ import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { getPaymentProvider } from "@/server/integrations/payment";
 import { sendQueuedEmailsSoon } from "@/server/integrations/mailer";
+import { releaseExpiredReservationsIfDue } from "@/server/jobs/release-expired";
 import { logger } from "@/server/logging/logger";
 import { getBuyerOrder } from "@/server/services/orders";
 import { reconcilePendingPayment } from "@/server/services/payments";
@@ -21,6 +22,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ ord
   const { orderId } = await params;
   if (!uuidSchema.safeParse(orderId).success) notFound();
   const buyerProfileId = await getBuyerProfileId(db, user.id);
+  await releaseExpiredReservationsIfDue(); // an unpaid order past its time shows as cancelled
   let data = await getBuyerOrder(db, buyerProfileId, orderId);
   if (!data) notFound(); // another buyer's order looks like a missing one
 

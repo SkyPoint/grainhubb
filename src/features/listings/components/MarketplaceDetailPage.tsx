@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Button, Card, Result } from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { db } from "@/server/db";
+import { releaseExpiredReservationsIfDue } from "@/server/jobs/release-expired";
 import { getMarketplaceListing, type MarketplaceListing } from "@/server/services/listings";
 import { getRatingSummary } from "@/server/services/reviews";
 import { uuidSchema } from "../schemas";
@@ -20,6 +21,7 @@ interface Props {
 /** Listing page for buyers and transporters; role panels are supplied through `extra`. */
 export async function MarketplaceDetailPage({ listingId, backHref, backLabel, extra }: Props) {
   if (!uuidSchema.safeParse(listingId).success) notFound();
+  await releaseExpiredReservationsIfDue();
   const listing = await getMarketplaceListing(db, listingId);
 
   if (!listing) {

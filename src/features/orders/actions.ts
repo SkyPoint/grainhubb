@@ -13,6 +13,7 @@ import { formatPaymentInstructions } from "./payment-details";
 import { runAction, type ActionResult } from "@/server/actions/safe-action";
 import { purchaseOptionsForCheckout } from "@/server/config/purchase";
 import { db } from "@/server/db";
+import { releaseExpiredReservationsIfDue } from "@/server/jobs/release-expired";
 import { DomainError } from "@/server/errors";
 import { cancelOffer, respondToOffer, submitOffer } from "@/server/services/offers";
 import { cancelOrder, directPurchase } from "@/server/services/orders";
@@ -57,6 +58,7 @@ export async function directPurchaseAction(
       handler: async ({ input, user }) => {
         const u = needUser(user);
         const profileId = await getBuyerProfileId(db, u.id);
+        await releaseExpiredReservationsIfDue(); // free stock held by expired reservations first
         const { order } = await directPurchase(
           db,
           { profileId, userId: u.id },
@@ -168,6 +170,7 @@ export async function respondOfferAction(
       handler: async ({ input, user }) => {
         const u = needUser(user);
         const profileId = await getFarmerProfileId(db, u.id);
+        await releaseExpiredReservationsIfDue();
         const { offer, order } = await respondToOffer(
           db,
           { profileId, userId: u.id },

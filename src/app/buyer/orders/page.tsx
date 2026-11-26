@@ -4,6 +4,7 @@ import { orderListQuerySchema } from "@/features/orders/schemas";
 import { firstParams } from "@/features/listings/schemas";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
+import { releaseExpiredReservationsIfDue } from "@/server/jobs/release-expired";
 import { getBuyerOrders, getOrderCounts } from "@/server/services/orders";
 import { getBuyerProfileId } from "@/server/services/profiles";
 
@@ -16,6 +17,7 @@ export default async function BuyerOrdersPage({
 }) {
   const user = await requireRole("BUYER");
   const buyerProfileId = await getBuyerProfileId(db, user.id);
+  await releaseExpiredReservationsIfDue();
   const query = orderListQuerySchema.parse(firstParams(await searchParams));
   const [result, counts] = await Promise.all([
     getBuyerOrders(db, buyerProfileId, query),
