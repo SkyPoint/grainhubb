@@ -61,8 +61,9 @@ describe("off-platform payment confirmation", () => {
     const [afterBuyer] = await db.select().from(s.orders).where(eq(s.orders.id, order.id));
     expect(afterBuyer.buyerConfirmedPaidAt).not.toBeNull();
     expect(afterBuyer.sellerConfirmedPaidAt).toBeNull();
-    // The order status is untouched: this is only an acknowledgement.
-    expect(afterBuyer.orderStatus).toBe(order.orderStatus);
+    // The order status is untouched by a confirmation: this is only an acknowledgement.
+    // (`order` was captured before payment, so compare with the status makePaidOrder left it in.)
+    expect(afterBuyer.orderStatus).toBe("PAID");
 
     await confirmOffPlatformPayment(db, sellerWho, order.id);
     const [both] = await db.select().from(s.orders).where(eq(s.orders.id, order.id));

@@ -101,7 +101,8 @@ describe("events create in-app notifications and queued emails", () => {
       const n = order.orderNumber;
       expect(summaries).toEqual(
         expect.arrayContaining([
-          `Buyer Test Buyer paid $50.00 for order GH-${n}`,
+          // Only the platform fee is paid on GrainHubb (0% in this test); the grain is settled off platform.
+          `Buyer Test Buyer paid the $0.00 platform fee for order GH-${n} (grain $50.00, settled off platform)`,
           `Buyer Test Buyer asked carriers to quote order GH-${n}`,
           `Carrier Test Haulers quoted $500.00 to haul order GH-${n}`,
           `Carrier Test Haulers quoted $600.00 to haul order GH-${n}`,
