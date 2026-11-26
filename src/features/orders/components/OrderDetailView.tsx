@@ -3,12 +3,25 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, App, Button, Card, Col, Descriptions, Popconfirm, Row, Tag, Timeline } from "antd";
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Popconfirm,
+  Row,
+  Steps,
+  Tag,
+  Timeline,
+} from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatQtyFor, formatPriceFor } from "@/lib/format";
 import { cancelOrderAction, confirmOffPlatformPaymentAction } from "../actions";
 import { FreightPanel, type FreightPanelData } from "./FreightPanel";
+import { SendInvoiceButton } from "./SendInvoiceButton";
 import { ReviewPanel } from "@/features/reviews/components/ReviewPanel";
 import type { OrderReviewState } from "@/server/services/reviews";
 
@@ -25,6 +38,9 @@ export interface OrderDetailData {
     paymentStatus: string;
     offerId: string | null;
     createdAt: Date;
+    invoiceSentAt: Date | null;
+    invoicePaymentInstructions: string | null;
+    invoiceDueDate: string | null;
     buyerConfirmedPaidAt: Date | null;
     sellerConfirmedPaidAt: Date | null;
   };
@@ -70,6 +86,8 @@ const EVENT_LABEL: Record<string, string> = {
   TRANSPORT_SELECTED: "Carrier selected",
   FREIGHT_REQUESTED: "Freight quotes requested",
   DESTINATION_UPDATED: "Delivery destination changed",
+  INVOICE_SENT: "Seller sent the buyer an invoice",
+  INVOICE_RESENT: "Seller updated and re-sent the invoice",
   BUYER_CONFIRMED_PAID: "Buyer confirmed they paid the seller",
   SELLER_CONFIRMED_PAID: "Seller confirmed they received payment",
 };
@@ -168,6 +186,45 @@ export function OrderDetailView({
         />
       )}
 
+      {role === "buyer" && feePaid && (
+        <Card style={{ marginBottom: 16 }} data-testid="buyer-next-steps">
+          <Alert
+            type={order.buyerConfirmedPaidAt ? "success" : "warning"}
+            showIcon
+            style={{ marginBottom: 16 }}
+            title={
+              order.buyerConfirmedPaidAt
+                ? "You have confirmed that you paid the seller."
+                : `Next: pay ${data.counterparty} ${usd(order.commodityTotal)} directly, outside GrainHubb.`
+            }
+            description={
+              order.buyerConfirmedPaidAt
+                ? undefined
+                : order.invoiceSentAt
+                  ? "The seller's invoice and payment instructions are in the card below. GrainHubb does not handle this payment."
+                  : "The seller will send you an invoice through GrainHubb. Their contact details are in the card below. GrainHubb does not handle this payment."
+            }
+          />
+          <Steps
+            size="small"
+            current={order.buyerConfirmedPaidAt ? 3 : order.invoiceSentAt ? 2 : 1}
+            items={[
+              { title: "Platform fee paid", content: usd(order.platformFeeAmount) },
+              {
+                title: "Receive the seller's invoice",
+                content: order.invoiceSentAt
+                  ? `Received ${new Date(order.invoiceSentAt).toLocaleDateString("en-US")}`
+                  : "Contact them if it is late",
+              },
+              {
+                title: "Pay the seller directly",
+                content: `${usd(order.commodityTotal)}, off platform`,
+              },
+              { title: "Confirm here", content: 'Tap "I have paid the seller"' },
+            ]}
+          />
+        </Card>
+      )}
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={14}>
           <Card title="Order details">
@@ -243,13 +300,136 @@ export function OrderDetailView({
               </div>
             )}
           </Card>
+          <Card title="History" style={{ marginTop: 16 }} data-testid="order-history">
+            <Timeline
+              items={data.events.map((e) => ({
+                children: (
+                  <div>
+                    <strong>{EVENT_LABEL[e.type] ?? e.type}</strong>
+                    <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
+                      {new Date(e.createdAt).toLocaleString("en-US")}
+                    </div>
+                  </div>
+                ),
+              }))}
+            />
+          </Card>
         </Col>
         <Col xs={24} lg={10}>
-          {role === "buyer" && data.freight && (
-            <FreightPanel orderId={order.id} data={data.freight} />
+          {role === "farmer" && data.buyerContact && (
+            <Card
+              title="Next step: invoice the buyer"
+              style={{ marginBottom: 16 }}
+              data-testid="invoice-seller"
+            >
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 12 }}
+                title={
+                  order.invoiceSentAt
+                    ? `Invoice for ${usd(order.commodityTotal)} sent to ${data.buyerContact.name} on ${new Date(order.invoiceSentAt).toLocaleDateString("en-US")}.`
+                    : `Send ${data.buyerContact.name} an invoice for ${usd(order.commodityTotal)}.`
+                }
+              />
+              <p style={{ marginTop: 0 }}>
+                The buyer has paid the GrainHubb platform fee. The payment for the grain happens
+                directly between you and the buyer, outside GrainHubb. Use the button below and
+                GrainHubb will email the invoice to the buyer with your payment instructions. Their
+                replies come to your email.
+              </p>
+              <div style={{ marginBottom: 16 }}>
+                <SendInvoiceButton
+                  orderId={order.id}
+                  orderNumber={order.orderNumber}
+                  buyerName={data.buyerContact.company || data.buyerContact.name}
+                  commodityTotal={order.commodityTotal}
+                  disabled={!!order.sellerConfirmedPaidAt}
+                  existing={
+                    order.invoiceSentAt
+                      ? {
+                          paymentInstructions: order.invoicePaymentInstructions,
+                          dueDate: order.invoiceDueDate,
+                        }
+                      : null
+                  }
+                />
+              </div>
+              {order.invoiceSentAt && (
+                <div style={{ marginBottom: 12 }} data-testid="invoice-summary">
+                  <strong>Your payment instructions</strong>
+                  <div style={{ whiteSpace: "pre-wrap" }}>{order.invoicePaymentInstructions}</div>
+                  {order.invoiceDueDate && <div>Due: {order.invoiceDueDate}</div>}
+                </div>
+              )}
+              <strong>{data.buyerContact.company || data.buyerContact.name}</strong>
+              {data.buyerContact.company && <div>Contact: {data.buyerContact.name}</div>}
+              <div>Phone: {data.buyerContact.phone}</div>
+              <div>
+                Email: <a href={`mailto:${data.buyerContact.email}`}>{data.buyerContact.email}</a>
+              </div>
+            </Card>
           )}
-          {role === "buyer" && data.reviews && (
-            <ReviewPanel orderId={order.id} state={data.reviews} />
+          {role === "buyer" && data.sellerContact && (
+            <Card
+              title="Seller contact (invoice and pickup)"
+              style={{ marginBottom: 16 }}
+              data-testid="seller-contact"
+            >
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 12 }}
+                title={
+                  order.invoiceSentAt
+                    ? `Invoice received from the seller: ${usd(order.commodityTotal)} due.`
+                    : `Expect an invoice from the seller for ${usd(order.commodityTotal)}.`
+                }
+              />
+              <p style={{ marginTop: 0 }}>
+                You have paid the GrainHubb platform fee. Pay the seller directly for the grain,
+                outside GrainHubb.{" "}
+                {order.invoiceSentAt
+                  ? "Use the payment instructions below."
+                  : `The seller will send the invoice through GrainHubb. If it has not arrived, contact them and mention order GH-${order.orderNumber}.`}
+              </p>
+              {order.invoiceSentAt && (
+                <div
+                  style={{
+                    marginBottom: 12,
+                    padding: 12,
+                    border: "1px solid var(--gh-border, #d9e0d6)",
+                    borderRadius: 8,
+                  }}
+                  data-testid="invoice-received"
+                >
+                  <strong>How to pay the seller</strong>
+                  <div style={{ whiteSpace: "pre-wrap", margin: "4px 0" }}>
+                    {order.invoicePaymentInstructions}
+                  </div>
+                  <div>Amount: {usd(order.commodityTotal)}</div>
+                  {order.invoiceDueDate && <div>Due: {order.invoiceDueDate}</div>}
+                </div>
+              )}
+              <strong>{data.sellerContact.name}</strong>
+              <div>Phone: {data.sellerContact.phone}</div>
+              <div>
+                Email: <a href={`mailto:${data.sellerContact.email}`}>{data.sellerContact.email}</a>
+              </div>
+              {[data.sellerContact.addressLine, data.sellerContact.city, data.sellerContact.state]
+                .filter(Boolean)
+                .join(", ") && (
+                <div>
+                  {[
+                    data.sellerContact.addressLine,
+                    data.sellerContact.city,
+                    data.sellerContact.state,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </div>
+              )}
+            </Card>
           )}
           {feePaid && (
             <Card
@@ -304,67 +484,8 @@ export function OrderDetailView({
               )}
             </Card>
           )}
-          {role === "farmer" && data.buyerContact && (
-            <Card
-              title="Next step: invoice the buyer"
-              style={{ marginBottom: 16 }}
-              data-testid="invoice-seller"
-            >
-              <Alert
-                type="info"
-                showIcon
-                style={{ marginBottom: 12 }}
-                title={`Send ${data.buyerContact.name} an invoice for ${usd(order.commodityTotal)}.`}
-              />
-              <p style={{ marginTop: 0 }}>
-                The buyer has paid the GrainHubb platform fee. The payment for the grain happens
-                directly between you and the buyer, outside GrainHubb. Send the invoice yourself
-                using the contact details below, and include order GH-{order.orderNumber}.
-              </p>
-              <strong>{data.buyerContact.company || data.buyerContact.name}</strong>
-              {data.buyerContact.company && <div>Contact: {data.buyerContact.name}</div>}
-              <div>Phone: {data.buyerContact.phone}</div>
-              <div>
-                Email: <a href={`mailto:${data.buyerContact.email}`}>{data.buyerContact.email}</a>
-              </div>
-            </Card>
-          )}
-          {role === "buyer" && data.sellerContact && (
-            <Card
-              title="Seller contact (invoice and pickup)"
-              style={{ marginBottom: 16 }}
-              data-testid="seller-contact"
-            >
-              <Alert
-                type="info"
-                showIcon
-                style={{ marginBottom: 12 }}
-                title={`Expect an invoice from the seller for ${usd(order.commodityTotal)}.`}
-              />
-              <p style={{ marginTop: 0 }}>
-                You have paid the GrainHubb platform fee. Pay the seller directly for the grain,
-                outside GrainHubb. If you have not received an invoice yet, contact the seller and
-                mention order GH-{order.orderNumber}.
-              </p>
-              <strong>{data.sellerContact.name}</strong>
-              <div>Phone: {data.sellerContact.phone}</div>
-              <div>
-                Email: <a href={`mailto:${data.sellerContact.email}`}>{data.sellerContact.email}</a>
-              </div>
-              {[data.sellerContact.addressLine, data.sellerContact.city, data.sellerContact.state]
-                .filter(Boolean)
-                .join(", ") && (
-                <div>
-                  {[
-                    data.sellerContact.addressLine,
-                    data.sellerContact.city,
-                    data.sellerContact.state,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </div>
-              )}
-            </Card>
+          {role === "buyer" && data.freight && (
+            <FreightPanel orderId={order.id} data={data.freight} />
           )}
           {role === "buyer" && (data.carrier || (!pending && !data.freight)) && (
             <Card title="Transportation" style={{ marginBottom: 16 }} data-testid="order-carrier">
@@ -390,20 +511,9 @@ export function OrderDetailView({
               )}
             </Card>
           )}
-          <Card title="History" data-testid="order-history">
-            <Timeline
-              items={data.events.map((e) => ({
-                children: (
-                  <div>
-                    <strong>{EVENT_LABEL[e.type] ?? e.type}</strong>
-                    <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>
-                      {new Date(e.createdAt).toLocaleString("en-US")}
-                    </div>
-                  </div>
-                ),
-              }))}
-            />
-          </Card>
+          {role === "buyer" && data.reviews && (
+            <ReviewPanel orderId={order.id} state={data.reviews} />
+          )}
         </Col>
       </Row>
     </>

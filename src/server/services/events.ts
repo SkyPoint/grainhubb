@@ -580,3 +580,49 @@ export async function adminActed(
     entityId: act.entityId,
   });
 }
+
+/** The seller sent the buyer an invoice for the grain through GrainHubb. */
+export async function invoiceSent(ex: Ex, order: typeof s.orders.$inferSelect, resent: boolean) {
+  const [l] = await ex.select().from(s.listings).where(eq(s.listings.id, order.listingId));
+  const [seller, buyer] = await Promise.all([
+    party(ex, "FARMER", order.farmerProfileId),
+    party(ex, "BUYER", order.buyerProfileId),
+  ]);
+  const [farmer] = await ex
+    .select({ phone: s.farmerProfiles.phone })
+    .from(s.farmerProfiles)
+    .where(eq(s.farmerProfiles.id, order.farmerProfileId));
+  await reportActivity(ex, {
+    summary: `${named(seller)} ${resent ? "re-sent" : "sent"} an invoice for ${money(order.commodityTotal)} to ${named(buyer)} (order GH-${order.orderNumber})`,
+    details: [contact(seller), contact(buyer)],
+    path: "/admin/orders",
+    entityType: "order",
+    entityId: order.id,
+  });
+  const buyerUser = await userIdForProfile(ex, "BUYER", order.buyerProfileId);
+  if (!buyerUser) return;
+  await notify(ex, {
+    userId: buyerUser,
+    type: "INVOICE_RECEIVED",
+    title: `Invoice received: order GH-${order.orderNumber}`,
+    body: `${seller.name} invoiced ${money(order.commodityTotal)}. Pay the seller directly, then confirm on the order`,
+    entityType: "order",
+    entityId: order.id,
+    email: {
+      template: "INVOICE_FROM_SELLER",
+      payload: {
+        orderNumber: order.orderNumber,
+        commodity: l.commodityType,
+        quantity: `${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)}`,
+        price: money(order.agreedPricePerBushel),
+        amount: money(order.commodityTotal),
+        sellerName: seller.name,
+        sellerPhone: farmer?.phone ?? "-",
+        sellerEmail: seller.email,
+        paymentInstructions: order.invoicePaymentInstructions ?? "",
+        dueDate: order.invoiceDueDate,
+        link: link(`/buyer/orders/${order.id}`),
+      },
+    },
+  });
+}

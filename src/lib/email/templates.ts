@@ -37,6 +37,19 @@ export interface EmailTemplates {
     grainTotal: string;
     link: string;
   };
+  INVOICE_FROM_SELLER: {
+    orderNumber: number;
+    commodity: string;
+    quantity: string;
+    price: string;
+    amount: string;
+    sellerName: string;
+    sellerPhone: string;
+    sellerEmail: string;
+    paymentInstructions: string;
+    dueDate: string | null;
+    link: string;
+  };
   NEW_BID: { orderNumber: number; commodity: string; amount: string; link: string };
   FREIGHT_LOAD_POSTED: {
     commodity: string;
@@ -69,12 +82,15 @@ export interface EmailTemplates {
 export type TemplateName = keyof EmailTemplates;
 
 export interface RenderedEmail {
+  replyTo?: string;
   subject: string;
   text: string;
   html: string;
 }
 
 interface Content {
+  /** Replies go here (e.g. the seller, for an invoice) instead of the no-reply sender. */
+  replyTo?: string;
   subject: string;
   heading: string;
   lines: string[];
@@ -149,6 +165,20 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     lines: [
       `A buyer has committed to ${p.quantity} ${plural(p.commodity)} of ${p.commodity}.`,
       `Next step: send the buyer an invoice for ${p.grainTotal}. The buyer pays you directly, outside GrainHubb. Their contact details are on the order.`,
+    ],
+    cta: { label: "View order", href: p.link },
+  }),
+  INVOICE_FROM_SELLER: (p) => ({
+    replyTo: p.sellerEmail,
+    subject: `Invoice from ${p.sellerName} - order GH-${p.orderNumber} (${p.amount})`,
+    heading: `Invoice for order GH-${p.orderNumber}`,
+    lines: [
+      `${p.sellerName} sent you an invoice for ${p.quantity} ${plural(p.commodity)} of ${p.commodity} at ${p.price} per ${per(p.commodity)}.`,
+      `Amount due: ${p.amount}${p.dueDate ? `, due ${p.dueDate}` : ""}.`,
+      "Pay the seller directly, outside GrainHubb, using these instructions:",
+      ...p.paymentInstructions.split(/\r?\n/).filter((l) => l.trim() !== ""),
+      `Questions? Reply to this email or call ${p.sellerName} on ${p.sellerPhone}. The GrainHubb platform fee is already paid; this invoice is only for the grain.`,
+      'After you have paid, tap "I have paid the seller" on your order so the seller can see it.',
     ],
     cta: { label: "View order", href: p.link },
   }),
@@ -275,5 +305,5 @@ export function renderEmail<K extends TemplateName>(
 <tr><td style="padding:24px"><h1 style="margin:0 0 14px;font-size:20px;color:${BRAND.forest}">${escapeHtml(c.heading)}</h1>${body}${button}</td></tr>
 <tr><td style="padding:14px 24px;background:#f0f3ee;color:#667;font-size:12px">GrainHubb - Buy. Sell. Ship.</td></tr>
 </table></td></tr></table></body></html>`;
-  return { subject: c.subject, text, html };
+  return { subject: c.subject, text, html, ...(c.replyTo ? { replyTo: c.replyTo } : {}) };
 }

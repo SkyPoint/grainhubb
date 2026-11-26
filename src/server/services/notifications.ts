@@ -119,6 +119,7 @@ export async function reportActivity(ex: Executor, activity: Activity): Promise<
 
 export type SendMail = (mail: {
   to: string;
+  replyTo?: string;
   subject: string;
   text: string;
   html: string;

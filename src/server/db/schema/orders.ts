@@ -1,4 +1,14 @@
-import { check, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { orderStatus, paymentStatus, reservationStatus } from "./enums";
 import { createdAt, id, money, quantity, unitPrice, updatedAt } from "./_shared";
@@ -33,6 +43,13 @@ export const orders = pgTable(
      * The grain is paid for off platform. These are simple acknowledgements, not payment tracking:
      * the buyer says "I paid the seller", the seller says "I received payment".
      */
+    /**
+     * The seller's invoice for the grain, sent through GrainHubb (emailed to the buyer). The payment
+     * itself still happens off platform. Sending again replaces these and re-sends the email.
+     */
+    invoiceSentAt: timestamp("invoice_sent_at", { withTimezone: true }),
+    invoicePaymentInstructions: text("invoice_payment_instructions"),
+    invoiceDueDate: date("invoice_due_date", { mode: "string" }),
     buyerConfirmedPaidAt: timestamp("buyer_confirmed_paid_at", { withTimezone: true }),
     sellerConfirmedPaidAt: timestamp("seller_confirmed_paid_at", { withTimezone: true }),
     /**

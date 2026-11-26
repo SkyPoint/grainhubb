@@ -78,6 +78,13 @@
       "when": 1795711271177,
       "tag": "0010_platform_fee_setting_payment_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795714759078,
+      "tag": "0011_seller_invoice",
+      "breakpoints": true
     }
   ]
 }

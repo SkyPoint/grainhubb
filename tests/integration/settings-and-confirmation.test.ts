@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import { getPlatformFee, setPlatformFee } from "@/server/services/settings";
-import { confirmOffPlatformPayment } from "@/server/services/off-platform-payment";
+import { confirmOffPlatformPayment, sendInvoice } from "@/server/services/off-platform-payment";
 import { getBuyerOrder, getFarmerOrder } from "@/server/services/orders";
 import { db, makeBuyer, makeFarmer, makePaidOrder } from "./helpers";
 
@@ -108,5 +108,64 @@ describe("off-platform payment confirmation", () => {
     expect(asSeller?.buyerContact).toMatchObject({ phone: "555-0200", email: buyer.user.email });
     const asBuyer = await getBuyerOrder(db, buyer.profile.id, order.id);
     expect(asBuyer?.sellerContact).toMatchObject({ phone: "555-0100", email: farmer.user.email });
+  });
+});
+
+describe("seller invoice", () => {
+  it("emails the buyer the grain total from the database, records it, and can be re-sent", async () => {
+    const { buyer, farmer, order } = await makePaidOrder({ freight: false });
+    await db.update(s.orders).set({ paymentStatus: "SUCCEEDED" }).where(eq(s.orders.id, order.id));
+    const seller = { profileId: farmer.profile.id, userId: farmer.user.id };
+
+    const first = await sendInvoice(db, seller, order.id, {
+      paymentInstructions: "Bank: Test Bank\nAccount: 12345678",
+      dueDate: "2030-01-31",
+    });
+    expect(first).toEqual({ resent: false });
+    const [row] = await db.select().from(s.orders).where(eq(s.orders.id, order.id));
+    expect(row.invoiceSentAt).not.toBeNull();
+    expect(row.invoicePaymentInstructions).toContain("12345678");
+    expect(row.invoiceDueDate).toBe("2030-01-31");
+
+    const mails = await db
+      .select()
+      .from(s.emailOutbox)
+      .where(eq(s.emailOutbox.toEmail, buyer.user.email));
+    const invoice = mails.find((m) => m.template === "INVOICE_FROM_SELLER");
+    expect(invoice?.payload).toMatchObject({
+      amount: expect.stringContaining("1,500"), // 300 x $5: the order's grain total
+      sellerEmail: farmer.user.email,
+    });
+
+    expect(
+      await sendInvoice(db, seller, order.id, {
+        paymentInstructions: "Cheque to Test Farm",
+        dueDate: null,
+      }),
+    ).toEqual({ resent: true });
+    const events = await db.select().from(s.orderEvents).where(eq(s.orderEvents.orderId, order.id));
+    expect(events.map((e) => e.type)).toEqual(
+      expect.arrayContaining(["INVOICE_SENT", "INVOICE_RESENT"]),
+    );
+  });
+
+  it("refuses another seller, and an order whose platform fee is unpaid", async () => {
+    const { farmer, order } = await makePaidOrder({ freight: false });
+    const stranger = await makeFarmer();
+    await db.update(s.orders).set({ paymentStatus: "SUCCEEDED" }).where(eq(s.orders.id, order.id));
+    await expect(
+      sendInvoice(db, { profileId: stranger.profile.id, userId: stranger.user.id }, order.id, {
+        paymentInstructions: "Bank details here",
+        dueDate: null,
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    await db.update(s.orders).set({ paymentStatus: "PENDING" }).where(eq(s.orders.id, order.id));
+    await expect(
+      sendInvoice(db, { profileId: farmer.profile.id, userId: farmer.user.id }, order.id, {
+        paymentInstructions: "Bank details here",
+        dueDate: null,
+      }),
+    ).rejects.toMatchObject({ code: "NOT_PAID" });
   });
 });

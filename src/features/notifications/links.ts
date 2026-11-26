@@ -21,10 +21,6 @@ export function notificationHref(
     case "freight":
       if (!entityId) return fallback;
       return role === "TRANSPORT" ? `/transport/freight/${entityId}` : `/${r}/orders/${entityId}`;
-    case "thread":
-      return entityId ? `/messages/${entityId}` : "/messages";
-    case "post":
-      return entityId ? `/community/${entityId}` : "/community";
     case "sample":
       return role === "ADMIN" ? "/admin/samples" : "/farmer/samples";
     case "review":

@@ -62,15 +62,21 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
       <Result
         status="success"
         title="Payment confirmed"
-        subTitle="Your order is paid. Next, tell us where the grain is going to get freight quotes from carriers, or arrange your own."
+        subTitle={
+          <span>
+            You have paid the GrainHubb platform fee. <strong>Next, pay the seller directly</strong>{" "}
+            for the grain, outside GrainHubb. The seller will send you an invoice, and their contact
+            details are on your order page.
+          </span>
+        }
         extra={[
-          <Link key="freight" href={`/buyer/orders/${orderId}#freight`}>
-            <Button type="primary" data-testid="get-freight-quotes">
-              Get freight quotes
+          <Link key="seller" href={`/buyer/orders/${orderId}`}>
+            <Button type="primary" data-testid="view-seller-contact">
+              See seller contact and invoice details
             </Button>
           </Link>,
-          <Link key="order" href={`/buyer/orders/${orderId}`}>
-            <Button>I have my own carrier - view order</Button>
+          <Link key="freight" href={`/buyer/orders/${orderId}#freight`}>
+            <Button data-testid="get-freight-quotes">Get freight quotes (optional)</Button>
           </Link>,
         ]}
         data-testid="payment-result"

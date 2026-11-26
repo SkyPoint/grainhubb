@@ -8,7 +8,7 @@ import { roleForPath } from "@/lib/permissions/roles";
  * role and ownership - is enforced again in server guards and domain services.
  */
 /** Signed-in pages that every role shares (the public /help guide is deliberately not here). */
-const SHARED_PROTECTED = ["/community", "/messages", "/map"];
+const SHARED_PROTECTED = ["/map"];
 
 const { auth } = NextAuth(authConfig);
 

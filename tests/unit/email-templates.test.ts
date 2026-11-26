@@ -58,3 +58,27 @@ describe("email templates", () => {
     expect(posted.text).not.toMatch(/\d{3}-\d{3}-\d{4}/);
   });
 });
+
+describe("invoice email", () => {
+  it("lists the payment instructions, escapes HTML, and replies go to the seller", () => {
+    const mail = renderEmail("INVOICE_FROM_SELLER", {
+      orderNumber: 1024,
+      commodity: "Corn",
+      quantity: "1,000 bu",
+      price: "$2.00",
+      amount: "$2,000.00",
+      sellerName: "Hilde Farms",
+      sellerPhone: "406-555-0100",
+      sellerEmail: "seller@example.com",
+      paymentInstructions: "Bank: Test <b>Bank</b>\nAccount: 123",
+      dueDate: "2030-01-31",
+      link: "https://x.test/o",
+    });
+    expect(mail.replyTo).toBe("seller@example.com");
+    expect(mail.subject).toContain("$2,000.00");
+    expect(mail.text).toContain("Account: 123");
+    expect(mail.text).toContain("due 2030-01-31");
+    expect(mail.html).not.toContain("<b>Bank</b>");
+    expect(mail.html).toContain("&lt;b&gt;Bank&lt;/b&gt;");
+  });
+});

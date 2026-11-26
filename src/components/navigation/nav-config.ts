@@ -16,8 +16,6 @@ export type NavIcon =
   | "mail"
   | "audit"
   | "site"
-  | "community"
-  | "messages"
   | "map"
   | "help"
   | "samples"
@@ -43,14 +41,6 @@ export const SITE_NAV_ITEM: NavItem = {
 };
 
 const COMMUNITY: NavItem[] = [
-  {
-    key: "community",
-    label: "Discussion",
-    href: "/community",
-    icon: "community",
-    group: "Community",
-  },
-  { key: "messages", label: "Messages", href: "/messages", icon: "messages", group: "Community" },
   { key: "map", label: "Map", href: "/map", icon: "map", group: "Community" },
   { key: "help", label: "How it works", href: "/help", icon: "help", group: "Community" },
 ];

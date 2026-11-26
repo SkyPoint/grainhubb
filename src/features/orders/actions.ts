@@ -7,6 +7,7 @@ import {
   orderIdSchema,
   purchaseSchema,
   respondOfferSchema,
+  sendInvoiceSchema,
 } from "./schemas";
 import { runAction, type ActionResult } from "@/server/actions/safe-action";
 import { purchaseOptionsForCheckout } from "@/server/config/purchase";
@@ -14,7 +15,7 @@ import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
 import { cancelOffer, respondToOffer, submitOffer } from "@/server/services/offers";
 import { cancelOrder, directPurchase } from "@/server/services/orders";
-import { confirmOffPlatformPayment } from "@/server/services/off-platform-payment";
+import { confirmOffPlatformPayment, sendInvoice } from "@/server/services/off-platform-payment";
 import { getBuyerProfileId, getFarmerProfileId } from "@/server/services/profiles";
 import { recordAudit } from "@/server/services/audit";
 
@@ -215,6 +216,35 @@ export async function confirmOffPlatformPaymentAction(raw: unknown): Promise<Act
         revalidatePath(`/buyer/orders/${input.orderId}`);
         revalidatePath(`/farmer/orders/${input.orderId}`);
         revalidatePath("/admin/orders");
+        return undefined;
+      },
+    },
+    raw,
+  );
+}
+
+/** Seller: email the buyer an invoice for the grain (the buyer then pays the seller off platform). */
+export async function sendInvoiceAction(raw: unknown): Promise<ActionResult> {
+  return runAction(
+    {
+      schema: sendInvoiceSchema,
+      roles: ["FARMER"],
+      rateLimit: "sensitive",
+      handler: async ({ input, user }) => {
+        const u = needUser(user);
+        const profileId = await getFarmerProfileId(db, u.id);
+        const { resent } = await sendInvoice(db, { profileId, userId: u.id }, input.orderId, {
+          paymentInstructions: input.paymentInstructions,
+          dueDate: input.dueDate,
+        });
+        await recordAudit(db, {
+          actorUserId: u.id,
+          action: resent ? "order.invoice_resent" : "order.invoice_sent",
+          entityType: "order",
+          entityId: input.orderId,
+        });
+        revalidatePath(`/buyer/orders/${input.orderId}`);
+        revalidatePath(`/farmer/orders/${input.orderId}`);
         return undefined;
       },
     },

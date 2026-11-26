@@ -22,7 +22,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Check notifications",
-        body: "The bell and the Notifications page tell you about offers, orders, freight quotes, samples and messages.",
+        body: "The bell and the Notifications page tell you about offers, orders, freight quotes and samples.",
       },
     ],
   },
@@ -49,7 +49,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Talk to buyers",
-        body: "Use Messages to answer questions. Your email and phone number are never shown to other members.",
+        body: "Your email address is never shown to other members. A buyer's phone and email are shared with you only after they have bought from you.",
       },
     ],
   },
@@ -64,7 +64,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Check the seller",
-        body: "Listing pages show the seller's rating and verified reviews. Use Message seller to ask questions first.",
+        body: "Listing pages show the seller's rating and verified reviews.",
       },
       {
         title: "Buy or make an offer",
@@ -141,11 +141,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Payments",
-        body: "At checkout the buyer pays only the GrainHubb platform fee, handled by our payment provider. The seller then sends the buyer an invoice for the grain and is paid directly, outside GrainHubb. Transportation is billed separately between buyer and carrier. If something goes wrong with an order, contact the GrainHubb team from Messages or Discussion.",
-      },
-      {
-        title: "Reporting",
-        body: "Use Report on any post, reply or message that is spam, misleading or abusive.",
+        body: "At checkout the buyer pays only the GrainHubb platform fee, handled by our payment provider. The seller then sends the buyer an invoice for the grain and is paid directly, outside GrainHubb. Transportation is billed separately between buyer and carrier. If something goes wrong with an order, contact the GrainHubb team.",
       },
     ],
   },

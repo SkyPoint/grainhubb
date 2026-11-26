@@ -7,11 +7,9 @@ import { usePathname } from "next/navigation";
 import { Dropdown } from "antd";
 import {
   AuditOutlined,
-  CommentOutlined,
   ContactsOutlined,
   EnvironmentOutlined,
   FlagOutlined,
-  MessageOutlined,
   QuestionCircleOutlined,
   BellOutlined,
   CarOutlined,
@@ -55,8 +53,6 @@ const ICONS: Record<NavIcon, ReactNode> = {
   mail: <MailOutlined />,
   audit: <AuditOutlined />,
   site: <GlobalOutlined />,
-  community: <CommentOutlined />,
-  messages: <MessageOutlined />,
   map: <EnvironmentOutlined />,
   help: <QuestionCircleOutlined />,
   samples: <ExperimentOutlined />,
