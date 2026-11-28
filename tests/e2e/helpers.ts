@@ -82,7 +82,7 @@ export async function requestFreight(page: Page, orderId: string) {
 export async function submitBid(page: Page, orderId: string, amount: string) {
   await page.goto(`/transport/freight/${orderId}`);
   await page.waitForLoadState("networkidle");
-  await page.getByLabel("Quoted transportation amount").fill(amount);
+  await page.getByLabel("Quoted amount (this load)").fill(amount);
   await retry(
     () => page.getByRole("button", { name: "Submit bid" }).click(),
     () => expect(page.getByText("Bid submitted")).toBeVisible({ timeout: 3000 }),

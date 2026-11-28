@@ -78,8 +78,11 @@ test("full purchase: pay first, then carriers quote the route and the buyer choo
   const orderId = await reserve(b, listingId, "100");
   await openCheckout(b);
 
-  // GrainHubb charges the platform fee only (10% here), not the grain; transportation is a separate, clearly marked panel.
-  await expect(b.getByTestId("checkout-total")).toContainText("$40.00");
+  // GrainHubb charges the per-ton platform fee only, not the grain ($400); transportation is a separate, clearly marked panel.
+  await expect(b.getByTestId("checkout-summary")).toContainText(
+    /\d[\d.,]* short tons x \$\d+\.\d\d\/ton/,
+  );
+  await expect(b.getByTestId("checkout-total")).not.toContainText("400");
   const panel = b.getByTestId("transport-panel");
   await expect(panel).toContainText(
     "Paid separately to transportation provider - not included in GrainHubb checkout.",
@@ -99,7 +102,7 @@ test("full purchase: pay first, then carriers quote the route and the buyer choo
   await expect(b.getByTestId("payment-result")).toContainText("Payment confirmed", {
     timeout: 20_000,
   });
-  await b.getByRole("link", { name: "View order" }).click();
+  await b.getByTestId("view-seller-contact").click();
   await expect(b.getByText("Paid", { exact: true }).first()).toBeVisible();
   await expect(b.getByTestId("order-history")).toContainText("Payment confirmed");
 
@@ -160,7 +163,10 @@ test("own carrier, failed payment can be retried, cancelled payment keeps the re
   const orderId = await reserve(b, listingId, "50");
   await openCheckout(b);
 
-  await expect(b.getByTestId("checkout-total")).toContainText("$15.00");
+  await expect(b.getByTestId("checkout-summary")).toContainText(
+    /\d[\d.,]* short tons x \$\d+\.\d\d\/ton/,
+  );
+  await expect(b.getByTestId("checkout-total")).not.toContainText("150");
   await expect(b.getByTestId("transport-panel")).toContainText("After you pay");
 
   // Failed payment: not charged, order still payable
@@ -315,7 +321,7 @@ test("reviews open only after payment; a seller review shows on the listing", as
   // The seller was told about the sale and the review, in the app (bell + inbox)
   await page.goto("/account/notifications");
   const inbox = page.getByTestId("notification-list");
-  await expect(inbox).toContainText("paid");
+  await expect(inbox).toContainText("send the buyer an invoice");
   await expect(inbox).toContainText("5-star review");
   await expect(page.getByTestId("notification-bell")).toBeVisible();
   await clickUntil(

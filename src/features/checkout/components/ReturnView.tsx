@@ -61,12 +61,15 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
     return (
       <Result
         status="success"
-        title="Payment confirmed"
+        // No payment attempt: the order had no platform fee and was confirmed without one.
+        title={data.attemptStatus === null ? "Order confirmed" : "Payment confirmed"}
         subTitle={
           <span>
-            You have paid the GrainHubb platform fee. <strong>Next, pay the seller directly</strong>{" "}
-            for the grain, outside GrainHubb. The seller will send you an invoice, and their contact
-            details are on your order page.
+            {data.attemptStatus === null
+              ? "Your order is confirmed (no platform fee was due)."
+              : "You have paid the GrainHubb platform fee."}{" "}
+            <strong>Next, pay the seller directly</strong> for the grain, outside GrainHubb. The
+            seller will send you an invoice, and their contact details are on your order page.
           </span>
         }
         extra={[

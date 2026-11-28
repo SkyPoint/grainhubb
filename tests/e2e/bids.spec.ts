@@ -98,7 +98,7 @@ test("transport bid lifecycle: place, edit, visible to the buyer, withdraw, rebi
   await expect(panel).toContainText("never part of the GrainHubb checkout");
 
   // Place a bid
-  await panel.getByLabel("Quoted transportation amount").fill("1250.50");
+  await panel.getByLabel("Quoted amount (this load)").fill("1250.50");
   await panel.getByLabel("Notes (optional)").fill("Hopper trailer, can load Monday");
   await panel.getByRole("button", { name: "Submit bid" }).click();
   await expect(c.getByText("Bid submitted")).toBeVisible();
@@ -114,9 +114,9 @@ test("transport bid lifecycle: place, edit, visible to the buyer, withdraw, rebi
   // Retry the click: the button is visible in SSR HTML slightly before React hydrates it.
   await expect(async () => {
     await c.getByRole("button", { name: "Edit bid" }).click();
-    await expect(c.getByLabel("Quoted transportation amount")).toBeVisible({ timeout: 2000 });
+    await expect(c.getByLabel("Quoted amount (this load)")).toBeVisible({ timeout: 2000 });
   }).toPass();
-  await c.getByLabel("Quoted transportation amount").fill("1100");
+  await c.getByLabel("Quoted amount (this load)").fill("1100");
   await c.getByRole("button", { name: "Save changes" }).click();
   await expect(c.getByText("Bid updated")).toBeVisible();
   await expect(panel).toContainText("$1,100.00");
@@ -168,7 +168,7 @@ test("validation and access control", async ({ page, browser }) => {
   await c.goto(`/transport/freight/${orderId}`);
   await expect(async () => {
     await c.getByRole("button", { name: "Submit bid" }).click();
-    await expect(c.getByText("Enter your quoted amount")).toBeVisible({ timeout: 2000 });
+    await expect(c.getByText("Enter your rate")).toBeVisible({ timeout: 2000 });
   }).toPass();
 
   // Buyers and farmers cannot reach transport bid pages

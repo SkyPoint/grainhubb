@@ -70,9 +70,7 @@ test("direct purchase reserves stock, shows a countdown, and cancelling releases
   await expect(b.getByText("reserved for you for")).toBeVisible();
   await expect(b.getByTestId("countdown")).toContainText(/\d+:\d\d/);
   await expect(b.getByTestId("order-history")).toContainText("Quantity reserved");
-  await expect(
-    b.getByText("not included in GrainHubb checkout").or(b.getByText("never part of")),
-  ).toBeVisible();
+  await expect(b.getByText("paid directly to the carrier", { exact: false })).toBeVisible();
   const orderUrl = b.url();
 
   // The seller's inventory reflects the reservation
@@ -99,7 +97,9 @@ test("direct purchase reserves stock, shows a countdown, and cancelling releases
     () =>
       expect(b.getByText("Order cancelled and quantity released")).toBeVisible({ timeout: 3000 }),
   );
-  await expect(b.getByText("This order was cancelled")).toBeVisible();
+  await expect(
+    b.getByText("This order was cancelled. Its quantity is available again."),
+  ).toBeVisible();
   await page.goto(`/farmer/listings/${listingId}`);
   await expect(page.getByText("1,000 bu").first()).toBeVisible();
 

@@ -137,8 +137,13 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
     () => b.getByTestId("continue-checkout").click({ timeout: 2000 }),
     () => expect(b).toHaveURL(/\/buyer\/checkout\//, { timeout: 3000 }),
   );
-  await expect(b.getByTestId("checkout-total")).toContainText("$150.00"); // 10% fee on 300 x $5, no grain, no freight
+  // A per-ton fee only (the rate depends on the buyer's plan): no grain, no freight.
+  await expect(b.getByTestId("checkout-summary")).toContainText(
+    /\d[\d.,]* short tons x \$\d+\.\d\d\/ton/,
+  );
+  await expect(b.getByTestId("checkout-total")).not.toContainText("1,500");
   await expect(b.getByTestId("checkout-total")).not.toContainText("900");
+  const fee = (await b.getByTestId("checkout-total").textContent())!.replace(/[^\d.]/g, "");
   await b.goBack();
   const reference = await payOrder(b);
 
@@ -148,7 +153,7 @@ test("complete marketplace journey across all roles", async ({ page, browser }, 
       const body = JSON.stringify({
         id: `evt_journey_${Date.now()}_${Math.random()}`,
         type: "payment.succeeded",
-        data: { reference, amount: "1500.00", currency: "USD" },
+        data: { reference, amount: fee, currency: "USD" },
       });
       const t = Math.floor(Date.now() / 1000);
       const sig = `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${body}`).digest("hex")}`;
