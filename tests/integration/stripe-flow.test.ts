@@ -17,7 +17,10 @@ import { db, makeBuyer, makeFarmer, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
-const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 10 };
+const OPTS: PurchaseOptions = {
+  reservationMinutes: 30,
+  fees: { standardPerTon: "10.00", subscriberPerTon: "5.00", foundingPerTon: "5.00" },
+};
 const SECRET = "whsec_flow_secret";
 const stripe = new Stripe("sk_test_dummy");
 const asBuyer = (b: Awaited<ReturnType<typeof makeBuyer>>) => ({
@@ -85,7 +88,7 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
       cancelUrl: "https://x.test/r?outcome=cancelled",
     });
     expect(out.redirectUrl).toBe("https://checkout.stripe.com/c/pay/cs_flow_1");
-    expect(create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(2000); // 10% fee on 40 x $5 = $200, grain not charged
+    expect(create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(1120); // 40 bu x 56 lb = 1.12 short tons x $10/ton; the $200 of grain is not charged
     const [attempt] = await db
       .select()
       .from(s.paymentAttempts)
@@ -93,12 +96,12 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
     expect(attempt).toMatchObject({
       provider: "stripe",
       providerReference: "cs_flow_1",
-      amount: "20.00",
+      amount: "11.20",
     });
 
     const ev = webhook("checkout.session.completed", {
       id: "cs_flow_1",
-      amount_total: 2000,
+      amount_total: 1120,
       currency: "usd",
       payment_status: "paid",
     });
@@ -114,7 +117,7 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
     // a different event for the same session: still not applied twice
     const again = webhook("checkout.session.async_payment_succeeded", {
       id: "cs_flow_1",
-      amount_total: 2000,
+      amount_total: 1120,
       currency: "usd",
     });
     expect(
@@ -138,7 +141,7 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
     });
     const ev = webhook("checkout.session.completed", {
       id: "cs_flow_2",
-      amount_total: 100, // $1.00 instead of the $5.00 fee
+      amount_total: 100, // $1.00 instead of the $2.80 fee (0.28 short tons x $10)
       currency: "usd",
       payment_status: "paid",
     });
@@ -164,7 +167,7 @@ describe("Stripe checkout -> signed webhook -> paid order", () => {
     });
     const ev = webhook("checkout.session.expired", {
       id: "cs_flow_3",
-      amount_total: 500,
+      amount_total: 280,
       currency: "usd",
     });
     expect(
@@ -201,7 +204,7 @@ describe("late payment -> seller alerted -> admin refunds through Stripe", () =>
     const provider = stripeProvider();
     const ev = webhook("checkout.session.completed", {
       id: reference,
-      amount_total: 500,
+      amount_total: 280,
       currency: "usd",
       payment_status: "paid",
     });
@@ -315,7 +318,7 @@ describe("webhook safety net: asking Stripe directly", () => {
     const paid = {
       status: "complete",
       payment_status: "paid",
-      amount_total: 1000,
+      amount_total: 560,
       currency: "usd",
     };
     const { order, provider } = await startedOrder("cs_lookup_1", paid);
@@ -355,7 +358,7 @@ describe("webhook safety net: asking Stripe directly", () => {
     const paid = {
       status: "complete",
       payment_status: "paid",
-      amount_total: 1000,
+      amount_total: 560,
       currency: "usd",
     };
     const { order, listing, provider } = await startedOrder("cs_lookup_4", paid);

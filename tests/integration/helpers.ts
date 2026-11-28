@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { NO_FEES } from "@/lib/domain/pricing";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@/server/db/schema";
 import { directPurchase, finalizeOrderPaid } from "@/server/services/orders";
@@ -88,7 +89,7 @@ export async function makePaidOrder(opts: { quantity?: number; freight?: boolean
   const who = { profileId: buyer.profile.id, userId: buyer.user.id };
   const { order } = await directPurchase(db, who, listing.id, opts.quantity ?? 300, {
     reservationMinutes: 30,
-    platformFeePercent: 0,
+    fees: NO_FEES,
   });
   await finalizeOrderPaid(db, order.id);
   if (opts.freight !== false) await requestFreightQuotes(db, who, order.id, DESTINATION);

@@ -53,6 +53,8 @@ import {
   setBuyerVerificationAction,
 } from "../actions";
 import { ReasonButton } from "./ReasonButton";
+import { MembershipButton } from "./MembershipButton";
+import { PlanTag } from "@/features/pricing/components/PlanTag";
 import { SpecStatusButton } from "./SpecStatusButton";
 import { SpecStatusTag } from "@/components/ui/SpecStatusTag";
 import { formatQty } from "@/lib/format";
@@ -81,10 +83,12 @@ const dateTime = (d: Date) => new Date(d).toLocaleString("en-US");
 export function UsersView({
   rows,
   filters,
+  foundingMonths,
   ...p
 }: Paged & {
   rows: AdminUserRow[];
   filters: { search?: string; role?: string; status?: string };
+  foundingMonths: number;
 }) {
   const go = useFilters("/admin/users", filters);
   const columns: ColumnsType<AdminUserRow> = [
@@ -119,6 +123,20 @@ export function UsersView({
     },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
     {
+      title: "Plan",
+      render: (_: unknown, r) =>
+        r.role === "BUYER" || r.role === "TRANSPORT" ? (
+          <PlanTag
+            foundingUntil={r.foundingUntil}
+            subscribedUntil={r.subscribedUntil}
+            founding={r.founding}
+            subscribed={r.subscribed}
+          />
+        ) : (
+          <Typography.Text type="secondary">Free</Typography.Text>
+        ),
+    },
+    {
       title: "Joined",
       dataIndex: "createdAt",
       responsive: ["md"],
@@ -130,6 +148,9 @@ export function UsersView({
       render: (_: unknown, r) =>
         r.role === "ADMIN" ? null : (
           <Space>
+            {(r.role === "BUYER" || r.role === "TRANSPORT") && (
+              <MembershipButton row={r} foundingMonths={foundingMonths} />
+            )}
             {r.role === "BUYER" && <VerifyBuyer row={r} />}
             {accountAction(r)}
           </Space>
@@ -166,7 +187,10 @@ export function UsersView({
   }
   return (
     <>
-      <PageHeader title="Users" subtitle="Search accounts, suspend or reactivate them." />
+      <PageHeader
+        title="Users"
+        subtitle="Search accounts, manage subscriptions, suspend or reactivate them."
+      />
       <Toolbar count={p.total} noun="users">
         <Input.Search
           allowClear

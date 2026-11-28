@@ -3,6 +3,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
 import { bidPlaced } from "./events";
+import { assertCarrierMayBid } from "./memberships";
 import {
   canBidOnOrder,
   canModifyBid,
@@ -79,6 +80,7 @@ export async function placeBid(
       const [order] = await tx.select().from(s.orders).where(eq(s.orders.id, orderId)).for("share");
       if (!order) throw new DomainError("NOT_FOUND", "Load not found");
       assertRule(canBidOnOrder(order));
+      await assertCarrierMayBid(tx, companyProfileId);
 
       const [bid] = await tx
         .insert(s.transportationBids)

@@ -4,6 +4,9 @@ import { notificationHref } from "@/features/notifications/links";
 import { RoleDashboard } from "@/components/ui/RoleDashboard";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
+import { PlanCard } from "@/features/pricing/components/PlanCard";
+import { getMembership } from "@/server/services/memberships";
+import { getPricingSettings } from "@/server/services/settings";
 import { getOfferCounts } from "@/server/services/offers";
 import { getOrderCounts } from "@/server/services/orders";
 import { getBuyerProfileId } from "@/server/services/profiles";
@@ -18,6 +21,10 @@ export default async function BuyerDashboard() {
     getOfferCounts(db, { buyerProfileId }),
     getOrderCounts(db, { buyerProfileId }),
     countFreightAwaitingChoice(db, buyerProfileId),
+  ]);
+  const [membership, pricing] = await Promise.all([
+    getMembership(db, user.id),
+    getPricingSettings(db),
   ]);
   const activity = (await getNotifications(db, user.id, 5)).map((n) => ({
     id: n.id,
@@ -54,6 +61,16 @@ export default async function BuyerDashboard() {
       emptyTitle="No activity yet"
       emptyHint="Your offers, orders and payment updates will show up here."
       activity={activity}
+      extra={
+        <PlanCard
+          role="BUYER"
+          foundingUntil={membership.foundingUntil}
+          subscribedUntil={membership.subscribedUntil}
+          founding={membership.founding}
+          subscribed={membership.subscribed}
+          pricing={pricing}
+        />
+      }
     />
   );
 }

@@ -1,38 +1,225 @@
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
-import { getPlatformFee, setPlatformFee } from "@/server/services/settings";
+import {
+  feeSchedule,
+  getPricingSettings,
+  PRICING_DEFAULTS,
+  setPricingSettings,
+} from "@/server/services/settings";
+import {
+  assertCarrierMayBid,
+  enrollFoundingMemberOnSignup,
+  getMembership,
+  updateMembership,
+} from "@/server/services/memberships";
 import { confirmOffPlatformPayment, sendInvoice } from "@/server/services/off-platform-payment";
-import { getBuyerOrder, getFarmerOrder } from "@/server/services/orders";
-import { db, makeBuyer, makeFarmer, makePaidOrder } from "./helpers";
+import { directPurchase, getBuyerOrder, getFarmerOrder } from "@/server/services/orders";
+import { confirmNoFeeOrder } from "@/server/services/payments";
+import { db, makeBuyer, makeFarmer, makeListing, makePaidOrder, makeTransport } from "./helpers";
 
 async function makeAdmin() {
   const [user] = await db
     .insert(s.users)
-    .values({ email: `admin-${Date.now()}@test.dev`, passwordHash: "x", role: "ADMIN" })
+    .values({
+      email: `admin-${Date.now()}-${Math.random()}@test.dev`,
+      passwordHash: "x",
+      role: "ADMIN",
+    })
     .returning();
   return user;
 }
 
-describe("platform fee setting", () => {
-  it("falls back to the default until an admin sets it, then uses the saved value", async () => {
+const DAY = 86_400_000;
+const FEES = { standardPerTon: "1.50", subscriberPerTon: "0.75", foundingPerTon: "0.50" };
+
+describe("pricing settings", () => {
+  it("uses the client's launch pricing until an admin saves values, then the saved ones", async () => {
     await db.delete(s.platformSettings);
-    expect(await getPlatformFee(db, 3)).toMatchObject({ percent: 3, isSet: false });
+    expect(await getPricingSettings(db)).toMatchObject({ ...PRICING_DEFAULTS, updatedAt: null });
+    expect(PRICING_DEFAULTS).toMatchObject({
+      standardFeePerTon: "1.50",
+      subscriberFeePerTon: "0.75",
+      buyerSubscriptionMonthly: "29.00",
+      foundingMonths: 3,
+    });
 
     const admin = await makeAdmin();
-    await setPlatformFee(db, admin, 7.5);
-    expect(await getPlatformFee(db, 3)).toMatchObject({ percent: 7.5, isSet: true });
+    await setPricingSettings(db, admin, {
+      standardFeePerTon: "2.00",
+      transportSubscriptionMonthly: "49.00",
+      transportSubscriptionRequired: true,
+      foundingProgramOpen: false,
+    });
+    const saved = await getPricingSettings(db);
+    expect(saved).toMatchObject({
+      standardFeePerTon: "2.00",
+      subscriberFeePerTon: "0.75",
+      transportSubscriptionMonthly: "49.00",
+      transportSubscriptionRequired: true,
+      foundingProgramOpen: false,
+    });
+    expect(feeSchedule(saved).standardPerTon).toBe("2.00");
+    await setPricingSettings(db, admin, { transportSubscriptionMonthly: null });
+    expect((await getPricingSettings(db)).transportSubscriptionMonthly).toBeNull();
 
-    await setPlatformFee(db, admin, 5);
-    expect((await getPlatformFee(db, 3)).percent).toBe(5);
     const audit = await db.select().from(s.auditEvents);
-    expect(audit.filter((a) => a.action === "settings.platform_fee_changed")).toHaveLength(2);
+    expect(audit.filter((a) => a.action === "settings.pricing_changed")).toHaveLength(2);
+    await db.delete(s.platformSettings);
   });
 
-  it("rejects a zero, negative, too large or over-precise fee", async () => {
+  it("rejects negative, too large or over-precise prices and bad founding periods", async () => {
     const admin = await makeAdmin();
-    for (const bad of [0, -1, 100.5, 2.555, Number.NaN]) {
-      await expect(setPlatformFee(db, admin, bad)).rejects.toMatchObject({ code: "INVALID_FEE" });
+    for (const bad of ["-1", "10000.01", "1.555", "abc"]) {
+      await expect(setPricingSettings(db, admin, { standardFeePerTon: bad })).rejects.toMatchObject(
+        { code: "INVALID_PRICE" },
+      );
+    }
+    for (const bad of [0, 25, 1.5]) {
+      await expect(setPricingSettings(db, admin, { foundingMonths: bad })).rejects.toMatchObject({
+        code: "INVALID_MONTHS",
+      });
+    }
+  });
+});
+
+describe("per-ton buyer fee", () => {
+  async function buy(buyer: Awaited<ReturnType<typeof makeBuyer>>, fees = FEES) {
+    const farmer = await makeFarmer();
+    const listing = await makeListing(farmer.profile.id);
+    // 500 bu of corn x 56 lb = 28,000 lb = 14 short tons.
+    const { order } = await directPurchase(
+      db,
+      { profileId: buyer.profile.id, userId: buyer.user.id },
+      listing.id,
+      500,
+      { reservationMinutes: 30, fees },
+    );
+    return order;
+  }
+
+  it("charges the standard rate per short ton without a subscription", async () => {
+    const order = await buy(await makeBuyer());
+    expect(order).toMatchObject({
+      feeTons: "14.000",
+      feeRatePerTon: "1.5000",
+      feeTier: "STANDARD",
+      platformFeeAmount: "21.00",
+      checkoutTotal: "2521.00",
+    });
+  });
+
+  it("charges subscribers and founding members their rate, whichever is cheaper", async () => {
+    const admin = await makeAdmin();
+    const sub = await makeBuyer();
+    await updateMembership(db, admin, sub.user.id, {
+      subscribedUntil: new Date(Date.now() + 30 * DAY),
+    });
+    expect(await buy(sub)).toMatchObject({ feeTier: "SUBSCRIBER", platformFeeAmount: "10.50" });
+
+    const founder = await makeBuyer();
+    await updateMembership(db, admin, founder.user.id, {
+      foundingUntil: new Date(Date.now() + 30 * DAY),
+    });
+    expect(await buy(founder)).toMatchObject({ feeTier: "FOUNDING", platformFeeAmount: "7.00" });
+
+    const lapsed = await makeBuyer();
+    await updateMembership(db, admin, lapsed.user.id, {
+      subscribedUntil: new Date(Date.now() - DAY),
+    });
+    expect(await buy(lapsed)).toMatchObject({ feeTier: "STANDARD" });
+  });
+
+  it("confirms an order with a $0 fee without any card payment", async () => {
+    const buyer = await makeBuyer();
+    const order = await buy(buyer, { ...FEES, standardPerTon: "0.00" });
+    expect(order.platformFeeAmount).toBe("0.00");
+    const who = { profileId: buyer.profile.id, userId: buyer.user.id };
+    expect(await confirmNoFeeOrder(db, who, order.id)).toBe(true);
+    const [paid] = await db.select().from(s.orders).where(eq(s.orders.id, order.id));
+    expect(paid).toMatchObject({ orderStatus: "PAID", paymentStatus: "SUCCEEDED" });
+    const attempts = await db
+      .select()
+      .from(s.paymentAttempts)
+      .where(eq(s.paymentAttempts.orderId, order.id));
+    expect(attempts).toHaveLength(0);
+
+    // An order that does have a fee is left alone for the normal checkout.
+    const charged = await buy(await makeBuyer());
+    const owner = await db
+      .select({ userId: s.buyerProfiles.userId })
+      .from(s.buyerProfiles)
+      .where(eq(s.buyerProfiles.id, charged.buyerProfileId));
+    expect(
+      await confirmNoFeeOrder(
+        db,
+        { profileId: charged.buyerProfileId, userId: owner[0].userId },
+        charged.id,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("memberships", () => {
+  it("enrolls new buyers and carriers as founding members only while the program is open", async () => {
+    const buyer = await makeBuyer();
+    const farmer = await makeFarmer();
+    const later = await makeBuyer();
+    const now = new Date("2026-12-15T12:00:00Z");
+    await db.transaction(async (tx) => {
+      const open = { foundingProgramOpen: true, foundingMonths: 3 };
+      await enrollFoundingMemberOnSignup(tx, { id: buyer.user.id, role: "BUYER" }, open, now);
+      await enrollFoundingMemberOnSignup(tx, { id: farmer.user.id, role: "FARMER" }, open, now);
+      await enrollFoundingMemberOnSignup(
+        tx,
+        { id: later.user.id, role: "BUYER" },
+        { ...open, foundingProgramOpen: false },
+        now,
+      );
+    });
+    const m = await getMembership(db, buyer.user.id, now);
+    expect(m.foundingUntil?.toISOString()).toBe("2027-03-15T12:00:00.000Z");
+    expect(m).toMatchObject({ founding: true, active: true, subscribed: false });
+    expect((await getMembership(db, farmer.user.id, now)).foundingUntil).toBeNull();
+    expect((await getMembership(db, later.user.id, now)).active).toBe(false);
+  });
+
+  it("lets an admin set and clear dates for buyers and carriers only, with an audit trail", async () => {
+    const admin = await makeAdmin();
+    const carrier = await makeTransport();
+    const until = new Date(Date.now() + 10 * DAY);
+    await updateMembership(db, admin, carrier.user.id, { subscribedUntil: until });
+    expect(await getMembership(db, carrier.user.id)).toMatchObject({ subscribed: true });
+    await updateMembership(db, admin, carrier.user.id, { subscribedUntil: null });
+    expect(await getMembership(db, carrier.user.id)).toMatchObject({ active: false });
+
+    const farmer = await makeFarmer();
+    await expect(
+      updateMembership(db, admin, farmer.user.id, { subscribedUntil: until }),
+    ).rejects.toMatchObject({ code: "NO_PLAN" });
+    const audit = await db
+      .select()
+      .from(s.auditEvents)
+      .where(eq(s.auditEvents.entityId, carrier.user.id));
+    expect(audit.filter((a) => a.action === "admin.membership_changed")).toHaveLength(2);
+  });
+
+  it("requires a carrier subscription to bid only when an admin turns it on", async () => {
+    const admin = await makeAdmin();
+    const carrier = await makeTransport();
+    await assertCarrierMayBid(db, carrier.profile.id); // off by default: anyone may bid
+
+    await setPricingSettings(db, admin, { transportSubscriptionRequired: true });
+    try {
+      await expect(assertCarrierMayBid(db, carrier.profile.id)).rejects.toMatchObject({
+        code: "SUBSCRIPTION_REQUIRED",
+      });
+      await updateMembership(db, admin, carrier.user.id, {
+        foundingUntil: new Date(Date.now() + DAY),
+      });
+      await assertCarrierMayBid(db, carrier.profile.id);
+    } finally {
+      await db.delete(s.platformSettings);
     }
   });
 });

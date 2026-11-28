@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Alert, Button, Card, Col, Descriptions, Row, Space, Tag, Typography } from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatQtyFor, formatPriceFor } from "@/lib/format";
+import { FEE_TIER_LABEL, type FeeTier } from "@/lib/domain/pricing";
 import { startCheckoutAction } from "../actions";
 
 export interface CheckoutData {
@@ -16,6 +17,10 @@ export interface CheckoutData {
   pricePerBushel: string;
   commodityTotal: string;
   platformFeeAmount: string;
+  /** How the fee was worked out (null on orders from before per-ton pricing). */
+  feeTons: string | null;
+  feeRatePerTon: string | null;
+  feeTier: FeeTier | null;
   currency: string;
   payable: boolean;
 }
@@ -23,6 +28,7 @@ export interface CheckoutData {
 const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
 export function CheckoutView({ data }: { data: CheckoutData }) {
+  const noFee = !(Number(data.platformFeeAmount) > 0);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,7 +67,10 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={13}>
-          <Card title="Pay the GrainHubb platform fee" data-testid="checkout-summary">
+          <Card
+            title={noFee ? "Confirm your order" : "Pay the GrainHubb platform fee"}
+            data-testid="checkout-summary"
+          >
             <Descriptions
               size="small"
               column={1}
@@ -87,9 +96,22 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
                   key: "t",
                   label: <strong>Platform fee (pay now)</strong>,
                   children: (
-                    <strong data-testid="checkout-total" style={{ fontSize: 20 }}>
-                      {usd(data.platformFeeAmount)} {data.currency}
-                    </strong>
+                    <>
+                      <strong data-testid="checkout-total" style={{ fontSize: 20 }}>
+                        {usd(data.platformFeeAmount)} {data.currency}
+                      </strong>
+                      {data.feeTons && data.feeRatePerTon && (
+                        <div>
+                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                            {Number(data.feeTons).toLocaleString("en-US", {
+                              maximumFractionDigits: 3,
+                            })}{" "}
+                            short tons x {usd(data.feeRatePerTon)}/ton
+                            {data.feeTier && ` (${FEE_TIER_LABEL[data.feeTier].toLowerCase()})`}
+                          </Typography.Text>
+                        </div>
+                      )}
+                    </>
                   ),
                 },
               ]}
@@ -98,7 +120,11 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
               type="info"
               showIcon
               style={{ margin: "12px 0" }}
-              title="You only pay the platform fee here. After that you get the seller's contact details, the seller sends you an invoice for the grain, and you pay them directly."
+              title={
+                noFee
+                  ? "There is no platform fee on this order. Confirm it to get the seller's contact details; the seller then sends you an invoice for the grain and you pay them directly."
+                  : "You only pay the platform fee here. After that you get the seller's contact details, the seller sends you an invoice for the grain, and you pay them directly."
+              }
             />
             <Button
               type="primary"
@@ -108,7 +134,7 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
               disabled={!data.payable}
               onClick={pay}
             >
-              Pay {usd(data.platformFeeAmount)} platform fee
+              {noFee ? "Confirm order" : `Pay ${usd(data.platformFeeAmount)} platform fee`}
             </Button>
           </Card>
         </Col>

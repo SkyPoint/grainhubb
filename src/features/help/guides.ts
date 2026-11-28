@@ -72,7 +72,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Pay the fee, then pay the seller",
-        body: "At checkout you pay only the platform fee. The seller then sends you an invoice for the grain, and you pay them directly. After the fee is paid, enter the delivery destination and load details. Eligible carriers are notified and send quotes.",
+        body: "At checkout you pay only the platform fee, charged per short ton purchased (lower with a buyer subscription; your rate is on your dashboard). The seller then sends you an invoice for the grain, and you pay them directly. After the fee is paid, enter the delivery destination and load details. Eligible carriers are notified and send quotes.",
       },
       {
         title: "Choose a carrier",
@@ -141,7 +141,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Payments",
-        body: "At checkout the buyer pays only the GrainHubb platform fee, handled by our payment provider. The seller then sends the buyer an invoice for the grain and is paid directly, outside GrainHubb. Transportation is billed separately between buyer and carrier. If something goes wrong with an order, contact the GrainHubb team.",
+        body: "Listing is free for farmers. At checkout the buyer pays only the GrainHubb platform fee (per short ton), handled by our payment provider. The seller then sends the buyer an invoice for the grain and is paid directly, outside GrainHubb. Transportation is billed separately between buyer and carrier. If something goes wrong with an order, contact the GrainHubb team.",
       },
     ],
   },

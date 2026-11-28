@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { NO_FEES } from "@/lib/domain/pricing";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import {
@@ -18,7 +19,7 @@ afterAll(async () => {
   await pool.end();
 });
 
-const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 0 };
+const OPTS: PurchaseOptions = { reservationMinutes: 30, fees: NO_FEES };
 
 describe("Inventory Lab", () => {
   it("SAFE race: 20 buyers x 100 bu on 1000 bu -> exactly 10 win and the ledger reconciles", async () => {

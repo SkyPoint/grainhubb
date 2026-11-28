@@ -12,7 +12,6 @@ describe("getEnv", () => {
     const { getEnv } = await import("@/env");
     const env = getEnv();
     expect(env.RESERVATION_EXPIRY_MINUTES).toBe(30);
-    expect(env.PLATFORM_FEE_PERCENT).toBe(0);
   });
 
   it("lists every invalid variable", async () => {

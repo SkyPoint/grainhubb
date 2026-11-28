@@ -10,6 +10,8 @@ import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { getFreightLoad } from "@/server/services/bids";
 import { getTransportProfileId } from "@/server/services/profiles";
+import { getMembership } from "@/server/services/memberships";
+import { getPricingSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = { title: "Load" };
 export const dynamic = "force-dynamic";
@@ -30,6 +32,10 @@ export default async function FreightLoadPage({
   if (myBid?.status === "SELECTED") redirect(`/transport/loads/${orderId}`);
 
   const mineLive = myBid && myBid.status !== "WITHDRAWN";
+  const [pricing, membership] = await Promise.all([
+    getPricingSettings(db),
+    getMembership(db, user.id),
+  ]);
   return (
     <>
       <PageHeader
@@ -53,6 +59,7 @@ export default async function FreightLoadPage({
             unit: load.quantityUnit,
           }}
           otherBidCount={Math.max(0, load.liveBidCount - (mineLive ? 1 : 0))}
+          subscriptionRequired={pricing.transportSubscriptionRequired && !membership.active}
         />
       </div>
     </>

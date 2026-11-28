@@ -1,3 +1,4 @@
+import { membershipState } from "@/lib/domain/pricing";
 import { and, count, desc, eq, gte, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
@@ -293,6 +294,11 @@ export interface AdminUserRow {
   lastLoginAt: Date | null;
   /** Buyers only: an administrator has checked their registration and licences. */
   verifiedBuyer: boolean;
+  /** Buyers and transportation companies: founding free period / paid subscription end dates. */
+  foundingUntil: Date | null;
+  subscribedUntil: Date | null;
+  founding: boolean;
+  subscribed: boolean;
 }
 
 export async function listUsers(
@@ -317,8 +323,11 @@ export async function listUsers(
         buyer: s.buyerProfiles.fullName,
         company: s.transportCompanyProfiles.companyName,
         verifiedAt: s.buyerProfiles.verifiedAt,
+        foundingUntil: s.memberships.foundingUntil,
+        subscribedUntil: s.memberships.subscribedUntil,
       })
       .from(s.users)
+      .leftJoin(s.memberships, eq(s.memberships.userId, s.users.id))
       .leftJoin(s.farmerProfiles, eq(s.farmerProfiles.userId, s.users.id))
       .leftJoin(s.buyerProfiles, eq(s.buyerProfiles.userId, s.users.id))
       .leftJoin(s.transportCompanyProfiles, eq(s.transportCompanyProfiles.userId, s.users.id))
@@ -338,6 +347,9 @@ export async function listUsers(
       createdAt: r.createdAt,
       lastLoginAt: r.lastLoginAt,
       verifiedBuyer: r.verifiedAt !== null,
+      ...membershipState(r),
+      foundingUntil: r.foundingUntil,
+      subscribedUntil: r.subscribedUntil,
     })),
     total: total?.n ?? 0,
     page: q.page,

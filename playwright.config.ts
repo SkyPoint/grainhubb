@@ -47,8 +47,6 @@ export default defineConfig({
           RATE_LIMIT_DISABLED: "1",
           DEV_LAB_ENABLED: "1",
           PAYMENT_ALLOW_MOCK_IN_PRODUCTION: "1",
-          // Checkout charges only the platform fee, so the fee must be non-zero.
-          PLATFORM_FEE_PERCENT: "10",
           // Real SMTP delivery, but into the local Mailpit inbox - never a real mailbox.
           EMAIL_SMTP_HOST: "localhost",
           EMAIL_SMTP_PORT: "1025",

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { NO_FEES } from "@/lib/domain/pricing";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import { cancelListing, createListing } from "@/server/services/listings";
@@ -26,7 +27,7 @@ import { DESTINATION, db, makeBuyer, makeFarmer, makeTransport, pool } from "./h
 
 afterAll(() => pool.end());
 
-const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 0 };
+const OPTS: PurchaseOptions = { reservationMinutes: 30, fees: NO_FEES };
 const asBuyer = (b: Awaited<ReturnType<typeof makeBuyer>>) => ({
   profileId: b.profile.id,
   userId: b.user.id,
@@ -101,8 +102,8 @@ describe("events create in-app notifications and queued emails", () => {
       const n = order.orderNumber;
       expect(summaries).toEqual(
         expect.arrayContaining([
-          // Only the platform fee is paid on GrainHubb (0% in this test); the grain is settled off platform.
-          `Buyer Test Buyer paid the $0.00 platform fee for order GH-${n} (grain $50.00, settled off platform)`,
+          // No platform fee in this test ($0/ton), so the order is confirmed; the grain is settled off platform.
+          `Buyer Test Buyer confirmed (no platform fee) order GH-${n} (grain $50.00, settled off platform)`,
           `Buyer Test Buyer asked carriers to quote order GH-${n}`,
           `Carrier Test Haulers quoted $500.00 to haul order GH-${n}`,
           `Carrier Test Haulers quoted $600.00 to haul order GH-${n}`,

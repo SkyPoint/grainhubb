@@ -41,6 +41,8 @@ interface Props {
   otherBidCount: number;
   /** What is being hauled, to show the total a per-unit rate comes to. */
   basis?: RateBasis;
+  /** An admin requires a subscription to bid and this carrier has none: no new bids. */
+  subscriptionRequired?: boolean;
 }
 
 interface FormValues {
@@ -51,7 +53,14 @@ interface FormValues {
 
 const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
-export function BidPanel({ orderId, loadOpen, bid, otherBidCount, basis }: Props) {
+export function BidPanel({
+  orderId,
+  loadOpen,
+  bid,
+  otherBidCount,
+  basis,
+  subscriptionRequired = false,
+}: Props) {
   const router = useRouter();
   const { message } = App.useApp();
   const [form] = Form.useForm<FormValues>();
@@ -66,7 +75,7 @@ export function BidPanel({ orderId, loadOpen, bid, otherBidCount, basis }: Props
       ? quoteTotal(method, rateValue, basis).toNumber()
       : null;
   const live = bid && bid.status !== "WITHDRAWN" ? bid : null;
-  const showForm = loadOpen && (!live || editing);
+  const showForm = loadOpen && (live ? editing : !subscriptionRequired);
 
   async function onFinish(v: FormValues) {
     setSaving(true);
@@ -124,6 +133,14 @@ export function BidPanel({ orderId, loadOpen, bid, otherBidCount, basis }: Props
           `${otherBidCount} other ${otherBidCount === 1 ? "company has" : "companies have"} bid on this load.`}
       </p>
 
+      {subscriptionRequired && loadOpen && !live && (
+        <Alert
+          type="info"
+          showIcon
+          data-testid="subscription-required"
+          title="An active GrainHubb subscription is required to bid on loads. Contact the GrainHubb team to subscribe."
+        />
+      )}
       {!loadOpen && !live && (
         <Alert type="warning" showIcon title="Bidding is closed: this load is no longer open." />
       )}

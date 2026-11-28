@@ -5,6 +5,7 @@ import { firstParams } from "@/features/listings/schemas";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { listUsers } from "@/server/services/admin";
+import { getPricingSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = { title: "Users" };
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export default async function AdminUsersPage({
 }) {
   await requireRole("ADMIN");
   const q = usersQuery.parse(firstParams(await searchParams));
-  const res = await listUsers(db, q);
+  const [res, pricing] = await Promise.all([listUsers(db, q), getPricingSettings(db)]);
   return (
     <UsersView
       rows={res.rows}
@@ -24,6 +25,7 @@ export default async function AdminUsersPage({
       page={res.page}
       pageSize={res.pageSize}
       filters={{ search: q.search, role: q.role, status: q.status }}
+      foundingMonths={pricing.foundingMonths}
     />
   );
 }

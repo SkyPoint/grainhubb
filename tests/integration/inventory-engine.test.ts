@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { NO_FEES } from "@/lib/domain/pricing";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import { reconcileListing } from "@/server/services/inventory";
@@ -15,7 +16,7 @@ import { db, makeBuyer, makeFarmer, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
-const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 0 };
+const OPTS: PurchaseOptions = { reservationMinutes: 30, fees: NO_FEES };
 
 async function setup(total = 1000, price = 5) {
   const { profile: farmer } = await makeFarmer();
@@ -83,11 +84,13 @@ describe("directPurchase", () => {
     const buyer = await makeBuyer();
     const { order } = await directPurchase(db, asBuyer(buyer), listing.id, 500, {
       ...OPTS,
-      platformFeePercent: 2,
+      fees: { standardPerTon: "2.00", subscriberPerTon: "1.00", foundingPerTon: "1.00" },
     });
     expect(order.commodityTotal).toBe("2000.00");
-    expect(order.platformFeeAmount).toBe("40.00");
-    expect(order.checkoutTotal).toBe("2040.00");
+    // 500 bu of corn x 56 lb = 14 short tons x $2.00
+    expect(order).toMatchObject({ feeTons: "14.000", feeTier: "STANDARD" });
+    expect(order.platformFeeAmount).toBe("28.00");
+    expect(order.checkoutTotal).toBe("2028.00");
   });
 
   it("allows the exact remaining stock and then rejects further purchases", async () => {

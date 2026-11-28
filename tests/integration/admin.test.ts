@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { NO_FEES } from "@/lib/domain/pricing";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import {
@@ -33,7 +34,7 @@ import { DESTINATION, db, makeBuyer, makeFarmer, makeTransport, pool } from "./h
 
 afterAll(() => pool.end());
 
-const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 0 };
+const OPTS: PurchaseOptions = { reservationMinutes: 30, fees: NO_FEES };
 const asBuyer = (b: Awaited<ReturnType<typeof makeBuyer>>) => ({
   profileId: b.profile.id,
   userId: b.user.id,

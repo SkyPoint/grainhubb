@@ -10,6 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { FeeTier } from "../../../lib/domain/pricing";
 import { orderStatus, paymentStatus, reservationStatus } from "./enums";
 import { createdAt, id, money, quantity, unitPrice, updatedAt } from "./_shared";
 import { listings } from "./listings";
@@ -67,6 +68,13 @@ export const orders = pgTable(
     agreedPricePerBushel: unitPrice("agreed_price_per_bushel").notNull(),
     commodityTotal: money("commodity_total").notNull(),
     platformFeeAmount: money("platform_fee_amount").notNull().default("0"),
+    /**
+     * How the fee was worked out, frozen at purchase: short tons x rate for the buyer's plan.
+     * Null on orders from before per-ton pricing (those used a percentage of the grain total).
+     */
+    feeTons: quantity("fee_tons"),
+    feeRatePerTon: unitPrice("fee_rate_per_ton"),
+    feeTier: text("fee_tier").$type<FeeTier>(),
     checkoutTotal: money("checkout_total").notNull(),
     paymentStatus: paymentStatus("payment_status").notNull().default("PENDING"),
     orderStatus: orderStatus("order_status").notNull().default("PENDING_PAYMENT"),

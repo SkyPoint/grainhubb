@@ -42,6 +42,8 @@ interface RoleDashboardProps {
   actions: { label: string; href: string; icon: ActionIcon }[];
   emptyTitle: string;
   emptyHint: string;
+  /** Optional panel between the stats and the activity feed (e.g. the user's plan). */
+  extra?: ReactNode;
   /** Latest notifications, newest first. */
   activity?: { id: string; title: string; body: string | null; createdAt: Date; href?: string }[];
 }
@@ -74,6 +76,7 @@ export function RoleDashboard({
   emptyTitle,
   emptyHint,
   activity = [],
+  extra,
 }: RoleDashboardProps) {
   const [primary, ...secondary] = actions;
   return (
@@ -115,6 +118,8 @@ export function RoleDashboard({
           ))}
         </ul>
       </section>
+
+      {extra}
 
       <section className={styles.panel} aria-labelledby="activity-title">
         <header className={styles.panelHead}>

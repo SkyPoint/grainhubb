@@ -19,7 +19,8 @@ import {
   setBuyerVerification,
   setListingSpecStatus,
 } from "@/server/services/admin";
-import { setPlatformFee } from "@/server/services/settings";
+import { setPricingSettings } from "@/server/services/settings";
+import { updateMembership } from "@/server/services/memberships";
 import { setSpecStatusSchema, uuidSchema } from "@/features/listings/schemas";
 import { getPaymentProvider } from "@/server/integrations/payment";
 
@@ -235,20 +236,66 @@ export async function refundIssueAction(raw: unknown): Promise<ActionResult<{ re
   );
 }
 
-export async function setPlatformFeeAction(raw: unknown): Promise<ActionResult> {
+const price = (label: string) =>
+  z
+    .number(`Enter ${label}`)
+    .min(0, "Cannot be negative")
+    .max(10_000, "At most $10,000")
+    .transform((v) => v.toFixed(2));
+
+export async function setPricingAction(raw: unknown): Promise<ActionResult> {
   return runAction(
     {
       schema: z.object({
-        percent: z
-          .number("Enter a percentage")
-          .gt(0, "The fee must be above 0%")
-          .max(100, "The fee cannot be above 100%"),
+        standardFeePerTon: price("the standard fee"),
+        subscriberFeePerTon: price("the subscriber fee"),
+        foundingFeePerTon: price("the founding member fee"),
+        buyerSubscriptionMonthly: price("the buyer subscription price"),
+        transportSubscriptionMonthly: price("the transportation subscription price").nullable(),
+        transportSubscriptionRequired: z.boolean(),
+        foundingProgramOpen: z.boolean(),
+        foundingMonths: z
+          .number("Enter a number of months")
+          .int("Whole months only")
+          .min(1, "At least 1 month")
+          .max(24, "At most 24 months"),
       }),
       ...base,
       handler: async ({ input, user }) => {
-        await setPlatformFee(db, admin(user), input.percent);
+        await setPricingSettings(db, admin(user), input);
         revalidatePath("/admin/settings");
-        revalidatePath("/buyer/listings", "layout");
+        revalidatePath("/buyer", "layout");
+        revalidatePath("/transport", "layout");
+        return undefined;
+      },
+    },
+    raw,
+  );
+}
+
+const optionalDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date")
+  .nullable()
+  .optional()
+  // End of that day (UTC), so "until Mar 1" includes Mar 1.
+  .transform((v) => (v == null ? v : new Date(`${v}T23:59:59.999Z`)));
+
+export async function updateMembershipAction(raw: unknown): Promise<ActionResult> {
+  return runAction(
+    {
+      schema: z.object({
+        userId: uuidSchema,
+        foundingUntil: optionalDate,
+        subscribedUntil: optionalDate,
+      }),
+      ...base,
+      handler: async ({ input, user }) => {
+        await updateMembership(db, admin(user), input.userId, {
+          foundingUntil: input.foundingUntil,
+          subscribedUntil: input.subscribedUntil,
+        });
+        revalidatePath("/admin/users");
         return undefined;
       },
     },

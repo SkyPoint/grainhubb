@@ -16,6 +16,52 @@ export type PaymentAttemptRow = typeof s.paymentAttempts.$inferSelect;
 
 // ------------------------------------------------------------------ start checkout
 
+/** Locks the buyer's order and checks it can still be paid (unpaid, reservation live). */
+async function lockPayableOrder(
+  tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
+  buyer: { profileId: string },
+  orderId: string,
+  now: Date,
+) {
+  const [order] = await tx
+    .select()
+    .from(s.orders)
+    .where(and(eq(s.orders.id, orderId), eq(s.orders.buyerProfileId, buyer.profileId)))
+    .for("update");
+  if (!order) throw new DomainError("NOT_FOUND", "Order not found");
+  if (order.orderStatus !== "PENDING_PAYMENT" || order.paymentStatus !== "PENDING") {
+    throw new DomainError("NOT_PAYABLE", "This order can no longer be paid");
+  }
+  const [reservation] = await tx
+    .select()
+    .from(s.inventoryReservations)
+    .where(eq(s.inventoryReservations.orderId, orderId));
+  if (!reservation || reservation.status !== "ACTIVE" || reservation.expiresAt <= now) {
+    throw new DomainError("RESERVATION_EXPIRED", "The reservation for this order has expired");
+  }
+  return order;
+}
+
+/**
+ * An order with no platform fee (an admin set the buyer's per-ton rate to $0, e.g. for founding
+ * members) has nothing to charge: the buyer's confirmation at checkout confirms it directly.
+ * Returns false, doing nothing, when the order does have a fee (use startCheckout).
+ */
+export async function confirmNoFeeOrder(
+  db: Db,
+  buyer: { profileId: string; userId: string },
+  orderId: string,
+  now = new Date(),
+): Promise<boolean> {
+  const free = await db.transaction(async (tx) => {
+    const order = await lockPayableOrder(tx, buyer, orderId, now);
+    return !dec(order.platformFeeAmount).gt(0);
+  });
+  if (!free) return false;
+  await finalizeOrderPaid(db, orderId, { providerReference: "no_fee" });
+  return true;
+}
+
 /**
  * Creates a payment attempt for the order's PLATFORM FEE ONLY and asks the provider for a hosted
  * checkout page. The commodity itself is settled directly between buyer and seller (the seller
@@ -33,25 +79,10 @@ export async function startCheckout(
 
   // 1) Validate and open the attempt in one short transaction (no network call inside it).
   const { attempt, order } = await db.transaction(async (tx) => {
-    const [order] = await tx
-      .select()
-      .from(s.orders)
-      .where(and(eq(s.orders.id, orderId), eq(s.orders.buyerProfileId, buyer.profileId)))
-      .for("update");
-    if (!order) throw new DomainError("NOT_FOUND", "Order not found");
-    if (order.orderStatus !== "PENDING_PAYMENT" || order.paymentStatus !== "PENDING") {
-      throw new DomainError("NOT_PAYABLE", "This order can no longer be paid");
-    }
+    const order = await lockPayableOrder(tx, buyer, orderId, now);
     if (!dec(order.platformFeeAmount).gt(0)) {
-      // Nothing to charge: PLATFORM_FEE_PERCENT is 0, so a fee-only checkout would be a $0 payment.
-      throw new DomainError("NO_PLATFORM_FEE", "The platform fee is not configured");
-    }
-    const [reservation] = await tx
-      .select()
-      .from(s.inventoryReservations)
-      .where(eq(s.inventoryReservations.orderId, orderId));
-    if (!reservation || reservation.status !== "ACTIVE" || reservation.expiresAt <= now) {
-      throw new DomainError("RESERVATION_EXPIRED", "The reservation for this order has expired");
+      // Nothing to charge: the buyer's rate is $0 (see confirmNoFeeOrder).
+      throw new DomainError("NO_PLATFORM_FEE", "There is no platform fee to pay on this order");
     }
 
     // A buyer retrying supersedes any earlier unfinished attempt.

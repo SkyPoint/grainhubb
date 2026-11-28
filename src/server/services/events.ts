@@ -230,7 +230,7 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
     party(ex, "FARMER", order.farmerProfileId),
   ]);
   await reportActivity(ex, {
-    summary: `${named(buyer)} paid the ${money(order.platformFeeAmount)} platform fee for order GH-${order.orderNumber} (grain ${money(order.commodityTotal)}, settled off platform)`,
+    summary: `${named(buyer)} ${Number(order.platformFeeAmount) > 0 ? `paid the ${money(order.platformFeeAmount)} platform fee for` : "confirmed (no platform fee)"} order GH-${order.orderNumber} (grain ${money(order.commodityTotal)}, settled off platform)`,
     details: [
       `${qty(order.purchasedQuantity)} ${unitShort(l.commodityType)} of ${l.commodityType}`,
       contact(buyer),
@@ -248,7 +248,10 @@ export async function paymentConfirmed(ex: Ex, order: typeof s.orders.$inferSele
     await notify(ex, {
       userId: buyerUser,
       type: "PAYMENT_CONFIRMED",
-      title: `Platform fee paid: order GH-${order.orderNumber}`,
+      title:
+        Number(order.platformFeeAmount) > 0
+          ? `Platform fee paid: order GH-${order.orderNumber}`
+          : `Order confirmed: GH-${order.orderNumber}`,
       body: "The seller will invoice you for the grain. Their contact details are on the order",
       entityType: "order",
       entityId: order.id,

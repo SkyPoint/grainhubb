@@ -3,6 +3,8 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
 import { calculateCheckout, validatePurchase, type RuleResult } from "@/lib/domain/rules";
+import { perTonFee, resolveFeeTier, shortTons, type FeeSchedule } from "@/lib/domain/pricing";
+import { getBuyerMembership } from "./memberships";
 import { toQuantity, toUnitPrice } from "@/lib/money/decimal";
 import type { OrderStatus } from "@/lib/constants/enums";
 import { offersClosed, paymentConfirmed, reservationExpired } from "./events";
@@ -17,12 +19,8 @@ export type ReservationRow = typeof s.inventoryReservations.$inferSelect;
 export interface PurchaseOptions {
   /** How long a reservation holds stock before the expiry job releases it. */
   reservationMinutes: number;
-  /**
-   * Reservation window for an ACCEPTED OFFER (defaults to reservationMinutes). Offers themselves
-   * never expire; this only bounds how long accepted-but-unpaid stock stays held.
-   */
-  /** Platform fee as a percentage of the commodity amount (0 when not enabled). */
-  platformFeePercent: number;
+  /** Per-short-ton fee rates (admin settings). The buyer's plan picks which one applies. */
+  fees: FeeSchedule;
   /** Injectable clock for tests and the lab. */
   now?: Date;
 }
@@ -63,10 +61,21 @@ export async function createReservedOrder(
 ): Promise<{ order: OrderRow; reservation: ReservationRow }> {
   await reserveStock(tx, listing, input.quantity, t);
 
-  const amounts = calculateCheckout(input.quantity, input.pricePerBushel, opts.platformFeePercent);
+  const now = opts.now ?? new Date();
+  const membership = await getBuyerMembership(tx, input.buyerProfileId, now);
+  const { tier, ratePerTon } = resolveFeeTier(opts.fees, membership);
+  const tons = shortTons(listing.commodityType, input.quantity, listing.quantityUnit);
+  const amounts = calculateCheckout(
+    input.quantity,
+    input.pricePerBushel,
+    perTonFee(tons, ratePerTon),
+  );
   t?.step("rule", "Server recalculates money (never trusts the browser)", {
     quantity: input.quantity,
     pricePerBushel: input.pricePerBushel,
+    feeTons: tons,
+    feeRatePerTon: ratePerTon,
+    feeTier: tier,
     ...amounts,
   });
 
@@ -83,10 +92,12 @@ export async function createReservedOrder(
       commodityTotal: amounts.commodityTotal,
       platformFeeAmount: amounts.platformFeeAmount,
       checkoutTotal: amounts.checkoutTotal,
+      feeTons: tons,
+      feeRatePerTon: toUnitPrice(ratePerTon),
+      feeTier: tier,
     })
     .returning();
 
-  const now = opts.now ?? new Date();
   const expiresAt = new Date(now.getTime() + opts.reservationMinutes * 60_000);
   t?.step("write", "INSERT inventory_reservations (ACTIVE, with expires_at)", {
     expiresAt: expiresAt.toISOString(),

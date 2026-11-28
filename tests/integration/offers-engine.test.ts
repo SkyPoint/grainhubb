@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { NO_FEES } from "@/lib/domain/pricing";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import { reconcileListing } from "@/server/services/inventory";
@@ -21,7 +22,7 @@ import { db, makeBuyer, makeFarmer, pool } from "./helpers";
 
 afterAll(() => pool.end());
 
-const OPTS: PurchaseOptions = { reservationMinutes: 30, platformFeePercent: 0 };
+const OPTS: PurchaseOptions = { reservationMinutes: 30, fees: NO_FEES };
 
 async function setup(total = 1000, price = 5) {
   const farmer = await makeFarmer();

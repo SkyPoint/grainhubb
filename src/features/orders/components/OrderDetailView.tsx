@@ -15,6 +15,7 @@ import {
   Steps,
   Tag,
   Timeline,
+  Typography,
 } from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
@@ -33,6 +34,9 @@ export interface OrderDetailData {
     agreedPricePerBushel: string;
     commodityTotal: string;
     platformFeeAmount: string;
+    /** Per-ton breakdown (null on orders from before per-ton pricing). */
+    feeTons?: string | null;
+    feeRatePerTon?: string | null;
     checkoutTotal: string;
     orderStatus: string;
     paymentStatus: string;
@@ -271,7 +275,19 @@ export function OrderDetailView({
                 {
                   key: "tot",
                   label: "Platform fee (paid to GrainHubb)",
-                  children: <strong>{usd(order.platformFeeAmount)}</strong>,
+                  children: (
+                    <>
+                      <strong>{usd(order.platformFeeAmount)}</strong>
+                      {order.feeTons && order.feeRatePerTon && (
+                        <Typography.Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>
+                          {Number(order.feeTons).toLocaleString("en-US", {
+                            maximumFractionDigits: 3,
+                          })}{" "}
+                          short tons x {usd(order.feeRatePerTon)}/ton
+                        </Typography.Text>
+                      )}
+                    </>
+                  ),
                 },
                 {
                   key: "os",

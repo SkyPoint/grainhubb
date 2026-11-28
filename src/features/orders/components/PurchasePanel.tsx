@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Descriptions, Form, InputNumber, Tabs, Typography } from "antd";
 import { applyFieldErrors } from "@/features/auth/components/form-utils";
 import { calculateCheckout } from "@/lib/domain/rules";
+import { FEE_TIER_LABEL, perTonFee, shortTons, type FeeTier } from "@/lib/domain/pricing";
 import { formatPricePerUnit, formatQty } from "@/lib/format";
 import { directPurchaseAction, submitOfferAction } from "../actions";
 
@@ -12,8 +13,11 @@ interface Props {
   listingId: string;
   askingPricePerBushel: string;
   availableQuantity: string;
-  /** For the preview only: the server recomputes everything. */
-  platformFeePercent: number;
+  commodity: string;
+  /** The buyer's per-ton rate. For the preview only: the server recomputes everything. */
+  fee: { tier: FeeTier; ratePerTon: string };
+  standardRatePerTon: string;
+  subscriberRatePerTon: string;
   /** Seller-set minimum bushels per purchase (null = none). */
   minPurchaseQuantity: string | null;
   /** Grain is sold by the bushel, hay by the ton. */
@@ -27,7 +31,10 @@ export function PurchasePanel({
   askingPricePerBushel,
   unit = "BUSHEL",
   availableQuantity,
-  platformFeePercent,
+  commodity,
+  fee,
+  standardRatePerTon,
+  subscriberRatePerTon,
   minPurchaseQuantity,
 }: Props) {
   const router = useRouter();
@@ -44,14 +51,15 @@ export function PurchasePanel({
   const offerPrice = Form.useWatch("pricePerBushel", offerForm);
   const offerQty = Form.useWatch("quantity", offerForm);
 
-  const buyTotals =
-    buyQty && buyQty > 0
-      ? calculateCheckout(buyQty, askingPricePerBushel, platformFeePercent)
-      : null;
+  const preview = (qty: number, price: number | string) => {
+    const tons = shortTons(commodity, qty, unit);
+    return { tons, ...calculateCheckout(qty, price, perTonFee(tons, fee.ratePerTon)) };
+  };
+  const buyTotals = buyQty && buyQty > 0 ? preview(buyQty, askingPricePerBushel) : null;
   const offerTotals =
-    offerQty && offerPrice && offerQty > 0 && offerPrice > 0
-      ? calculateCheckout(offerQty, offerPrice, platformFeePercent)
-      : null;
+    offerQty && offerPrice && offerQty > 0 && offerPrice > 0 ? preview(offerQty, offerPrice) : null;
+  const feeLabel = (tons: string) =>
+    `${Number(tons).toLocaleString("en-US", { maximumFractionDigits: 3 })} short tons x ${usd(fee.ratePerTon)}/ton (${FEE_TIER_LABEL[fee.tier].toLowerCase()})`;
 
   async function buy(v: { quantity?: number }) {
     setBusy(true);
@@ -136,11 +144,26 @@ export function PurchasePanel({
                       {
                         key: "t",
                         label: "Platform fee (paid to GrainHubb at checkout)",
-                        children: <strong>{usd(buyTotals.platformFeeAmount)}</strong>,
+                        children: (
+                          <span>
+                            <strong>{usd(buyTotals.platformFeeAmount)}</strong>
+                            <br />
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              {feeLabel(buyTotals.tons)}
+                            </Typography.Text>
+                          </span>
+                        ),
                       },
                     ]}
                   />
                 )}
+                {fee.tier === "STANDARD" &&
+                  Number(subscriberRatePerTon) < Number(standardRatePerTon) && (
+                    <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
+                      Subscribers pay {usd(subscriberRatePerTon)} per ton instead of{" "}
+                      {usd(standardRatePerTon)}. See your plan on the dashboard.
+                    </Typography.Paragraph>
+                  )}
                 <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
                   At checkout you pay only the platform fee. The seller then invoices you for the
                   grain and you pay them directly. Transportation is separate and optional: carriers
@@ -201,6 +224,8 @@ export function PurchasePanel({
                 {offerTotals && (
                   <Typography.Paragraph>
                     If accepted, commodity total: <strong>{usd(offerTotals.commodityTotal)}</strong>
+                    , platform fee about <strong>{usd(offerTotals.platformFeeAmount)}</strong> (
+                    {feeLabel(offerTotals.tons)})
                   </Typography.Paragraph>
                 )}
                 <Button type="primary" htmlType="submit" loading={busy}>

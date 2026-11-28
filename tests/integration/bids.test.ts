@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { NO_FEES } from "@/lib/domain/pricing";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import {
@@ -100,7 +101,7 @@ describe("placeBid (client rule: carriers bid only after the purchase)", () => {
       { profileId: buyer.profile.id, userId: buyer.user.id },
       listing.id,
       100,
-      { reservationMinutes: 30, platformFeePercent: 0 },
+      { reservationMinutes: 30, fees: NO_FEES },
     );
     await expect(placeBid(db, carrier.id, unpaid.id, bid())).rejects.toMatchObject({
       code: "LOAD_NOT_OPEN",
@@ -323,7 +324,7 @@ describe("requestFreightQuotes", () => {
     const who = { profileId: buyer.profile.id, userId: buyer.user.id };
     const { order } = await directPurchase(db, who, listing.id, 100, {
       reservationMinutes: 30,
-      platformFeePercent: 0,
+      fees: NO_FEES,
     });
     await expect(requestFreightQuotes(db, who, order.id, DESTINATION)).rejects.toMatchObject({
       code: "NOT_PURCHASED",
@@ -370,7 +371,7 @@ describe("buyer's freight quotes page", () => {
     const listing2 = await makeListing(a.farmer.profile.id);
     const { order: second } = await directPurchase(db, who, listing2.id, 100, {
       reservationMinutes: 30,
-      platformFeePercent: 0,
+      fees: NO_FEES,
     });
     await finalizeOrderPaid(db, second.id);
     await requestFreightQuotes(db, who, second.id, DESTINATION);
@@ -378,7 +379,7 @@ describe("buyer's freight quotes page", () => {
     const listing3 = await makeListing(a.farmer.profile.id);
     const { order: third } = await directPurchase(db, who, listing3.id, 100, {
       reservationMinutes: 30,
-      platformFeePercent: 0,
+      fees: NO_FEES,
     });
     await finalizeOrderPaid(db, third.id);
 

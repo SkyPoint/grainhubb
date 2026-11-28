@@ -11,6 +11,7 @@ import { DomainError } from "@/server/errors";
 import { getPaymentProvider } from "@/server/integrations/payment";
 import { buildMockWebhook } from "@/server/integrations/payment/mock";
 import {
+  confirmNoFeeOrder,
   getAttemptByReference,
   processPaymentEvent,
   startCheckout,
@@ -100,6 +101,17 @@ export async function startCheckoutAction(
         const env = getEnv();
         const profileId = await getBuyerProfileId(db, u.id);
         const base = `${env.APP_URL}/buyer/checkout/${input.orderId}/return`;
+        if (await confirmNoFeeOrder(db, { profileId, userId: u.id }, input.orderId)) {
+          await recordAudit(db, {
+            actorUserId: u.id,
+            action: "order.confirmed_no_fee",
+            entityType: "order",
+            entityId: input.orderId,
+          });
+          revalidatePath("/buyer/orders");
+          revalidatePath("/farmer/orders");
+          return { redirectUrl: `${base}?outcome=success` };
+        }
         const { redirectUrl } = await startCheckout(
           db,
           { profileId, userId: u.id },

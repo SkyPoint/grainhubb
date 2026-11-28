@@ -4,6 +4,8 @@ import * as s from "../db/schema";
 import { hashPassword, verifyPassword } from "../auth/password";
 import { DomainError } from "../errors";
 import type { RegisterInput } from "@/features/auth/schemas";
+import { enrollFoundingMemberOnSignup } from "./memberships";
+import { getPricingSettings } from "./settings";
 
 type Db = NodePgDatabase<Record<string, unknown>>;
 
@@ -43,6 +45,7 @@ export async function authenticate(db: Db, email: string, password: string) {
 export async function registerAccount(db: Db, input: RegisterInput) {
   const email = normalizeEmail(input.email);
   const passwordHash = await hashPassword(input.password);
+  const pricing = await getPricingSettings(db);
 
   try {
     return await db.transaction(async (tx) => {
@@ -85,6 +88,7 @@ export async function registerAccount(db: Db, input: RegisterInput) {
           });
           break;
       }
+      await enrollFoundingMemberOnSignup(tx, user, pricing);
       return user;
     });
   } catch (err) {

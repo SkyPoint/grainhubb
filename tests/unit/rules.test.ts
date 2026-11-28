@@ -31,8 +31,8 @@ describe("checkout calculation", () => {
     });
   });
 
-  it("adds a configured platform fee percent and rounds to cents", () => {
-    expect(calculateCheckout("333.333", "4.1234", 2.5)).toEqual({
+  it("adds the platform fee to the grain total, rounded to cents", () => {
+    expect(calculateCheckout("333.333", "4.1234", "34.36")).toEqual({
       commodityTotal: "1374.47",
       platformFeeAmount: "34.36",
       checkoutTotal: "1408.83",

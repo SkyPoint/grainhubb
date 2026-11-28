@@ -200,7 +200,7 @@ const FAQS = [
   },
   {
     q: "What does it cost?",
-    a: "At checkout you pay GrainHubb only a platform fee, shown before you pay. The grain itself is paid for directly between you and the seller, who sends you an invoice.",
+    a: "Farmers and grain listings are free. Buyers pay GrainHubb a small transaction fee per short ton purchased, shown before you pay, and a monthly buyer subscription lowers that fee. Transportation companies have one monthly subscription. Founding buyers and transportation companies get their first months free. The grain itself is paid for directly between you and the seller, who sends you an invoice.",
   },
 ];
 

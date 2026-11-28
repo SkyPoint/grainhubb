@@ -19,7 +19,6 @@ const schema = z.object({
   PAYMENT_CURRENCY: z.string().length(3).default("USD"),
   /** Safety latch: the mock provider is refused in production unless explicitly allowed. */
   PAYMENT_ALLOW_MOCK_IN_PRODUCTION: z.enum(["1", "0"]).optional(),
-  PLATFORM_FEE_PERCENT: z.coerce.number().min(0).max(100).default(0),
   EMAIL_SMTP_HOST: z.string().default("localhost"),
   EMAIL_SMTP_PORT: z.coerce.number().int().default(1025),
   EMAIL_SMTP_USER: z.string().optional(),

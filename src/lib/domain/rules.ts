@@ -22,15 +22,16 @@ export interface CheckoutAmounts {
 
 /**
  * SRS 12.8: Checkout Total = Commodity Amount + Platform Fee. Transportation is deliberately not an
- * input: it can never become part of the GrainHubb payment request.
+ * input: it can never become part of the GrainHubb payment request. The fee is per short ton and
+ * depends on the buyer's plan (see lib/domain/pricing), so it is passed in already calculated.
  */
 export function calculateCheckout(
   quantity: DecimalInput,
   pricePerBushel: DecimalInput,
-  platformFeePercent: DecimalInput = 0,
+  platformFeeAmount: DecimalInput = 0,
 ): CheckoutAmounts {
   const commodity = dec(quantity).times(pricePerBushel).toDecimalPlaces(2);
-  const fee = commodity.times(platformFeePercent).div(100).toDecimalPlaces(2);
+  const fee = dec(platformFeeAmount).toDecimalPlaces(2);
   return {
     commodityTotal: toMoney(commodity),
     platformFeeAmount: toMoney(fee),
