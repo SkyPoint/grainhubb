@@ -184,7 +184,7 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
     },
     {
       key: "settings",
-      label: "Platform fee",
+      label: "Pricing",
       href: "/admin/settings",
       icon: "market",
       group: "Money & safety",
