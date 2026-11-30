@@ -11,10 +11,11 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  // The map (Leaflet) draws OpenStreetMap tiles; nothing else is loaded from other hosts.
-  "img-src 'self' data: blob: https://tile.openstreetmap.org",
+  // The map (Leaflet) draws OpenStreetMap tiles; profile and listing photos come from Cloudinary.
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://res.cloudinary.com",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  // Photos upload straight from the browser to Cloudinary (signed by our server).
+  "connect-src 'self' https://api.cloudinary.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

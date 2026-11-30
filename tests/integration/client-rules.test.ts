@@ -109,7 +109,7 @@ describe("seller-set minimum purchase quantity", () => {
         form({ totalQuantity: 500, minPurchaseQuantity: 600 }),
       ),
     ).rejects.toMatchObject({ code: "INVALID_MINIMUM" });
-    const edited = await updateListing(db, farmer.profile.id, listing.id, {
+    const { listing: edited } = await updateListing(db, farmer.profile.id, listing.id, {
       ...form({ totalQuantity: 500 }),
       commodityType: listing.commodityType,
       minPurchaseQuantity: undefined,

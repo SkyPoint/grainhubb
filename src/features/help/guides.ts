@@ -18,7 +18,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Complete your profile",
-        body: 'Open Profile from the sidebar. Add your phone number, city and state. Buyers can add a company website and mark an organic operation. Sellers choose how they are listed: as a farmer, or as a broker / grain company / other business, and can show up publicly as a plain "Seller".',
+        body: 'Open Profile from the sidebar. Add your phone number, city and state. Buyers can add a company website and mark an organic operation. Sellers choose how they are listed: as a farmer, or as a broker / grain company / other business, and can show up publicly as a plain "Seller". Use Upload photo to add a profile picture; buyers see it next to every listing from that seller.',
       },
       {
         title: "Check notifications",
@@ -33,7 +33,7 @@ export const GUIDES: Guide[] = [
     steps: [
       {
         title: "Create a listing",
-        body: "My listings > New listing. Pick the commodity (hay and straw are listed by the ton, grain by the bushel), grade, quantity, asking price, location and pickup times.",
+        body: "My listings > New listing. Pick the commodity (hay and straw are listed by the ton, grain by the bushel), grade, quantity, asking price, location and pickup times. Add up to 6 photos of the lot (10 MB each); the first is the cover buyers see in the marketplace, and the arrows change the order.",
       },
       {
         title: "Add specifications",

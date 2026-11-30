@@ -5,7 +5,12 @@ import { Button, Card, Result } from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { db } from "@/server/db";
 import { releaseExpiredReservationsIfDue } from "@/server/jobs/release-expired";
-import { getMarketplaceListing, type MarketplaceListing } from "@/server/services/listings";
+import {
+  getListingPhotos,
+  getMarketplaceListing,
+  type MarketplaceListing,
+} from "@/server/services/listings";
+import { ListingGallery } from "@/features/media/components/ListingGallery";
 import { getRatingSummary } from "@/server/services/reviews";
 import { uuidSchema } from "../schemas";
 import { ListingSummary } from "./ListingSummary";
@@ -39,7 +44,10 @@ export async function MarketplaceDetailPage({ listingId, backHref, backLabel, ex
     );
   }
 
-  const sellerRating = await getRatingSummary(db, "FARMER", listing.farmerProfileId);
+  const [sellerRating, photos] = await Promise.all([
+    getRatingSummary(db, "FARMER", listing.farmerProfileId),
+    getListingPhotos(db, listing.id),
+  ]);
 
   return (
     <>
@@ -54,6 +62,11 @@ export async function MarketplaceDetailPage({ listingId, backHref, backLabel, ex
           </div>
         }
       />
+      {photos.length > 0 && (
+        <Card style={{ marginBottom: 16 }}>
+          <ListingGallery photos={photos} title={listing.commodityType} />
+        </Card>
+      )}
       <Card style={{ marginBottom: 16 }}>
         <ListingSummary {...listing} sellerRating={sellerRating} />
       </Card>

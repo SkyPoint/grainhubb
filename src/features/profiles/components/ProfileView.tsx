@@ -6,6 +6,7 @@ import { ROLE_LABEL } from "@/lib/permissions/roles";
 import type { UserRole } from "@/lib/constants/enums";
 import type { RatingSummary } from "@/server/services/reviews";
 import { ReportButton } from "@/features/community/components/ReportButton";
+import { AvatarUploader } from "@/features/media/components/AvatarUploader";
 import { PasswordForm } from "./PasswordForm";
 import { ProfileForm } from "./ProfileForm";
 import styles from "../profile.module.css";
@@ -13,7 +14,11 @@ import styles from "../profile.module.css";
 type FormProfile = Parameters<typeof ProfileForm>[0]["profile"];
 
 export interface ProfileViewProps {
-  user: { email: string; role: UserRole; status: string };
+  user: { email: string; role: UserRole; status: string; avatarUrl: string | null };
+  /** Display name for the picture's initials (profile name, else the email). */
+  displayName: string;
+  /** Cloudinary configured: the picture can be changed. */
+  mediaEnabled: boolean;
   /** Present for farmers, buyers and carriers; administrators have no profile details. */
   profile: FormProfile | null;
   rating: RatingSummary | null;
@@ -21,8 +26,14 @@ export interface ProfileViewProps {
 }
 
 /** Account page: a summary strip, then details and password side by side (password alone for admins). */
-export function ProfileView({ user, profile, rating, reviews }: ProfileViewProps) {
-  const initials = user.email.slice(0, 2).toUpperCase();
+export function ProfileView({
+  user,
+  displayName,
+  mediaEnabled,
+  profile,
+  rating,
+  reviews,
+}: ProfileViewProps) {
   const password = (
     <Card title="Change password">
       <PasswordForm wide={!profile} />
@@ -34,9 +45,7 @@ export function ProfileView({ user, profile, rating, reviews }: ProfileViewProps
       <PageHeader title="Profile" subtitle="Manage your account details." />
       <div className={styles.page}>
         <section className={styles.summary} aria-label="Account summary">
-          <span className={styles.avatar} aria-hidden>
-            {initials}
-          </span>
+          <AvatarUploader name={displayName} avatarUrl={user.avatarUrl} enabled={mediaEnabled} />
           <dl className={styles.facts}>
             <div>
               <dt>Email</dt>

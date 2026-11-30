@@ -34,6 +34,7 @@ import { ROLE_HOME, ROLE_LABEL } from "@/lib/permissions/roles";
 import { logoutAction } from "@/features/auth/actions";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Bone } from "@/components/ui/Skeletons";
+import { imageUrl } from "@/lib/media";
 import { NAV_ITEMS, SITE_NAV_ITEM, type NavIcon, type NavItem } from "./nav-config";
 import { HomeHrefContext } from "./shell-context";
 import styles from "./shell.module.css";
@@ -61,7 +62,7 @@ const ICONS: Record<NavIcon, ReactNode> = {
 };
 
 interface AppShellProps {
-  user: { email: string; role: UserRole };
+  user: { email: string; role: UserRole; avatarUrl?: string | null };
   extraNav?: NavItem[];
   unread?: number;
   /** Shown while the session loads: the real sidebar with placeholder name and date. */
@@ -101,6 +102,20 @@ const useToday = () =>
 function displayName(email: string) {
   const first = email.split("@")[0].split(/[._-]/)[0] || "there";
   return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
+/** The signed-in user's picture, or their initials, in the sidebar card and account chip. */
+function UserBadge({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
+  return (
+    <span className={styles.initials} data-testid="shell-avatar">
+      {avatarUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={imageUrl(avatarUrl, "avatar")} alt="" className={styles.initialsImg} />
+      ) : (
+        name.slice(0, 2).toUpperCase()
+      )}
+    </span>
+  );
 }
 
 export function AppShell({
@@ -180,7 +195,7 @@ export function AppShell({
           className={styles.userCard}
           onClick={() => setDrawerOpen(false)}
         >
-          <span className={styles.initials}>{name.slice(0, 2).toUpperCase()}</span>
+          <UserBadge name={name} avatarUrl={user.avatarUrl} />
           <span className={styles.userText}>
             <b>{pending ? <Bone w={80} h={13} /> : name}</b>
             <span>{ROLE_LABEL[user.role]}</span>
@@ -285,7 +300,7 @@ export function AppShell({
                 aria-label="Account menu"
                 disabled={pending}
               >
-                <span className={styles.initials}>{name.slice(0, 2).toUpperCase()}</span>
+                <UserBadge name={name} avatarUrl={user.avatarUrl} />
                 <span className={styles.chipText}>
                   <b>{pending ? <Bone w={64} h={12} /> : name}</b>
                   <span>{ROLE_LABEL[user.role]}</span>

@@ -6,6 +6,7 @@ import type { QuantityUnit, SellerType, SpecStatus } from "@/lib/constants/enums
 import { SELLER_TYPE_LABEL } from "@/lib/constants/labels";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { RatingStars } from "@/components/ui/RatingStars";
+import { Avatar } from "@/components/ui/Avatar";
 import type { ListingStatus } from "@/lib/constants/enums";
 import { formatDate, formatPricePerUnit, formatQty } from "@/lib/format";
 
@@ -18,6 +19,7 @@ export interface PublicSeller {
   sellerType?: SellerType;
   listedAsSellerOnly?: boolean;
   isOrganic?: boolean;
+  avatarUrl?: string | null;
 }
 
 /** What the seller is publicly called: a plain "Seller" when they are not (or do not want to be) a farmer. */
@@ -129,22 +131,25 @@ export function ListingSummary(p: Props) {
                 label: "Seller",
                 span: "filled" as const,
                 children: (
-                  <div data-testid="seller-info">
-                    <strong>{p.seller.name}</strong>{" "}
-                    <Tag style={{ marginInlineEnd: 0 }}>{sellerRoleLabel(p.seller)}</Tag>
-                    {p.seller.isOrganic && <Tag color="green">Organic</Tag>}
-                    {p.seller.farmName && p.seller.fullName !== p.seller.name && (
-                      <span> ({p.seller.fullName})</span>
-                    )}
-                    {p.sellerRating && (
-                      <div>
-                        <RatingStars
-                          average={p.sellerRating.average}
-                          count={p.sellerRating.count}
-                        />
-                      </div>
-                    )}
-                    {sellerPlace && <div>{sellerPlace}</div>}
+                  <div data-testid="seller-info" style={{ display: "flex", gap: 12 }}>
+                    <Avatar src={p.seller.avatarUrl} name={p.seller.name} size={44} />
+                    <div>
+                      <strong>{p.seller.name}</strong>{" "}
+                      <Tag style={{ marginInlineEnd: 0 }}>{sellerRoleLabel(p.seller)}</Tag>
+                      {p.seller.isOrganic && <Tag color="green">Organic</Tag>}
+                      {p.seller.farmName && p.seller.fullName !== p.seller.name && (
+                        <span> ({p.seller.fullName})</span>
+                      )}
+                      {p.sellerRating && (
+                        <div>
+                          <RatingStars
+                            average={p.sellerRating.average}
+                            count={p.sellerRating.count}
+                          />
+                        </div>
+                      )}
+                      {sellerPlace && <div>{sellerPlace}</div>}
+                    </div>
                   </div>
                 ),
               },

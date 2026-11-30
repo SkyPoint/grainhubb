@@ -33,6 +33,16 @@ const schema = z.object({
   /** Admin Inventory Lab (teaching/diagnostic tool). Always off in production unless set to 1. */
   DEV_LAB_ENABLED: z.enum(["1", "0"]).optional(),
   CRON_SECRET: z.string().min(8),
+  /** Cloudinary (profile pictures, listing photos). All three unset = uploads switched off. */
+  CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
+  CLOUDINARY_API_KEY: z.string().trim().optional(),
+  CLOUDINARY_API_SECRET: z.string().trim().optional(),
+  /** Top-level folder for every upload; keeps environments (and e2e runs) apart. */
+  CLOUDINARY_FOLDER: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9][a-z0-9_-]*$/i, "Use letters, digits, - and _ only")
+    .default("grainhubb"),
 });
 
 export type Env = z.infer<typeof schema>;

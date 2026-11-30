@@ -20,6 +20,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SpecStatusTag } from "@/components/ui/SpecStatusTag";
 import { formatPricePerUnit, formatQty } from "@/lib/format";
 import { sellerRoleLabel } from "./ListingSummary";
+import { Avatar } from "@/components/ui/Avatar";
+import { imageUrl } from "@/lib/media";
 import type { MarketplaceListing } from "@/server/services/listings";
 import type { MarketplaceQuery } from "../schemas";
 
@@ -171,7 +173,23 @@ export function MarketplaceView({
           {rows.map((l) => (
             <Col key={l.id} xs={24} md={12} xl={8}>
               <Link href={`${detailBase}/${l.id}`} style={{ display: "block", height: "100%" }}>
-                <Card hoverable style={{ height: "100%" }} data-testid="listing-card">
+                <Card
+                  hoverable
+                  style={{ height: "100%" }}
+                  data-testid="listing-card"
+                  cover={
+                    l.coverPhotoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={imageUrl(l.coverPhotoUrl, "card")}
+                        alt={`${l.commodityType} - ${l.gradeQuality}`}
+                        loading="lazy"
+                        data-testid="listing-card-photo"
+                        style={{ aspectRatio: "16 / 10", objectFit: "cover" }}
+                      />
+                    ) : undefined
+                  }
+                >
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     {/* min-width 0 lets a long commodity name wrap instead of pushing the tag out */}
                     <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
@@ -204,9 +222,20 @@ export function MarketplaceView({
                   <div style={{ color: "var(--gh-text-2)", marginTop: 8 }}>
                     <EnvironmentOutlined /> {l.location}
                   </div>
-                  <div style={{ color: "var(--gh-text-2)" }}>
-                    {sellerRoleLabel(l.seller)}: {l.seller.name}
-                    {l.seller.state ? `, ${l.seller.state}` : ""}
+                  <div
+                    style={{
+                      color: "var(--gh-text-2)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      marginTop: 4,
+                    }}
+                  >
+                    <Avatar src={l.seller.avatarUrl} name={l.seller.name} size={22} decorative />
+                    <span>
+                      {sellerRoleLabel(l.seller)}: {l.seller.name}
+                      {l.seller.state ? `, ${l.seller.state}` : ""}
+                    </span>
                   </div>
                 </Card>
               </Link>

@@ -110,6 +110,30 @@ export async function updateOwnProfile(
   }
 }
 
+/**
+ * Sets (or with `null` clears) the profile picture and returns the public id of the picture it
+ * replaced, so the caller can delete that file from Cloudinary once the change is committed.
+ */
+export async function setAvatar(
+  db: Db,
+  userId: string,
+  avatar: { url: string; publicId: string } | null,
+): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ old: s.users.avatarPublicId })
+      .from(s.users)
+      .where(eq(s.users.id, userId))
+      .for("update");
+    if (!row) throw new DomainError("NOT_FOUND", "Account not found");
+    await tx
+      .update(s.users)
+      .set({ avatarUrl: avatar?.url ?? null, avatarPublicId: avatar?.publicId ?? null })
+      .where(eq(s.users.id, userId));
+    return row.old && row.old !== avatar?.publicId ? row.old : null;
+  });
+}
+
 /** Changing the password bumps session_version so other sessions stop working. */
 export async function changePassword(
   db: Db,

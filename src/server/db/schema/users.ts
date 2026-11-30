@@ -25,6 +25,9 @@ export const users = pgTable(
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     /** Bump to invalidate existing sessions (suspension, password change). */
     sessionVersion: integer("session_version").notNull().default(1),
+    /** Profile picture (Cloudinary delivery URL) and its public id, kept for deletion. */
+    avatarUrl: text("avatar_url"),
+    avatarPublicId: text("avatar_public_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

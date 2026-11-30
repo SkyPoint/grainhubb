@@ -80,3 +80,22 @@ export const listings = pgTable(
     index("listings_marketplace_idx").on(t.status, t.createdAt),
   ],
 );
+
+/** Photos of the lot (Cloudinary). `position` 0 is the cover shown on marketplace cards. */
+export const listingPhotos = pgTable(
+  "listing_photos",
+  {
+    id: id(),
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    publicId: text("public_id").notNull(),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("listing_photos_listing_idx").on(t.listingId, t.position),
+    check("listing_photos_position_nonneg", sql`${t.position} >= 0`),
+  ],
+);

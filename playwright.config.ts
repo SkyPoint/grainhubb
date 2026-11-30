@@ -52,6 +52,8 @@ export default defineConfig({
           EMAIL_SMTP_PORT: "1025",
           EMAIL_SMTP_USER: "",
           EMAIL_SMTP_PASSWORD: "",
+          // Uploads from the browser tests land in their own Cloudinary folder, removed afterwards.
+          CLOUDINARY_FOLDER: "grainhubb-e2e",
         },
         timeout: 300_000,
       },

@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag, humanize } from "@/components/ui/StatusTag";
 import { LISTING_STATUSES, type ListingStatus } from "@/lib/constants/enums";
 import { formatDate, formatQty, formatPricePerUnit } from "@/lib/format";
+import { imageUrl } from "@/lib/media";
 
 export interface FarmerListingRow {
   id: string;
@@ -21,6 +22,7 @@ export interface FarmerListingRow {
   status: ListingStatus;
   createdAt: Date;
   quantityUnit?: "BUSHEL" | "TON";
+  coverPhotoUrl?: string | null;
 }
 
 interface Props {
@@ -49,11 +51,23 @@ export function FarmerListingsView({ rows, total, page, pageSize, status, counts
       title: "Commodity",
       dataIndex: "commodityType",
       render: (v: string, r) => (
-        <div>
-          <Link href={`/farmer/listings/${r.id}`}>
-            <strong>{v}</strong>
-          </Link>
-          <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>{r.gradeQuality}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {r.coverPhotoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={imageUrl(r.coverPhotoUrl, "thumb")}
+              alt=""
+              width={40}
+              height={40}
+              style={{ borderRadius: 6, objectFit: "cover", flex: "none" }}
+            />
+          )}
+          <div>
+            <Link href={`/farmer/listings/${r.id}`}>
+              <strong>{v}</strong>
+            </Link>
+            <div style={{ color: "var(--gh-text-2)", fontSize: 12 }}>{r.gradeQuality}</div>
+          </div>
         </div>
       ),
     },

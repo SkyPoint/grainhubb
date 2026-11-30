@@ -1,4 +1,18 @@
-import { and, asc, desc, eq, gt, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
@@ -14,6 +28,7 @@ import type {
   ListingFormInput,
   MarketplaceQuery,
 } from "@/features/listings/schemas";
+import type { ListingPhotoInput } from "@/features/media/schemas";
 
 type Db = NodePgDatabase<Record<string, unknown>>;
 export type ListingRow = typeof s.listings.$inferSelect;
@@ -72,6 +87,79 @@ function nextSpecStatus(prev: ListingRow | null, d: ReturnType<typeof detailColu
 
 const notFound = () => new DomainError("NOT_FOUND", "Listing not found");
 
+// ------------------------------------------------------------------ photos
+
+export interface ListingPhoto {
+  id: string;
+  url: string;
+  publicId: string;
+  position: number;
+}
+
+/** Proves a NEW photo is the seller's own Cloudinary upload; null when it is not. */
+export type PhotoVerifier = (photo: ListingPhotoInput) => { url: string; publicId: string } | null;
+
+export async function getListingPhotos(db: Db, listingId: string): Promise<ListingPhoto[]> {
+  return db
+    .select({
+      id: s.listingPhotos.id,
+      url: s.listingPhotos.url,
+      publicId: s.listingPhotos.publicId,
+      position: s.listingPhotos.position,
+    })
+    .from(s.listingPhotos)
+    .where(eq(s.listingPhotos.listingId, listingId))
+    .orderBy(asc(s.listingPhotos.position), asc(s.listingPhotos.createdAt));
+}
+
+/**
+ * The first photo of a listing (its cover), for list and card views. Written with explicit aliases:
+ * a single-table select renders columns unqualified, which would bind `id` to the photo row.
+ */
+const coverPhotoUrl = sql<string | null>`(
+  select lp.url from listing_photos lp
+  where lp.listing_id = "listings"."id"
+  order by lp.position asc, lp.created_at asc
+  limit 1
+)`;
+
+/**
+ * Makes the listing's photos exactly `inputs`, in that order (the first is the cover). A photo
+ * already on THIS listing is kept as is; anything else must pass `verify` (a genuine upload in the
+ * seller's own folder), so nobody can attach a URL or another account's picture. Returns the public
+ * ids that were dropped, for the caller to delete from Cloudinary after the transaction commits.
+ */
+async function syncListingPhotos(
+  tx: Db,
+  listingId: string,
+  inputs: ListingPhotoInput[],
+  verify: PhotoVerifier,
+): Promise<string[]> {
+  const existing = await getListingPhotos(tx, listingId);
+  const byId = new Map(existing.map((p) => [p.publicId, p]));
+  const next = inputs.map((p) => {
+    const kept = byId.get(p.publicId);
+    if (kept) return { url: kept.url, publicId: kept.publicId };
+    const verified = verify(p);
+    if (!verified) {
+      throw new DomainError("INVALID_UPLOAD", "A photo could not be verified. Upload it again.", {
+        photos: "A photo could not be verified. Upload it again.",
+      });
+    }
+    return verified;
+  });
+  await tx.delete(s.listingPhotos).where(eq(s.listingPhotos.listingId, listingId));
+  if (next.length) {
+    await tx
+      .insert(s.listingPhotos)
+      .values(next.map((p, position) => ({ listingId, position, ...p })));
+  }
+  const keep = new Set(next.map((p) => p.publicId));
+  return existing.filter((p) => !keep.has(p.publicId)).map((p) => p.publicId);
+}
+
+const rejectAll: PhotoVerifier = () => null;
+
 // ------------------------------------------------------------------ farmer commands
 
 /** New listings go live immediately unless the platform requires admin approval first. */
@@ -79,32 +167,39 @@ export async function createListing(
   db: Db,
   farmerProfileId: string,
   input: ListingFormInput,
-  opts: { requireApproval: boolean },
+  opts: { requireApproval: boolean; verifyPhoto?: PhotoVerifier },
 ): Promise<ListingRow> {
   const qty = toQuantity(input.totalQuantity);
   const details = detailColumns(input);
   const point = await geocodePlace(input.location);
-  const [row] = await db
-    .insert(s.listings)
-    .values({
-      ...details,
-      lat: point ? String(point.lat) : null,
-      lng: point ? String(point.lng) : null,
-      ...nextSpecStatus(null, details),
-      farmerProfileId,
-      commodityType: input.commodityType,
-      gradeQuality: input.gradeQuality,
-      totalQuantity: qty,
-      availableQuantity: qty,
-      askingPricePerBushel: toUnitPrice(input.askingPricePerBushel),
-      minPurchaseQuantity: input.minPurchaseQuantity ? toQuantity(input.minPurchaseQuantity) : null,
-      location: input.location,
-      pickupAvailability: input.pickupAvailability,
-      notes: input.notes ?? null,
-      status: opts.requireApproval ? "PENDING" : "ACTIVE",
-    })
-    .returning();
-  return row;
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(s.listings)
+      .values({
+        ...details,
+        lat: point ? String(point.lat) : null,
+        lng: point ? String(point.lng) : null,
+        ...nextSpecStatus(null, details),
+        farmerProfileId,
+        commodityType: input.commodityType,
+        gradeQuality: input.gradeQuality,
+        totalQuantity: qty,
+        availableQuantity: qty,
+        askingPricePerBushel: toUnitPrice(input.askingPricePerBushel),
+        minPurchaseQuantity: input.minPurchaseQuantity
+          ? toQuantity(input.minPurchaseQuantity)
+          : null,
+        location: input.location,
+        pickupAvailability: input.pickupAvailability,
+        notes: input.notes ?? null,
+        status: opts.requireApproval ? "PENDING" : "ACTIVE",
+      })
+      .returning();
+    if (input.photos?.length) {
+      await syncListingPhotos(tx, row.id, input.photos, opts.verifyPhoto ?? rejectAll);
+    }
+    return row;
+  });
 }
 
 /**
@@ -117,7 +212,8 @@ export async function updateListing(
   farmerProfileId: string,
   listingId: string,
   input: ListingFormInput,
-): Promise<ListingRow> {
+  verifyPhoto: PhotoVerifier = rejectAll,
+): Promise<{ listing: ListingRow; removedPhotoIds: string[] }> {
   const point = await geocodePlace(input.location);
   return db.transaction(async (tx) => {
     const [row] = await tx
@@ -172,7 +268,11 @@ export async function updateListing(
       })
       .where(eq(s.listings.id, listingId))
       .returning();
-    return updated;
+    // Photos are only touched when the form sent them (it does whenever uploads are switched on).
+    const removedPhotoIds = input.photos
+      ? await syncListingPhotos(tx, listingId, input.photos, verifyPhoto)
+      : [];
+    return { listing: updated, removedPhotoIds };
   });
 }
 
@@ -263,14 +363,14 @@ export async function getFarmerListings(
   db: Db,
   farmerProfileId: string,
   q: FarmerListQuery,
-): Promise<Page<ListingRow>> {
+): Promise<Page<ListingRow & { coverPhotoUrl: string | null }>> {
   const where = and(
     eq(s.listings.farmerProfileId, farmerProfileId),
     q.status ? eq(s.listings.status, q.status) : undefined,
   );
   const [rows, [count]] = await Promise.all([
     db
-      .select()
+      .select({ ...getTableColumns(s.listings), coverPhotoUrl })
       .from(s.listings)
       .where(where)
       .orderBy(desc(s.listings.createdAt), desc(s.listings.id))
@@ -346,6 +446,8 @@ export interface MarketplaceListing {
   hayType: string | null;
   baleType: string | null;
   baleCount: number | null;
+  /** First listing photo (Cloudinary URL), or null when the seller added none. */
+  coverPhotoUrl: string | null;
   /**
    * Seller details the farmer put on the platform. The client confirmed these are publicly visible
    * to signed-in users. The account email and password data are never included.
@@ -360,6 +462,8 @@ export interface MarketplaceListing {
     sellerType: SellerType;
     listedAsSellerOnly: boolean;
     isOrganic: boolean;
+    /** Seller's profile picture, or null. */
+    avatarUrl: string | null;
   };
 }
 
@@ -388,6 +492,8 @@ const marketplaceColumns = {
   hayType: s.listings.hayType,
   baleType: s.listings.baleType,
   baleCount: s.listings.baleCount,
+  coverPhotoUrl,
+  avatarUrl: s.users.avatarUrl,
   sellerType: s.farmerProfiles.sellerType,
   listedAsSellerOnly: s.farmerProfiles.listedAsSellerOnly,
   isOrganic: s.farmerProfiles.isOrganic,
@@ -405,10 +511,21 @@ type MarketplaceRaw = Omit<MarketplaceListing, "seller"> & {
   sellerType: SellerType;
   listedAsSellerOnly: boolean;
   isOrganic: boolean;
+  avatarUrl: string | null;
 };
 
 function toMarketplaceListing(r: MarketplaceRaw): MarketplaceListing {
-  const { farmName, fullName, city, state, sellerType, listedAsSellerOnly, isOrganic, ...rest } = r;
+  const {
+    farmName,
+    fullName,
+    city,
+    state,
+    sellerType,
+    listedAsSellerOnly,
+    isOrganic,
+    avatarUrl,
+    ...rest
+  } = r;
   return {
     ...rest,
     seller: {
@@ -420,6 +537,7 @@ function toMarketplaceListing(r: MarketplaceRaw): MarketplaceListing {
       sellerType,
       listedAsSellerOnly,
       isOrganic,
+      avatarUrl,
     },
   };
 }
@@ -474,6 +592,7 @@ export async function searchMarketplace(
       .select(marketplaceColumns)
       .from(s.listings)
       .innerJoin(s.farmerProfiles, eq(s.listings.farmerProfileId, s.farmerProfiles.id))
+      .innerJoin(s.users, eq(s.farmerProfiles.userId, s.users.id))
       .where(where)
       .orderBy(...marketplaceOrder(q.sort))
       .limit(q.pageSize)
@@ -510,6 +629,7 @@ export async function getMarketplaceListing(
     .select(marketplaceColumns)
     .from(s.listings)
     .innerJoin(s.farmerProfiles, eq(s.listings.farmerProfileId, s.farmerProfiles.id))
+    .innerJoin(s.users, eq(s.farmerProfiles.userId, s.users.id))
     .where(eq(s.listings.id, listingId));
   if (!row) return null;
   const listing = toMarketplaceListing(row);

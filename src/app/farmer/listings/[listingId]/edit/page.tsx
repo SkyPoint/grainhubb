@@ -6,7 +6,8 @@ import { ListingForm } from "@/features/listings/components/ListingForm";
 import { uuidSchema } from "@/features/listings/schemas";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
-import { getFarmerListing } from "@/server/services/listings";
+import { getFarmerListing, getListingPhotos } from "@/server/services/listings";
+import { mediaEnabled } from "@/server/integrations/cloudinary";
 import { getFarmerProfileId } from "@/server/services/profiles";
 
 export const metadata: Metadata = { title: "Edit listing" };
@@ -26,6 +27,7 @@ export default async function EditListingPage({
     redirect(`/farmer/listings/${listing.id}`);
   }
 
+  const photos = await getListingPhotos(db, listing.id);
   const locked = Number(listing.reservedQuantity) > 0 || Number(listing.soldQuantity) > 0;
 
   return (
@@ -40,6 +42,7 @@ export default async function EditListingPage({
           listingId={listing.id}
           locked={locked}
           backHref={`/farmer/listings/${listing.id}`}
+          mediaEnabled={mediaEnabled()}
           initial={{
             commodityType: listing.commodityType,
             gradeQuality: listing.gradeQuality,
@@ -58,6 +61,7 @@ export default async function EditListingPage({
             location: listing.location,
             pickupAvailability: listing.pickupAvailability,
             notes: listing.notes ?? undefined,
+            photos: photos.map((p) => ({ publicId: p.publicId, url: p.url })),
           }}
         />
       </Card>

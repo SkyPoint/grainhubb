@@ -9,6 +9,21 @@ import { DomainError } from "@/server/errors";
 import { cancelListing, createListing, updateListing } from "@/server/services/listings";
 import { getFarmerProfileId } from "@/server/services/profiles";
 import { recordAudit } from "@/server/services/audit";
+import { cloudinaryConfig, destroyImages, verifyUpload } from "@/server/integrations/cloudinary";
+import type { PhotoVerifier } from "@/server/services/listings";
+
+/** New photos must be genuine Cloudinary uploads in this farmer's own folder. */
+function photoVerifier(userId: string): PhotoVerifier {
+  const cfg = cloudinaryConfig();
+  return (p) =>
+    cfg && p.version && p.signature
+      ? verifyUpload(cfg, "listings", userId, {
+          publicId: p.publicId,
+          version: p.version,
+          signature: p.signature,
+        })
+      : null;
+}
 
 function revalidateListings() {
   revalidatePath("/farmer/listings");
@@ -29,6 +44,7 @@ export async function createListingAction(
         const farmerProfileId = await getFarmerProfileId(db, user.id);
         const listing = await createListing(db, farmerProfileId, input, {
           requireApproval: getEnv().LISTING_APPROVAL_REQUIRED,
+          verifyPhoto: photoVerifier(user.id),
         });
         await recordAudit(db, {
           actorUserId: user.id,
@@ -56,7 +72,14 @@ export async function updateListingAction(
       handler: async ({ input, user }) => {
         if (!user) throw new DomainError("UNAUTHENTICATED", "Please sign in");
         const farmerProfileId = await getFarmerProfileId(db, user.id);
-        const listing = await updateListing(db, farmerProfileId, input.listingId, input.values);
+        const { listing, removedPhotoIds } = await updateListing(
+          db,
+          farmerProfileId,
+          input.listingId,
+          input.values,
+          photoVerifier(user.id),
+        );
+        await destroyImages(removedPhotoIds);
         await recordAudit(db, {
           actorUserId: user.id,
           action: "listing.update",

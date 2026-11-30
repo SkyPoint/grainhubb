@@ -92,6 +92,13 @@
       "when": 1795842899354,
       "tag": "0012_per_ton_fees_memberships",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796026637227,
+      "tag": "0013_listing_photos_avatars",
+      "breakpoints": true
     }
   ]
 }

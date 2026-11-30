@@ -269,6 +269,14 @@
   background: var(--gh-tint-2);
   border-color: var(--gh-border-3);
 }
+.initials {
+  overflow: hidden;
+}
+.initialsImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .chip .initials {
   width: 32px;
   height: 32px;

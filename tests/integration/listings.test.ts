@@ -57,7 +57,7 @@ describe("updateListing", () => {
   it("lets the owner change everything while there is no activity", async () => {
     const { profile } = await makeFarmer();
     const l = await createListing(db, profile.id, input(), { requireApproval: false });
-    const u = await updateListing(
+    const { listing: u } = await updateListing(
       db,
       profile.id,
       l.id,
@@ -94,7 +94,7 @@ describe("updateListing", () => {
       fieldErrors: { commodityType: expect.any(String), totalQuantity: expect.any(String) },
     });
 
-    const ok = await updateListing(
+    const { listing: ok } = await updateListing(
       db,
       profile.id,
       l.id,
@@ -327,10 +327,11 @@ describe("marketplace search", () => {
     const ids = await seedMarket();
     const detail = await getMarketplaceListing(db, ids.corn.id);
     expect(detail).not.toBeNull();
-    // Public sellers show name, farm, city/state and how they sell (type, seller-only, organic).
-    // Phone and street address are released to
+    // Public sellers show name, farm, city/state, profile picture and how they sell (type,
+    // seller-only, organic). Phone and street address are released to
     // the buyer after payment (client decision), and the account email is never exposed.
     expect(Object.keys(detail!.seller).sort()).toEqual([
+      "avatarUrl",
       "city",
       "farmName",
       "fullName",

@@ -16,7 +16,11 @@ async function RoleShell({ role, children }: { role: UserRole; children: ReactNo
   const extraNav = role === "ADMIN" && labEnabled() ? [LAB_NAV_ITEM] : [];
   const unread = await getUnreadCount(db, user.id);
   return (
-    <AppShell user={{ email: user.email, role: user.role }} extraNav={extraNav} unread={unread}>
+    <AppShell
+      user={{ email: user.email, role: user.role, avatarUrl: user.avatarUrl }}
+      extraNav={extraNav}
+      unread={unread}
+    >
       {children}
     </AppShell>
   );
@@ -34,7 +38,10 @@ async function AnyRoleShell({ children }: { children: ReactNode }) {
   const user = await requireUser();
   const unread = await getUnreadCount(db, user.id);
   return (
-    <AppShell user={{ email: user.email, role: user.role }} unread={unread}>
+    <AppShell
+      user={{ email: user.email, role: user.role, avatarUrl: user.avatarUrl }}
+      unread={unread}
+    >
       {children}
     </AppShell>
   );

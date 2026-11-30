@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LISTING_STATUSES, SPEC_STATUSES } from "@/lib/constants/enums";
+import { listingPhotosSchema } from "@/features/media/schemas";
 
 const decimals = (max: number) => (v: number) => {
   const s = v.toString();
@@ -74,6 +75,8 @@ export const listingFormSchema = z
       .max(1000, "Notes are limited to 1000 characters")
       .transform((v) => v || undefined)
       .optional(),
+    /** Ordered photos (first = cover). Omitted = leave the listing's photos as they are. */
+    photos: listingPhotosSchema.optional(),
   })
   .refine((v) => v.minPurchaseQuantity === undefined || v.minPurchaseQuantity <= v.totalQuantity, {
     path: ["minPurchaseQuantity"],

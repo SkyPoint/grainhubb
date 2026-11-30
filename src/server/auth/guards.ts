@@ -15,6 +15,8 @@ export interface CurrentUser {
   email: string;
   role: UserRole;
   status: AccountStatus;
+  /** Profile picture URL (Cloudinary), or null. */
+  avatarUrl: string | null;
 }
 
 /**
@@ -30,7 +32,13 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (row.status !== "ACTIVE") return null;
   if (row.sessionVersion !== session.user.sessionVersion) return null;
 
-  return { id: row.id, email: row.email, role: row.role, status: row.status };
+  return {
+    id: row.id,
+    email: row.email,
+    role: row.role,
+    status: row.status,
+    avatarUrl: row.avatarUrl,
+  };
 });
 
 /** For pages/layouts: redirects instead of throwing. */

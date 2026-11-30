@@ -3,6 +3,7 @@ import { ProfileView } from "@/features/profiles/components/ProfileView";
 import { requireUser } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { getOwnProfile } from "@/server/services/profiles";
+import { mediaEnabled } from "@/server/integrations/cloudinary";
 import { getRatingSummary, getReviewsForTarget } from "@/server/services/reviews";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -27,7 +28,20 @@ export default async function ProfilePage() {
 
   return (
     <ProfileView
-      user={{ email: user.email, role: user.role, status: user.status }}
+      user={{
+        email: user.email,
+        role: user.role,
+        status: user.status,
+        avatarUrl: user.avatarUrl,
+      }}
+      displayName={
+        profile.role === "FARMER" || profile.role === "BUYER"
+          ? profile.data.fullName
+          : profile.role === "TRANSPORT"
+            ? profile.data.companyName
+            : user.email
+      }
+      mediaEnabled={mediaEnabled()}
       profile={profile.role === "ADMIN" ? null : JSON.parse(JSON.stringify(profile))}
       rating={rating}
       reviews={reviews}

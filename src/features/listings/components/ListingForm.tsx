@@ -19,6 +19,7 @@ import { applyFieldErrors } from "@/features/auth/components/form-utils";
 import { COMMODITY_SUGGESTIONS, GRADE_SUGGESTIONS } from "@/lib/constants/commodities";
 import { isHay } from "@/lib/domain/units";
 import { BALE_TYPES, HAY_TYPES } from "@/lib/constants/labels";
+import { ListingPhotosField, type FormPhoto } from "@/features/media/components/ListingPhotosField";
 
 export interface ListingFormValues {
   commodityType: string;
@@ -36,6 +37,7 @@ export interface ListingFormValues {
   location: string;
   pickupAvailability: string;
   notes?: string;
+  photos?: FormPhoto[];
 }
 
 interface Props {
@@ -46,6 +48,8 @@ interface Props {
   locked?: boolean;
   /** Where "Cancel" returns to. */
   backHref: string;
+  /** Cloudinary configured: show the photo picker. */
+  mediaEnabled?: boolean;
 }
 
 const required = (label: string) => [{ required: true, message: `${label} is required` }];
@@ -55,11 +59,12 @@ const matches = (input: string, option?: { value?: string | number | null }) =>
     .toLowerCase()
     .includes(input.toLowerCase());
 
-export function ListingForm({ mode, listingId, initial, locked, backHref }: Props) {
+export function ListingForm({ mode, listingId, initial, locked, backHref, mediaEnabled }: Props) {
   const router = useRouter();
   const [form] = Form.useForm<ListingFormValues>();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const hay = isHay(Form.useWatch("commodityType", form));
   const unit = hay ? "ton" : "bushel";
   const unitShort = hay ? "tons" : "bu";
@@ -256,6 +261,13 @@ export function ListingForm({ mode, listingId, initial, locked, backHref }: Prop
             </Form.Item>
           </Col>
         )}
+        {mediaEnabled && (
+          <Col xs={24}>
+            <Form.Item name="photos" label="Photos (optional)">
+              <ListingPhotosField onBusyChange={setUploading} />
+            </Form.Item>
+          </Col>
+        )}
         <Col xs={24}>
           <Form.Item name="notes" label="Notes (optional)" style={{ marginBottom: 32 }}>
             <Input.TextArea rows={4} maxLength={1000} showCount />
@@ -263,7 +275,7 @@ export function ListingForm({ mode, listingId, initial, locked, backHref }: Prop
         </Col>
       </Row>
       <Space>
-        <Button type="primary" htmlType="submit" loading={saving}>
+        <Button type="primary" htmlType="submit" loading={saving} disabled={uploading}>
           {mode === "create" ? "Publish listing" : "Save changes"}
         </Button>
         <Button onClick={() => router.push(backHref)} disabled={saving}>

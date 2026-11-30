@@ -9,7 +9,8 @@ import { ListingSummary } from "@/features/listings/components/ListingSummary";
 import { uuidSchema } from "@/features/listings/schemas";
 import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
-import { getFarmerListing } from "@/server/services/listings";
+import { getFarmerListing, getListingPhotos } from "@/server/services/listings";
+import { ListingGallery } from "@/features/media/components/ListingGallery";
 import { getFarmerProfileId } from "@/server/services/profiles";
 
 export const metadata: Metadata = { title: "Listing" };
@@ -27,6 +28,7 @@ export default async function FarmerListingDetail({
   const listing = await getFarmerListing(db, farmerProfileId, listingId);
   if (!listing) notFound(); // someone else's listing is indistinguishable from a missing one
 
+  const photos = await getListingPhotos(db, listing.id);
   const editable = listing.status !== "CANCELLED" && listing.status !== "SOLD";
   const hasActivity = Number(listing.reservedQuantity) > 0 || Number(listing.soldQuantity) > 0;
   const canCancelAll = editable && !hasActivity && !listing.salesClosed;
@@ -72,6 +74,21 @@ export default async function FarmerListingDetail({
           title="You cancelled the unpurchased portion. Existing purchases are unaffected; nothing more can be bought."
         />
       )}
+      <Card title="Photos" style={{ marginBottom: 16 }} data-testid="farmer-listing-photos">
+        {photos.length ? (
+          <ListingGallery photos={photos} title={listing.commodityType} />
+        ) : (
+          <span style={{ color: "var(--gh-text-2)" }}>
+            No photos yet. Listings with photos get more attention from buyers.
+            {editable && (
+              <>
+                {" "}
+                <Link href={`/farmer/listings/${listing.id}/edit`}>Add photos</Link>
+              </>
+            )}
+          </span>
+        )}
+      </Card>
       <Card title="Inventory" style={{ marginBottom: 16 }}>
         <InventoryBreakdown
           total={listing.totalQuantity}
