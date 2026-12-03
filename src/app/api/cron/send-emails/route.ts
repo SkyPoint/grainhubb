@@ -15,8 +15,11 @@ function authorized(request: Request): boolean {
 }
 
 /**
- * cPanel cron, every minute:
- *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://grainhubb.com/api/cron/send-emails
+ * Safety net only: emails are normally sent the moment they are queued (sendQueuedEmailsSoon after
+ * each action, webhook and page-triggered expiry), and signed-in page views pick up retries.
+ * Vercel Cron calls this once a day (vercel.json; the free plan allows no more) with
+ * `Authorization: Bearer $CRON_SECRET`. Any other scheduler can call it more often:
+ *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/send-emails
  * Overlapping runs are safe: rows are claimed with SKIP LOCKED.
  */
 export async function GET(request: Request) {

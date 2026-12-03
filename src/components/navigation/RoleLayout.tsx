@@ -3,6 +3,7 @@ import { requireRole, requireUser } from "@/server/auth/guards";
 import type { UserRole } from "@/lib/constants/enums";
 import { labEnabled } from "@/server/config/purchase";
 import { db } from "@/server/db";
+import { sendDueEmailsOccasionally } from "@/server/integrations/mailer";
 import { getUnreadCount } from "@/server/services/notifications";
 import { sampleKitsEnabled } from "@/server/services/settings";
 import { AppShell } from "./AppShell";
@@ -14,6 +15,7 @@ import { LAB_NAV_ITEM, SAMPLES_NAV_ITEM, type NavItem } from "./nav-config";
 /** Server-side gate + shell. Hiding nav is cosmetic; this redirect is the real protection. */
 async function RoleShell({ role, children }: { role: UserRole; children: ReactNode }) {
   const user = await requireRole(role);
+  sendDueEmailsOccasionally();
   const [unread, samplesOn] = await Promise.all([
     getUnreadCount(db, user.id),
     SAMPLES_NAV_ITEM[role] ? sampleKitsEnabled(db) : false,
@@ -42,6 +44,7 @@ export function RoleLayout({ role, children }: { role: UserRole; children: React
 
 async function AnyRoleShell({ children }: { children: ReactNode }) {
   const user = await requireUser();
+  sendDueEmailsOccasionally();
   const unread = await getUnreadCount(db, user.id);
   return (
     <AppShell

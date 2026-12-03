@@ -14,8 +14,9 @@ function authorized(request: Request): boolean {
 }
 
 /**
- * Called by a cPanel cron job every minute, e.g.
- *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://grainhubb.com/api/cron/expire-reservations
+ * Safety net: reservations are normally released when people use the app (release-expired.ts).
+ * Vercel Cron calls this once a day (vercel.json); any scheduler can call it more often, e.g.
+ *   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/expire-reservations
  * Safe to run overlapping or repeatedly: expiry is idempotent (see expireReservations).
  */
 export async function GET(request: Request) {

@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "../db";
+import { sendQueuedEmailsSoon } from "../integrations/mailer";
 import { getPaymentProvider } from "../integrations/payment";
 import { logger } from "../logging/logger";
 import { expireReservations } from "../services/orders";
@@ -44,7 +45,11 @@ export async function releaseExpiredReservationsIfDue(): Promise<void> {
   if (Date.now() - lastStartedAt < MIN_INTERVAL_MS) return;
   lastStartedAt = Date.now();
   inFlight = releaseExpiredReservations()
-    .then(() => undefined)
+    .then((r) => {
+      // Cancelling or late-confirming an order queues emails; a page load has no action to send
+      // them, so send them now rather than leaving them for the next action or cron run.
+      if (r.expired > 0 || r.paidLate > 0) sendQueuedEmailsSoon();
+    })
     .catch((err) => {
       logger.error({ err }, "lazy reservation release failed");
     })

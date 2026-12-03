@@ -28,9 +28,10 @@ export const sendMail: SendMail = async (mail) => {
 };
 
 /**
- * Sends queued emails once the current response has finished, so notifications go out right away
- * instead of waiting for the send-emails cron (which stays as the retry path). Cheap to call on
- * every request: an empty queue is one query, and rows are claimed with SKIP LOCKED.
+ * Sends queued emails once the current response has finished (Next.js `after`, which Vercel keeps
+ * alive with waitUntil), so notifications go out right away without any scheduler. Every server
+ * action, the payment webhook and the cron routes call it. Cheap on every request: an empty queue is
+ * one query, and rows are claimed with SKIP LOCKED.
  */
 export function sendQueuedEmailsSoon(): void {
   try {
@@ -45,4 +46,20 @@ export function sendQueuedEmailsSoon(): void {
     // Outside a request (scripts, tests): the cron worker sends them instead.
     logger.debug({ err }, "could not schedule queued emails");
   }
+}
+
+/** Signed-in page views flush the queue at most this often per server instance. */
+const PAGE_VIEW_INTERVAL_MS = 30_000;
+let lastPageViewFlush = 0;
+
+/**
+ * Called on signed-in page loads. Vercel's free plan has no every-minute cron, so this is what
+ * picks up emails that are waiting for a retry (after an SMTP error, with 1-8 minute backoff) or
+ * that were queued outside an action. Throttled, so most page views cost nothing.
+ */
+export function sendDueEmailsOccasionally(): void {
+  const now = Date.now();
+  if (now - lastPageViewFlush < PAGE_VIEW_INTERVAL_MS) return;
+  lastPageViewFlush = now;
+  sendQueuedEmailsSoon();
 }
