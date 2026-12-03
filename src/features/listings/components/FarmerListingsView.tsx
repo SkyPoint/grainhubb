@@ -10,6 +10,7 @@ import { StatusTag, humanize } from "@/components/ui/StatusTag";
 import { LISTING_STATUSES, type ListingStatus } from "@/lib/constants/enums";
 import { formatDate, formatQty, formatPricePerUnit } from "@/lib/format";
 import { imageUrl } from "@/lib/media";
+import { hideBelow } from "@/components/ui/table-columns";
 
 export interface FarmerListingRow {
   id: string;
@@ -73,7 +74,7 @@ export function FarmerListingsView({ rows, total, page, pageSize, status, counts
     },
     {
       title: "Available / Total",
-      responsive: ["sm"],
+      ...hideBelow("sm"),
       render: (_: unknown, r) =>
         `${formatQty(r.availableQuantity, r.quantityUnit)} / ${formatQty(r.totalQuantity, r.quantityUnit)}`,
     },
@@ -82,12 +83,12 @@ export function FarmerListingsView({ rows, total, page, pageSize, status, counts
       dataIndex: "askingPricePerBushel",
       render: (v: string, r) => formatPricePerUnit(v, r.quantityUnit),
     },
-    { title: "Location", dataIndex: "location", responsive: ["lg"] },
+    { title: "Location", dataIndex: "location", ...hideBelow("lg") },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
     {
       title: "Listed",
       dataIndex: "createdAt",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (v: Date) => formatDate(v),
     },
     {

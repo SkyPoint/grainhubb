@@ -203,11 +203,16 @@ export function WebsiteSkeleton() {
 }
 
 /** Centred card placeholder for the sign-in and sign-up pages. */
+/**
+ * Shown inside the sign-in / sign-up panel (under its top bar, beside the photo) while the page
+ * checks the session. Sized like the form, not the screen: a full-height skeleton made the panel
+ * taller than the window and everything jumped when the form replaced it.
+ */
 export function AuthSkeleton() {
   return (
-    <div className={styles.page}>
+    <div className={styles.authPanel}>
       <Frame>
-        <div className={styles.pageInner}>
+        <div className={styles.authInner}>
           <Bone w={56} h={40} r={8} />
           <Bone w="50%" h={30} r={8} />
           <Bone w="70%" h={14} />

@@ -185,7 +185,21 @@ export function MarketplaceView({
                         alt={`${l.commodityType} - ${l.gradeQuality}`}
                         loading="lazy"
                         data-testid="listing-card-photo"
-                        style={{ aspectRatio: "16 / 10", objectFit: "cover" }}
+                        style={{
+                          aspectRatio: "16 / 10",
+                          objectFit: "cover",
+                          background: "var(--gh-tint)",
+                        }}
+                        // A photo missing from storage shows as a plain tinted panel, not a
+                        // broken-image icon (the space is already reserved, so nothing moves).
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (img.dataset.broken) return;
+                          img.dataset.broken = "1";
+                          img.alt = "";
+                          img.src =
+                            "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+                        }}
                       />
                     ) : undefined
                   }

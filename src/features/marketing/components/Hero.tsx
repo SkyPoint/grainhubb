@@ -40,9 +40,11 @@ export function Hero({ viewer }: { viewer: Viewer }) {
         sizes="100vw"
         className={styles.heroBg}
       />
-      {/* The client's original footage at its full 4K resolution, looping with a dissolve. */}
+      {/* The client's footage, looping with a dissolve. Web encodes of the 4K original (82 MB):
+          1080p for wider screens, 720p for phones. */}
       <HeroVideo
-        src="/video/hero-4k.mp4"
+        src="/video/hero-1080.mp4"
+        smallSrc="/video/hero-720.mp4"
         poster="/video/hero-poster.webp"
         className={styles.heroVideo}
       />

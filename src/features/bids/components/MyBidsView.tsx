@@ -10,6 +10,7 @@ import { BID_STATUSES, type BidStatus } from "@/lib/constants/enums";
 import { formatDate, formatQty } from "@/lib/format";
 import type { FreightLoad } from "@/server/services/bids";
 import { destinationText } from "./FreightViews";
+import { hideBelow } from "@/components/ui/table-columns";
 
 export interface MyBidTableRow {
   bid: {
@@ -70,7 +71,7 @@ export function MyBidsView({ rows, total, page, pageSize, status, counts }: Prop
     { title: "Bid", render: (_: unknown, r) => <StatusTag status={r.bid.status} /> },
     {
       title: "Updated",
-      responsive: ["lg"],
+      ...hideBelow("lg"),
       render: (_: unknown, r) => formatDate(r.bid.updatedAt),
     },
     {

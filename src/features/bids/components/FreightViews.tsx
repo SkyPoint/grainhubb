@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatDate, formatQty } from "@/lib/format";
 import type { FreightLoad, FreightLoadRow } from "@/server/services/bids";
+import { hideBelow } from "@/components/ui/table-columns";
 
 const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
@@ -55,7 +56,7 @@ export function FreightLoadsView({
     },
     {
       title: "Bids",
-      responsive: ["lg"],
+      ...hideBelow("lg"),
       render: (_: unknown, r) => r.load.liveBidCount,
     },
     {

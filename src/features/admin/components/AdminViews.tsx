@@ -59,6 +59,7 @@ import { SpecStatusButton } from "./SpecStatusButton";
 import { SpecStatusTag } from "@/components/ui/SpecStatusTag";
 import { formatQty } from "@/lib/format";
 import { useFilters } from "./useFilters";
+import { hideBelow } from "@/components/ui/table-columns";
 
 interface Paged {
   total: number;
@@ -139,7 +140,7 @@ export function UsersView({
     {
       title: "Joined",
       dataIndex: "createdAt",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (v: Date) => formatDate(v),
     },
     {
@@ -280,13 +281,13 @@ export function ListingsAdminView({
     },
     {
       title: "Quantity",
-      responsive: ["sm"],
+      ...hideBelow("sm"),
       render: (_: unknown, r) =>
         `${formatQty(r.availableQuantity, r.quantityUnit)} avail / ${formatQty(r.reservedQuantity, r.quantityUnit)} resv / ${formatQty(r.soldQuantity, r.quantityUnit)} sold`,
     },
     {
       title: "Specs",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (_: unknown, r) => <SpecStatusTag status={r.specStatus} />,
     },
     {
@@ -396,7 +397,7 @@ export function ReviewsAdminView({
     {
       title: "Date",
       dataIndex: "createdAt",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (v: Date) => formatDate(v),
     },
     {
@@ -527,10 +528,10 @@ export function PaymentsAdminView({
   ];
   const columns: ColumnsType<AdminPaymentRow> = [
     { title: "Order", render: (_: unknown, r) => `GH-${r.orderNumber}` },
-    { title: "Buyer", dataIndex: "buyerName", responsive: ["sm"] },
+    { title: "Buyer", dataIndex: "buyerName", ...hideBelow("sm") },
     { title: "Amount", render: (_: unknown, r) => `${money(r.amount)} ${r.currency}` },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
-    { title: "Provider", dataIndex: "provider", responsive: ["md"] },
+    { title: "Provider", dataIndex: "provider", ...hideBelow("md") },
     { title: "Date", dataIndex: "createdAt", render: (v: Date) => dateTime(v) },
   ];
   return (
@@ -578,7 +579,7 @@ export function EmailsAdminView({ rows }: { rows: AdminEmailRow[] }) {
   const columns: ColumnsType<AdminEmailRow> = [
     { title: "To", dataIndex: "toEmail" },
     { title: "Template", dataIndex: "template" },
-    { title: "Attempts", dataIndex: "attempts", responsive: ["sm"] },
+    { title: "Attempts", dataIndex: "attempts", ...hideBelow("sm") },
     {
       title: "Last error",
       dataIndex: "lastError",
@@ -587,7 +588,7 @@ export function EmailsAdminView({ rows }: { rows: AdminEmailRow[] }) {
     {
       title: "Queued",
       dataIndex: "createdAt",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (v: Date) => dateTime(v),
     },
     {
@@ -644,12 +645,12 @@ export function AuditView({
     { title: "By", dataIndex: "actorEmail", render: (v: string | null) => v ?? "system" },
     {
       title: "Entity",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (_: unknown, r) => `${r.entityType}${r.entityId ? ` ${r.entityId.slice(0, 8)}` : ""}`,
     },
     {
       title: "Details",
-      responsive: ["lg"],
+      ...hideBelow("lg"),
       render: (_: unknown, r) =>
         r.metadata ? (
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>

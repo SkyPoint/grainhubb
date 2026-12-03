@@ -142,6 +142,21 @@
   gap: 14px;
   width: min(520px, 100%);
 }
+/* Auth panel: matches the form's box (auth-form.module.css .wrap), never taller than the screen. */
+.authPanel {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+  padding-block: 20px;
+}
+.authInner {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+}
 @media (min-width: 640px) {
   .stats {
     grid-template-columns: repeat(2, 1fr);

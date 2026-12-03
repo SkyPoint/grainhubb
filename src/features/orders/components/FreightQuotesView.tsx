@@ -14,6 +14,7 @@ import type {
 } from "@/server/services/transport-selection";
 import { ChooseCarrierButton } from "./ChooseCarrierButton";
 import { QuoteAmount } from "./QuoteAmount";
+import { hideBelow } from "@/components/ui/table-columns";
 
 const place = (...parts: (string | null)[]) => parts.filter(Boolean).join(", ");
 
@@ -50,12 +51,12 @@ function QuotesTable({ load }: { load: BuyerFreightLoad }) {
     { title: "Quote", render: (_: unknown, q) => <QuoteAmount quote={q} /> },
     {
       title: "Notes",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (_: unknown, q) => q.notes || "-",
     },
     {
       title: "Received",
-      responsive: ["lg"],
+      ...hideBelow("lg"),
       render: (_: unknown, q) => formatDate(q.createdAt),
     },
     {

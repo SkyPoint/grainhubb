@@ -7,6 +7,7 @@ import type { ColumnsType } from "antd/es/table";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDate, formatQtyFor } from "@/lib/format";
 import type { TransportLoadView } from "@/server/services/transport-selection";
+import { hideBelow } from "@/components/ui/table-columns";
 
 const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
@@ -44,18 +45,18 @@ export function LoadsView({
     },
     {
       title: "Quantity",
-      responsive: ["sm"],
+      ...hideBelow("sm"),
       render: (_: unknown, r) => formatQtyFor(r.listing.commodityType, r.quantity),
     },
-    { title: "Pickup", responsive: ["md"], render: (_: unknown, r) => r.listing.location },
+    { title: "Pickup", ...hideBelow("md"), render: (_: unknown, r) => r.listing.location },
     {
       title: "Delivery",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (_: unknown, r) => place(r.destination.city, r.destination.state) || "-",
     },
     {
       title: "Buyer",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (_: unknown, r) => r.buyer?.name ?? "-",
     },
     { title: "My quote", render: (_: unknown, r) => <strong>{usd(r.quotedAmount)}</strong> },

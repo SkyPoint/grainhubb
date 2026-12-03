@@ -279,3 +279,21 @@ html.gh-theme-switching *::after {
     transition: none !important;
   }
 }
+
+/* Table columns hidden on narrow screens (components/ui/table-columns.ts). Same breakpoints as
+   Ant Design's sm / md / lg; CSS so the server HTML already matches what the browser shows. */
+@media (max-width: 575.98px) {
+  .gh-hide-below-sm {
+    display: none;
+  }
+}
+@media (max-width: 767.98px) {
+  .gh-hide-below-md {
+    display: none;
+  }
+}
+@media (max-width: 991.98px) {
+  .gh-hide-below-lg {
+    display: none;
+  }
+}

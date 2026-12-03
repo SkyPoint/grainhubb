@@ -12,10 +12,14 @@ const FADE_SECONDS = 1.2;
  */
 export function HeroVideo({
   src,
+  smallSrc,
   poster,
   className,
 }: {
+  /** Wider screens (768px and up). Browsers that ignore `media` on <source> also use this one. */
   src: string;
+  /** Phones: a lighter encode. */
+  smallSrc?: string;
   poster: string;
   className: string;
 }) {
@@ -48,7 +52,8 @@ export function HeroVideo({
       aria-hidden
       tabIndex={-1}
     >
-      <source src={src} type="video/mp4" />
+      <source src={src} type="video/mp4" media={smallSrc ? "(min-width: 768px)" : undefined} />
+      {smallSrc && <source src={smallSrc} type="video/mp4" />}
     </video>
   );
 }

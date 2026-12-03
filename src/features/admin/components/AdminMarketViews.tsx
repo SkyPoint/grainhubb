@@ -15,6 +15,7 @@ import type { AdminBidRow, AdminOfferRow, AdminOrderRow } from "@/server/service
 import { cancelOfferAdminAction, cancelOrderAdminAction, withdrawBidAdminAction } from "../actions";
 import { ReasonButton } from "./ReasonButton";
 import { useFilters } from "./useFilters";
+import { hideBelow } from "@/components/ui/table-columns";
 
 interface Paged {
   total: number;
@@ -122,12 +123,12 @@ export function OrdersAdminView({
         </div>
       ),
     },
-    { title: "Carrier", responsive: ["md"], render: (_: unknown, r) => r.carrier ?? "-" },
+    { title: "Carrier", ...hideBelow("md"), render: (_: unknown, r) => r.carrier ?? "-" },
     { title: "Order", dataIndex: "orderStatus", render: (v: string) => <StatusTag status={v} /> },
     {
       title: "Date",
       dataIndex: "createdAt",
-      responsive: ["lg"],
+      ...hideBelow("lg"),
       render: (v: Date) => formatDate(v),
     },
     {
@@ -213,14 +214,14 @@ export function OffersAdminView({
         <RowTile tone="purple" icon={<TagIcon />} title={r.commodity} sub="Buyer offer" />
       ),
     },
-    { title: "Buyer", dataIndex: "buyerName", responsive: ["sm"] },
+    { title: "Buyer", dataIndex: "buyerName", ...hideBelow("sm") },
     { title: "Quantity", render: (_: unknown, r) => formatQtyFor(r.commodity, r.quantity) },
     { title: "Offered", render: (_: unknown, r) => `${money(r.price)} / ${perUnit(r.commodity)}` },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
     {
       title: "Date",
       dataIndex: "createdAt",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (v: Date) => formatDate(v),
     },
     {
@@ -288,13 +289,13 @@ export function BidsAdminView({
         />
       ),
     },
-    { title: "Company", dataIndex: "company", responsive: ["sm"] },
+    { title: "Company", dataIndex: "company", ...hideBelow("sm") },
     { title: "Quote", render: (_: unknown, r) => money(r.amount) },
     { title: "Status", dataIndex: "status", render: (v: string) => <StatusTag status={v} /> },
     {
       title: "Date",
       dataIndex: "createdAt",
-      responsive: ["md"],
+      ...hideBelow("md"),
       render: (v: Date) => formatDate(v),
     },
     {

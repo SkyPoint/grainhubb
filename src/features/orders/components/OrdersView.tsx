@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag, humanize } from "@/components/ui/StatusTag";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/constants/enums";
 import { formatDate, formatQtyFor } from "@/lib/format";
+import { hideBelow } from "@/components/ui/table-columns";
 
 export interface OrderRowView {
   order: {
@@ -67,22 +68,22 @@ export function OrdersView({ role, rows, total, page, pageSize, status, counts }
         </div>
       ),
     },
-    { title: role === "buyer" ? "Seller" : "Buyer", dataIndex: "party", responsive: ["md"] },
+    { title: role === "buyer" ? "Seller" : "Buyer", dataIndex: "party", ...hideBelow("md") },
     {
       title: "Quantity",
-      responsive: ["sm"],
+      ...hideBelow("sm"),
       render: (_: unknown, r) => formatQtyFor(r.listing.commodityType, r.order.purchasedQuantity),
     },
     { title: "Total", render: (_: unknown, r) => <strong>{usd(r.order.checkoutTotal)}</strong> },
     { title: "Order", render: (_: unknown, r) => <StatusTag status={r.order.orderStatus} /> },
     {
       title: "Payment",
-      responsive: ["lg"],
+      ...hideBelow("lg"),
       render: (_: unknown, r) => <StatusTag status={r.order.paymentStatus} />,
     },
     {
       title: "Created",
-      responsive: ["lg"],
+      ...hideBelow("lg"),
       render: (_: unknown, r) => formatDate(r.order.createdAt),
     },
     {

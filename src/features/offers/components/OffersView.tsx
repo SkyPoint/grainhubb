@@ -10,6 +10,7 @@ import { StatusTag, humanize } from "@/components/ui/StatusTag";
 import { OFFER_STATUSES, type OfferStatus } from "@/lib/constants/enums";
 import { formatDate, formatQtyFor, formatPriceFor } from "@/lib/format";
 import { cancelOfferAction, respondOfferAction } from "@/features/orders/actions";
+import { hideBelow } from "@/components/ui/table-columns";
 
 export interface OfferRowView {
   offer: {
@@ -91,7 +92,7 @@ export function OffersView({ role, rows, total, page, pageSize, status, counts }
         </div>
       ),
     },
-    { title: role === "buyer" ? "Seller" : "Buyer", dataIndex: "party", responsive: ["md"] },
+    { title: role === "buyer" ? "Seller" : "Buyer", dataIndex: "party", ...hideBelow("md") },
     {
       title: "Offer",
       render: (_: unknown, r) => (
@@ -108,7 +109,7 @@ export function OffersView({ role, rows, total, page, pageSize, status, counts }
       render: (_: unknown, r) => formatQtyFor(r.listing.commodityType, r.offer.requestedQuantity),
     },
     { title: "Status", render: (_: unknown, r) => <StatusTag status={r.offer.status} /> },
-    { title: "Sent", responsive: ["lg"], render: (_: unknown, r) => formatDate(r.offer.createdAt) },
+    { title: "Sent", ...hideBelow("lg"), render: (_: unknown, r) => formatDate(r.offer.createdAt) },
     {
       title: "Actions",
       key: "a",
