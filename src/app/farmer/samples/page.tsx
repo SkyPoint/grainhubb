@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FarmerSamples } from "@/features/samples/components/FarmerSamples";
@@ -6,12 +7,14 @@ import { db } from "@/server/db";
 import { getFarmerListings } from "@/server/services/listings";
 import { getFarmerProfileId } from "@/server/services/profiles";
 import { getFarmerSamples } from "@/server/services/samples";
+import { sampleKitsEnabled } from "@/server/services/settings";
 
 export const metadata: Metadata = { title: "Sample kits" };
 export const dynamic = "force-dynamic";
 
 export default async function SamplesPage() {
   const user = await requireRole("FARMER");
+  if (!(await sampleKitsEnabled(db))) notFound();
   const profileId = await getFarmerProfileId(db, user.id);
   const [rows, listings] = await Promise.all([
     getFarmerSamples(db, profileId),

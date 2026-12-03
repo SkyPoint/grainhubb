@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as s from "@/server/db/schema";
 import {
+  FEATURE_DEFAULTS,
   feeSchedule,
+  getFeatureSettings,
   getPricingSettings,
   PRICING_DEFAULTS,
+  sampleKitsEnabled,
+  setFeatureSettings,
   setPricingSettings,
 } from "@/server/services/settings";
+import { requestSample } from "@/server/services/samples";
 import {
   assertCarrierMayBid,
   enrollFoundingMemberOnSignup,
@@ -32,6 +37,34 @@ async function makeAdmin() {
 
 const DAY = 86_400_000;
 const FEES = { standardPerTon: "1.50", subscriberPerTon: "0.75", foundingPerTon: "0.50" };
+
+describe("feature switches", () => {
+  it("sample kits are off by default; an admin can turn them on and off again", async () => {
+    await db.delete(s.platformSettings);
+    expect(FEATURE_DEFAULTS.sampleKitsEnabled).toBe(false);
+    expect(await getFeatureSettings(db)).toEqual({ sampleKitsEnabled: false });
+
+    const admin = await makeAdmin();
+    const farmer = await makeFarmer();
+    const listing = await makeListing(farmer.profile.id);
+    await expect(requestSample(db, farmer.profile.id, listing.id)).rejects.toMatchObject({
+      code: "FEATURE_DISABLED",
+    });
+
+    await setFeatureSettings(db, admin, { sampleKitsEnabled: true });
+    expect(await sampleKitsEnabled(db)).toBe(true);
+    const kit = await requestSample(db, farmer.profile.id, listing.id);
+    expect(kit.sampleCode).toMatch(/^GHS-/);
+
+    await setFeatureSettings(db, admin, { sampleKitsEnabled: false });
+    expect(await sampleKitsEnabled(db)).toBe(false);
+    const audit = await db
+      .select()
+      .from(s.auditEvents)
+      .where(eq(s.auditEvents.actorUserId, admin.id));
+    expect(audit.filter((a) => a.action === "settings.features_changed")).toHaveLength(2);
+  });
+});
 
 describe("pricing settings", () => {
   it("uses the client's launch pricing until an admin saves values, then the saved ones", async () => {

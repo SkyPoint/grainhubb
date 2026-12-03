@@ -19,7 +19,7 @@ import {
   setBuyerVerification,
   setListingSpecStatus,
 } from "@/server/services/admin";
-import { setPricingSettings } from "@/server/services/settings";
+import { setFeatureSettings, setPricingSettings } from "@/server/services/settings";
 import { updateMembership } from "@/server/services/memberships";
 import { setSpecStatusSchema, uuidSchema } from "@/features/listings/schemas";
 import { getPaymentProvider } from "@/server/integrations/payment";
@@ -266,6 +266,24 @@ export async function setPricingAction(raw: unknown): Promise<ActionResult> {
         revalidatePath("/admin/settings");
         revalidatePath("/buyer", "layout");
         revalidatePath("/transport", "layout");
+        return undefined;
+      },
+    },
+    raw,
+  );
+}
+
+export async function setFeaturesAction(raw: unknown): Promise<ActionResult> {
+  return runAction(
+    {
+      schema: z.object({ sampleKitsEnabled: z.boolean() }),
+      ...base,
+      handler: async ({ input, user }) => {
+        await setFeatureSettings(db, admin(user), input);
+        revalidatePath("/admin/settings");
+        revalidatePath("/admin/samples");
+        revalidatePath("/farmer", "layout");
+        revalidatePath("/help");
         return undefined;
       },
     },

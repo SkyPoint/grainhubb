@@ -3,7 +3,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
 import { bidsNotSelected, freightRequested, transportSelected } from "./events";
-import type { BidStatus } from "@/lib/constants/enums";
+import type { BidStatus, PricingMethod } from "@/lib/constants/enums";
 import type { DeliveryDestinationInput } from "@/features/orders/schemas";
 import type { Page } from "./listings";
 import { getRatingSummaries, type RatingSummary } from "./reviews";
@@ -89,6 +89,9 @@ export interface CarrierOption {
   bidId: string;
   companyName: string;
   quotedAmount: string;
+  /** How the carrier priced it; the buyer sees the rate ("$3.20 / bushel"), not just the total. */
+  pricingMethod: PricingMethod;
+  rate: string | null;
   notes: string | null;
   rating: RatingSummary;
 }
@@ -134,6 +137,8 @@ export async function getFreightStatus(
       companyId: s.transportCompanyProfiles.id,
       companyName: s.transportCompanyProfiles.companyName,
       quotedAmount: s.transportationBids.quotedAmount,
+      pricingMethod: s.transportationBids.pricingMethod,
+      rate: s.transportationBids.rate,
       notes: s.transportationBids.notes,
     })
     .from(s.transportationBids)
@@ -253,6 +258,8 @@ export interface BuyerFreightQuote {
   bidId: string;
   companyName: string;
   quotedAmount: string;
+  pricingMethod: PricingMethod;
+  rate: string | null;
   notes: string | null;
   status: BidStatus;
   createdAt: Date;
@@ -343,6 +350,8 @@ export async function getBuyerFreightQuotes(
           companyId: s.transportCompanyProfiles.id,
           companyName: s.transportCompanyProfiles.companyName,
           quotedAmount: s.transportationBids.quotedAmount,
+          pricingMethod: s.transportationBids.pricingMethod,
+          rate: s.transportationBids.rate,
           notes: s.transportationBids.notes,
           status: s.transportationBids.status,
           createdAt: s.transportationBids.createdAt,
@@ -381,6 +390,8 @@ export async function getBuyerFreightQuotes(
           bidId: b.bidId,
           companyName: b.companyName,
           quotedAmount: b.quotedAmount,
+          pricingMethod: b.pricingMethod,
+          rate: b.rate,
           notes: b.notes,
           status: b.status,
           createdAt: b.createdAt,
@@ -419,6 +430,8 @@ export interface SelectedCarrier {
   contactName: string;
   phone: string;
   quotedAmount: string;
+  pricingMethod: PricingMethod;
+  rate: string | null;
   notes: string | null;
 }
 
@@ -434,6 +447,8 @@ export async function getSelectedCarrier(
       contactName: s.transportCompanyProfiles.contactName,
       phone: s.transportCompanyProfiles.phone,
       quotedAmount: s.transportationBids.quotedAmount,
+      pricingMethod: s.transportationBids.pricingMethod,
+      rate: s.transportationBids.rate,
       notes: s.transportationBids.notes,
     })
     .from(s.orders)

@@ -13,8 +13,7 @@ import type {
   FreightQuotesView as View,
 } from "@/server/services/transport-selection";
 import { ChooseCarrierButton } from "./ChooseCarrierButton";
-
-const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+import { QuoteAmount } from "./QuoteAmount";
 
 const place = (...parts: (string | null)[]) => parts.filter(Boolean).join(", ");
 
@@ -48,7 +47,7 @@ function QuotesTable({ load }: { load: BuyerFreightLoad }) {
         </div>
       ),
     },
-    { title: "Quote", render: (_: unknown, q) => <strong>{usd(q.quotedAmount)}</strong> },
+    { title: "Quote", render: (_: unknown, q) => <QuoteAmount quote={q} /> },
     {
       title: "Notes",
       responsive: ["md"],

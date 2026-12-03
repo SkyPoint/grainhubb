@@ -2,7 +2,8 @@ export interface Guide {
   id: string;
   title: string;
   intro: string;
-  steps: { title: string; body: string }[];
+  /** `feature`: shown only while that optional feature is switched on (admin Settings). */
+  steps: { title: string; body: string; feature?: "sampleKits" }[];
 }
 
 /** Role walkthroughs. Written to match what the app actually does today. */
@@ -22,7 +23,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Check notifications",
-        body: "The bell and the Notifications page tell you about offers, orders, freight quotes and samples.",
+        body: "The bell and the Notifications page tell you about offers, orders, freight quotes and anything else that needs your attention.",
       },
     ],
   },
@@ -41,6 +42,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Get your grain tested",
+        feature: "sampleKits",
         body: "Sample kits > Create kit. You receive a unique sample number and a printable label with a QR code. Mail the sample in. After testing and review, the listing shows Sample tested (or Officially inspected) with the lab reference.",
       },
       {
@@ -95,7 +97,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "List and manage like any seller",
-        body: "Listings, specs, sample kits, offers and orders work the same way as for farmers.",
+        body: "Listings, specs, offers and orders work the same way as for farmers.",
       },
     ],
   },

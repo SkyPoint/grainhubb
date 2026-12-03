@@ -184,3 +184,77 @@ export async function setPricingSettings(
     }
   });
 }
+
+// ------------------------------------------------------------------ feature switches
+
+/**
+ * Parts of the platform an administrator can turn on or off from the Settings page. A missing row
+ * means the default below.
+ */
+export interface FeatureSettings {
+  /**
+   * Sample kits: farmers create a kit, mail a sample in and get it tested. Off by default: the
+   * client is not ready to pay for samples at launch. While off, farmers do not see the feature and
+   * cannot create kits; administrators can still work through kits created earlier.
+   */
+  sampleKitsEnabled: boolean;
+}
+
+export const FEATURE_DEFAULTS: FeatureSettings = { sampleKitsEnabled: false };
+
+const FEATURE_KEYS: Record<keyof FeatureSettings, string> = {
+  sampleKitsEnabled: "feature_sample_kits",
+};
+
+export async function getFeatureSettings(db: Db): Promise<FeatureSettings> {
+  const rows = await db
+    .select()
+    .from(s.platformSettings)
+    .where(inArray(s.platformSettings.key, Object.values(FEATURE_KEYS)));
+  const byKey = new Map(rows.map((r) => [r.key, r.value]));
+  const out = { ...FEATURE_DEFAULTS };
+  for (const key of Object.keys(FEATURE_KEYS) as (keyof FeatureSettings)[]) {
+    const raw = byKey.get(FEATURE_KEYS[key]);
+    if (raw !== undefined) out[key] = raw === "true";
+  }
+  return out;
+}
+
+export async function sampleKitsEnabled(db: Db): Promise<boolean> {
+  return (await getFeatureSettings(db)).sampleKitsEnabled;
+}
+
+export async function setFeatureSettings(
+  db: Db,
+  admin: { id: string },
+  update: Partial<FeatureSettings>,
+): Promise<void> {
+  const entries = (Object.keys(FEATURE_KEYS) as (keyof FeatureSettings)[]).filter(
+    (k) => typeof update[k] === "boolean",
+  );
+  if (entries.length === 0) return;
+  await db.transaction(async (tx) => {
+    const before = await getFeatureSettings(tx as unknown as Db);
+    const changes: Record<string, { from: boolean; to: boolean }> = {};
+    for (const key of entries) {
+      const value = String(update[key]);
+      await tx
+        .insert(s.platformSettings)
+        .values({ key: FEATURE_KEYS[key], value, updatedByUserId: admin.id })
+        .onConflictDoUpdate({
+          target: s.platformSettings.key,
+          set: { value, updatedAt: new Date(), updatedByUserId: admin.id },
+        });
+      if (before[key] !== update[key]) changes[key] = { from: before[key], to: update[key]! };
+    }
+    if (Object.keys(changes).length > 0) {
+      await recordAudit(tx, {
+        actorUserId: admin.id,
+        action: "settings.features_changed",
+        entityType: "settings",
+        entityId: null,
+        metadata: changes,
+      });
+    }
+  });
+}

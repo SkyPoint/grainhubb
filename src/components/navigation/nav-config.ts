@@ -64,13 +64,6 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
     },
     { key: "offers", label: "Offers", href: "/farmer/offers", icon: "offers", group: "Selling" },
     { key: "orders", label: "Orders", href: "/farmer/orders", icon: "orders", group: "Selling" },
-    {
-      key: "samples",
-      label: "Sample kits",
-      href: "/farmer/samples",
-      icon: "samples",
-      group: "Selling",
-    },
     ...COMMUNITY,
     { key: "profile", label: "Profile", href: "/account/profile", icon: "user", group: "Account" },
   ],
@@ -154,13 +147,6 @@ export const NAV_ITEMS: Record<UserRole, NavItem[]> = {
       group: "Marketplace",
     },
     {
-      key: "samples",
-      label: "Sample kits",
-      href: "/admin/samples",
-      icon: "samples",
-      group: "Marketplace",
-    },
-    {
       key: "reports",
       label: "Reports",
       href: "/admin/reports",
@@ -214,4 +200,25 @@ export const LAB_NAV_ITEM: NavItem = {
   href: "/admin/lab",
   icon: "lab",
   group: "Money & safety",
+};
+
+/**
+ * Sample kits, shown only while an administrator has them switched on (Settings; off by default).
+ * Appended to the role's items; the sidebar files it under its group.
+ */
+export const SAMPLES_NAV_ITEM: Partial<Record<UserRole, NavItem>> = {
+  FARMER: {
+    key: "samples",
+    label: "Sample kits",
+    href: "/farmer/samples",
+    icon: "samples",
+    group: "Selling",
+  },
+  ADMIN: {
+    key: "samples",
+    label: "Sample kits",
+    href: "/admin/samples",
+    icon: "samples",
+    group: "Marketplace",
+  },
 };

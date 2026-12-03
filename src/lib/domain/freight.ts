@@ -56,3 +56,37 @@ export function quoteTotal(method: PricingMethod, rate: Decimal.Value, basis: Ra
       return r.mul(loadWeightLb(basis.commodity, basis.quantity, basis.unit).div(100));
   }
 }
+
+const RATE_UNIT: Record<Exclude<PricingMethod, "FLAT">, string> = {
+  PER_BUSHEL: "bushel",
+  PER_TON: "ton",
+  PER_CWT: "cwt",
+};
+
+const dollars = (v: Decimal.Value, maxDecimals: number) =>
+  `$${Number(v).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: maxDecimals,
+  })}`;
+
+export interface QuoteRate {
+  quotedAmount: string;
+  pricingMethod?: PricingMethod | null;
+  rate?: string | null;
+}
+
+/** True when the carrier quoted per bushel / ton / cwt (not a flat price for the whole load). */
+export const isPerUnitQuote = (q: QuoteRate): boolean =>
+  !!q.pricingMethod && q.pricingMethod !== "FLAT" && q.rate != null;
+
+/**
+ * How a carrier's quote reads to the buyer: the rate they quoted ("$3.20 / bushel") rather than
+ * the load total. Flat quotes, and legacy rows without a rate, read as the total ("$3,000.00 flat").
+ */
+export function quoteRateLabel(q: QuoteRate): string {
+  if (!isPerUnitQuote(q)) return `${dollars(q.quotedAmount, 2)} flat`;
+  return `${dollars(q.rate!, 4)} / ${RATE_UNIT[q.pricingMethod as keyof typeof RATE_UNIT]}`;
+}
+
+/** The load total, for the small print under a per-unit rate: "$3,000.00 total". */
+export const quoteTotalLabel = (q: QuoteRate): string => `${dollars(q.quotedAmount, 2)} total`;

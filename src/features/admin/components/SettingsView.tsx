@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert, App, Button, Card, Col, Form, InputNumber, Row, Switch, Typography } from "antd";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { applyFieldErrors } from "@/features/auth/components/form-utils";
-import type { PricingSettings } from "@/server/services/settings";
-import { setPricingAction } from "../actions";
+import type { FeatureSettings, PricingSettings } from "@/server/services/settings";
+import { setFeaturesAction, setPricingAction } from "../actions";
 
 interface FormValues {
   standardFeePerTon: number;
@@ -40,7 +41,57 @@ const money = (name: keyof FormValues, label: string, suffix: string, extra?: st
   </Form.Item>
 );
 
-export function SettingsView({ pricing }: { pricing: PricingSettings }) {
+/** Optional parts of the platform. Each switch saves on its own, straight away. */
+function FeaturesCard({ features }: { features: FeatureSettings }) {
+  const router = useRouter();
+  const { message } = App.useApp();
+  const [sampleKits, setSampleKits] = useState(features.sampleKitsEnabled);
+  const [busy, setBusy] = useState(false);
+
+  async function toggleSampleKits(on: boolean) {
+    setBusy(true);
+    const r = await setFeaturesAction({ sampleKitsEnabled: on });
+    setBusy(false);
+    if (r.ok) {
+      setSampleKits(on);
+      message.success(on ? "Sample kits turned on" : "Sample kits turned off");
+      router.refresh();
+    } else {
+      message.error(r.error);
+    }
+  }
+
+  return (
+    <Card title="Features" style={{ marginTop: 16 }} data-testid="features-card">
+      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+        <Switch
+          checked={sampleKits}
+          loading={busy}
+          onChange={toggleSampleKits}
+          aria-label="Sample kits"
+          data-testid="feature-sample-kits"
+        />
+        <div>
+          <strong>Sample kits</strong>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            Farmers create a kit, mail a grain sample in and get it tested; the result shows on
+            their listing. Off: farmers do not see sample kits and cannot create them. Kits created
+            earlier can still be processed on the{" "}
+            <Link href="/admin/samples">Sample kits page</Link>.
+          </Typography.Paragraph>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function SettingsView({
+  pricing,
+  features,
+}: {
+  pricing: PricingSettings;
+  features: FeatureSettings;
+}) {
   const router = useRouter();
   const { message } = App.useApp();
   const [form] = Form.useForm<FormValues>();
@@ -68,7 +119,7 @@ export function SettingsView({ pricing }: { pricing: PricingSettings }) {
     <>
       <PageHeader
         title="Settings"
-        subtitle="Pricing: transaction fees, subscriptions and the founding member program"
+        subtitle="Pricing (transaction fees, subscriptions, founding members) and optional features"
       />
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <Form<FormValues>
@@ -184,6 +235,7 @@ export function SettingsView({ pricing }: { pricing: PricingSettings }) {
           )}
         </div>
       </Form>
+      <FeaturesCard features={features} />
     </>
   );
 }

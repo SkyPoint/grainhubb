@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bushelWeightLb, loadWeightLb, quoteTotal } from "@/lib/domain/freight";
+import {
+  bushelWeightLb,
+  isPerUnitQuote,
+  loadWeightLb,
+  quoteRateLabel,
+  quoteTotal,
+  quoteTotalLabel,
+} from "@/lib/domain/freight";
 import { bidFormSchema } from "@/features/bids/schemas";
 
 const wheat = { commodity: "Wheat", quantity: "1000", unit: "BUSHEL" as const };
@@ -31,5 +38,32 @@ describe("bid pricing input", () => {
   it("needs a rate or an amount, and rejects unknown methods", () => {
     expect(bidFormSchema.safeParse({}).success).toBe(false);
     expect(bidFormSchema.safeParse({ pricingMethod: "PER_MILE", rate: 2 }).success).toBe(false);
+  });
+});
+
+describe("quote shown to the buyer", () => {
+  it("shows the carrier's per-unit rate, not the load total", () => {
+    const q = { quotedAmount: "3000.00", pricingMethod: "PER_BUSHEL" as const, rate: "3.2000" };
+    expect(quoteRateLabel(q)).toBe("$3.20 / bushel");
+    expect(isPerUnitQuote(q)).toBe(true);
+    expect(quoteTotalLabel(q)).toBe("$3,000.00 total");
+    expect(quoteRateLabel({ ...q, pricingMethod: "PER_TON", rate: "45.0000" })).toBe(
+      "$45.00 / ton",
+    );
+    expect(quoteRateLabel({ ...q, pricingMethod: "PER_CWT", rate: "1.1250" })).toBe("$1.125 / cwt");
+  });
+  it("keeps fractions of a cent the carrier typed", () => {
+    expect(
+      quoteRateLabel({ quotedAmount: "42.50", pricingMethod: "PER_BUSHEL", rate: "0.0425" }),
+    ).toBe("$0.0425 / bushel");
+  });
+  it("flat quotes and legacy rows without a rate show the total as a flat price", () => {
+    const flat = { quotedAmount: "3000.00", pricingMethod: "FLAT" as const, rate: "3000.0000" };
+    expect(quoteRateLabel(flat)).toBe("$3,000.00 flat");
+    expect(isPerUnitQuote(flat)).toBe(false);
+    expect(quoteRateLabel({ quotedAmount: "850.50", pricingMethod: "PER_TON", rate: null })).toBe(
+      "$850.50 flat",
+    );
+    expect(quoteRateLabel({ quotedAmount: "850.50" })).toBe("$850.50 flat");
   });
 });

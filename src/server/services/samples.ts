@@ -5,6 +5,7 @@ import * as s from "../db/schema";
 import { DomainError } from "../errors";
 import { recordAudit } from "./audit";
 import { notify, userIdForProfile } from "./notifications";
+import { sampleKitsEnabled } from "./settings";
 import type { SampleResultKind, SampleStatus } from "@/lib/constants/enums";
 
 type Db = NodePgDatabase<Record<string, unknown>>;
@@ -28,12 +29,20 @@ const NEXT: Record<SampleStatus, SampleStatus[]> = {
 };
 export const canMoveSample = (from: SampleStatus, to: SampleStatus) => NEXT[from].includes(to);
 
+/** Sample kits can be switched off by an administrator (Settings); off by default. */
+async function assertSampleKitsEnabled(db: Db): Promise<void> {
+  if (!(await sampleKitsEnabled(db))) {
+    throw new DomainError("FEATURE_DISABLED", "Sample kits are not available right now");
+  }
+}
+
 /** A farmer asks for a kit for one of their own listings. */
 export async function requestSample(
   db: Db,
   farmerProfileId: string,
   listingId: string,
 ): Promise<SampleRow> {
+  await assertSampleKitsEnabled(db);
   const [listing] = await db
     .select()
     .from(s.listings)
@@ -81,6 +90,7 @@ export async function markSampleShipped(
   sampleId: string,
   trackingNumber?: string,
 ): Promise<void> {
+  await assertSampleKitsEnabled(db);
   const [row] = await db
     .select()
     .from(s.sampleSubmissions)

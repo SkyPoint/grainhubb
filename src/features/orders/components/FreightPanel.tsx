@@ -6,12 +6,16 @@ import { Alert, App, Button, Card, Col, Form, Input, Rate, Row, Typography } fro
 import { applyFieldErrors } from "@/features/auth/components/form-utils";
 import { requestFreightAction } from "@/features/checkout/actions";
 import type { DeliveryDestinationInput } from "../schemas";
+import type { PricingMethod } from "@/lib/constants/enums";
 import { ChooseCarrierButton } from "./ChooseCarrierButton";
+import { QuoteAmount } from "./QuoteAmount";
 
 export interface TransportOption {
   bidId: string;
   companyName: string;
   quotedAmount: string;
+  pricingMethod: PricingMethod;
+  rate: string | null;
   notes: string | null;
   rating: { average: string | null; count: number };
 }
@@ -30,8 +34,6 @@ export interface FreightPanelData {
   /** Prefill for a first request (the buyer's profile city/state). */
   suggested: { city: string | null; state: string | null };
 }
-
-const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
 const place = (...parts: (string | null)[]) => parts.filter(Boolean).join(", ");
 
@@ -210,7 +212,7 @@ export function FreightPanel({ orderId, data }: { orderId: string; data: Freight
                     </span>
                   )}
                   <div>
-                    Quote <strong>{usd(o.quotedAmount)}</strong>
+                    Quote <QuoteAmount quote={o} />
                   </div>
                   {o.notes && (
                     <div style={{ color: "var(--gh-text-2)", fontSize: 13 }}>{o.notes}</div>

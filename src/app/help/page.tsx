@@ -4,6 +4,8 @@ import { Button, Card } from "antd";
 import { AnyRoleLayout } from "@/components/navigation/RoleLayout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GUIDES } from "@/features/help/guides";
+import { db } from "@/server/db";
+import { sampleKitsEnabled } from "@/server/services/settings";
 import { getCurrentUser } from "@/server/auth/guards";
 
 export const metadata: Metadata = {
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-function Content() {
+function Content({ sampleKits }: { sampleKits: boolean }) {
   return (
     <>
       <PageHeader
@@ -36,11 +38,13 @@ function Content() {
           <Card key={g.id} id={g.id} title={g.title} style={{ scrollMarginTop: 80 }}>
             <p style={{ marginTop: 0, color: "var(--gh-text-2)" }}>{g.intro}</p>
             <ol style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 10 }}>
-              {g.steps.map((s) => (
-                <li key={s.title}>
-                  <strong>{s.title}.</strong> {s.body}
-                </li>
-              ))}
+              {g.steps
+                .filter((s) => !s.feature || (s.feature === "sampleKits" && sampleKits))
+                .map((s) => (
+                  <li key={s.title}>
+                    <strong>{s.title}.</strong> {s.body}
+                  </li>
+                ))}
             </ol>
           </Card>
         ))}
@@ -50,11 +54,11 @@ function Content() {
 }
 
 export default async function HelpPage() {
-  const user = await getCurrentUser();
+  const [user, sampleKits] = await Promise.all([getCurrentUser(), sampleKitsEnabled(db)]);
   if (user) {
     return (
       <AnyRoleLayout>
-        <Content />
+        <Content sampleKits={sampleKits} />
       </AnyRoleLayout>
     );
   }
@@ -71,7 +75,7 @@ export default async function HelpPage() {
           <Button type="primary">Join</Button>
         </Link>
       </div>
-      <Content />
+      <Content sampleKits={sampleKits} />
     </main>
   );
 }

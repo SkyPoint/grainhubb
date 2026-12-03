@@ -22,6 +22,8 @@ import { StatusTag } from "@/components/ui/StatusTag";
 import { formatQtyFor, formatPriceFor } from "@/lib/format";
 import { cancelOrderAction, confirmOffPlatformPaymentAction } from "../actions";
 import { FreightPanel, type FreightPanelData } from "./FreightPanel";
+import { QuoteAmount } from "./QuoteAmount";
+import type { PricingMethod } from "@/lib/constants/enums";
 import { SendInvoiceButton } from "./SendInvoiceButton";
 import { ReviewPanel } from "@/features/reviews/components/ReviewPanel";
 import type { OrderReviewState } from "@/server/services/reviews";
@@ -73,6 +75,8 @@ export interface OrderDetailData {
     contactName: string;
     phone: string;
     quotedAmount: string;
+    pricingMethod: PricingMethod;
+    rate: string | null;
   } | null;
 }
 
@@ -526,10 +530,7 @@ export function OrderDetailView({
                     Contact: {data.carrier.contactName}, {data.carrier.phone}
                   </div>
                   <div>
-                    Quote: $
-                    {Number(data.carrier.quotedAmount).toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                    })}
+                    Quote: <QuoteAmount quote={data.carrier} />
                   </div>
                   <p style={{ color: "var(--gh-text-2)", marginBottom: 0, marginTop: 8 }}>
                     Paid directly to the carrier after delivery; not included in the GrainHubb

@@ -9,6 +9,7 @@ import { requireRole } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { getFarmerProfileId } from "@/server/services/profiles";
 import { getFarmerSampleByCode } from "@/server/services/samples";
+import { sampleKitsEnabled } from "@/server/services/settings";
 
 export const metadata: Metadata = { title: "Sample label" };
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function SampleLabelPage({ params }: { params: Promise<{ code: string }> }) {
   const user = await requireRole("FARMER");
   const { code } = await params;
-  if (!/^GHS-[A-Z0-9]{8}$/.test(code)) notFound();
+  if (!/^GHS-[A-Z0-9]{8}$/.test(code) || !(await sampleKitsEnabled(db))) notFound();
   const found = await getFarmerSampleByCode(db, await getFarmerProfileId(db, user.id), code);
   if (!found) notFound();
   const { sample, grade, location, farmName, fullName } = found;

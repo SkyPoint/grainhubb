@@ -2,6 +2,7 @@ import { and, eq, ne } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { perUnit, unitShort } from "@/lib/domain/units";
+import { isPerUnitQuote, quoteRateLabel, quoteTotalLabel } from "@/lib/domain/freight";
 import { notify, reportActivity, userIdForProfile, type ProfileKind } from "./notifications";
 
 type Db = NodePgDatabase<Record<string, unknown>>;
@@ -315,11 +316,15 @@ export async function bidPlaced(ex: Ex, bid: typeof s.transportationBids.$inferS
   });
   const buyerUser = await userIdForProfile(ex, "BUYER", row.order.buyerProfileId);
   if (!buyerUser) return;
+  // The rate the carrier quoted ("$3.20 / bushel"), with the load total for comparison.
+  const quoted = isPerUnitQuote(bid)
+    ? `${quoteRateLabel(bid)} (${quoteTotalLabel(bid)})`
+    : money(bid.quotedAmount);
   await notify(ex, {
     userId: buyerUser,
     type: "NEW_BID",
     title: `New freight quote: order GH-${row.order.orderNumber}`,
-    body: money(bid.quotedAmount),
+    body: quoted,
     entityType: "order",
     entityId: row.order.id,
     email: {
@@ -327,7 +332,7 @@ export async function bidPlaced(ex: Ex, bid: typeof s.transportationBids.$inferS
       payload: {
         orderNumber: row.order.orderNumber,
         commodity: row.commodity,
-        amount: money(bid.quotedAmount),
+        amount: quoted,
         link: link(`/buyer/orders/${row.order.id}`),
       },
     },
