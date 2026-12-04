@@ -8,7 +8,7 @@
 ## Transport and cookies
 - Headers on every route: Content-Security-Policy (self-only; inline script/style allowed because Next.js and Ant Design inject them - a nonce-based policy is a later step), frame-ancestors none, object-src none, form-action self, HSTS (production), nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy, COOP. E2E loads real pages and fails on any CSP violation.
 - Session cookie: HttpOnly, SameSite=Lax; in production also Secure with the `__Secure-` prefix (tested for HttpOnly/SameSite).
-- Stripe later: Checkout is a top-level redirect, so no CSP change is needed for redirect-mode. Embedded Stripe.js would need `script-src`/`frame-src` for js.stripe.com.
+- PayPal: checkout is a top-level redirect to PayPal's approval page, so no CSP change is needed. Embedded PayPal Smart Buttons would need `script-src`/`frame-src` for www.paypal.com.
 
 ## Rate limits (Postgres-backed, shared across processes)
 login 10/15 min per IP+email; register 8/hour per IP; sensitive actions (offers, bids, checkout, reviews, password) 30/min per user; other mutations 120/min per user; webhook 300/min per IP. Unchanged after review; revisit with real traffic.

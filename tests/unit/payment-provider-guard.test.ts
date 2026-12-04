@@ -42,34 +42,30 @@ describe("getPaymentProvider", () => {
   });
 
   it("fails loudly for an unknown provider", async () => {
-    setEnv({ NODE_ENV: "development", PAYMENT_PROVIDER: "paypal" });
+    setEnv({ NODE_ENV: "development", PAYMENT_PROVIDER: "stripe" });
     const { getPaymentProvider } = await import("@/server/integrations/payment");
     expect(() => getPaymentProvider()).toThrowError(/not configured/);
   });
 
-  it("stripe requires its secret key", async () => {
-    setEnv({ NODE_ENV: "development", PAYMENT_PROVIDER: "stripe" });
+  it("paypal names every missing credential", async () => {
+    setEnv({ NODE_ENV: "development", PAYMENT_PROVIDER: "paypal" });
     const { getPaymentProvider } = await import("@/server/integrations/payment");
-    expect(() => getPaymentProvider()).toThrowError(/SECRET_KEY/);
+    expect(() => getPaymentProvider()).toThrowError(
+      /PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID/,
+    );
   });
 
-  it("stripe is built once its key and webhook secret are present", async () => {
+  it("paypal is built once its credentials and webhook id are present", async () => {
     setEnv({
       NODE_ENV: "development",
-      PAYMENT_PROVIDER: "stripe",
-      PAYMENT_PROVIDER_SECRET_KEY: "sk_test_dummy",
+      PAYMENT_PROVIDER: "paypal",
+      PAYPAL_CLIENT_ID: "client",
+      PAYPAL_CLIENT_SECRET: "secret",
+      PAYPAL_WEBHOOK_ID: "WH-1",
     });
     const { getPaymentProvider } = await import("@/server/integrations/payment");
-    expect(getPaymentProvider().name).toBe("stripe");
-  });
-
-  it("stripe accepts the STRIPE_SECRET_KEY alias", async () => {
-    setEnv({
-      NODE_ENV: "development",
-      PAYMENT_PROVIDER: "stripe",
-      STRIPE_SECRET_KEY: "sk_test_dummy",
-    });
-    const { getPaymentProvider } = await import("@/server/integrations/payment");
-    expect(getPaymentProvider().name).toBe("stripe");
+    expect(getPaymentProvider().name).toBe("paypal");
+    // one instance per process, so the access token is reused
+    expect(getPaymentProvider()).toBe(getPaymentProvider());
   });
 });

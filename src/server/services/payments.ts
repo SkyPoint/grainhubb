@@ -309,7 +309,7 @@ export async function processPaymentEvent(
 // ------------------------------------------------------------------ webhook safety net
 
 /**
- * Stripe's own advice: fulfil from the webhook AND when the buyer returns, because webhooks can be
+ * Standard provider advice: fulfil from the webhook AND when the buyer returns, because webhooks can be
  * late (or, if the endpoint is misconfigured, never arrive). Asks the provider directly about the
  * order's open attempt and applies the answer through the same idempotent path as the webhook.
  * Nothing the browser sends is trusted. Returns null when there is nothing (yet) to apply.

@@ -180,7 +180,7 @@ export async function mockPayAction(raw: unknown): Promise<ActionResult<{ return
           currency: attempt.currency,
         });
         // Verified exactly as the real webhook route does it.
-        const event = provider.parseWebhook(body, new Headers(headers));
+        const event = await provider.parseWebhook(body, new Headers(headers));
         await processPaymentEvent(db, provider.name, event);
         revalidatePath(`/buyer/orders/${attempt.orderId}`);
         revalidatePath("/buyer/orders");

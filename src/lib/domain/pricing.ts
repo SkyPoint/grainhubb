@@ -10,8 +10,9 @@ import { loadWeightLb } from "./freight";
 export const SHORT_TON_LB = 2000;
 
 /**
- * The smallest card payment the payment provider accepts (Stripe: $0.50 USD). A fee that rounds
- * to less than this, but is not zero, is charged at this minimum so a tiny purchase can still check out.
+ * The smallest fee we charge through the payment provider. PayPal accepts less, but processing
+ * costs make smaller charges pointless. A fee that rounds to less than this, but is not zero, is
+ * charged at this minimum so a tiny purchase can still check out.
  */
 export const MIN_CARD_CHARGE = "0.50";
 

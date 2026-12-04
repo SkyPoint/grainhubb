@@ -11,10 +11,14 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   DB_POOL_MAX: z.coerce.number().int().positive().default(5),
   PAYMENT_PROVIDER: z.string().default("mock"),
-  PAYMENT_PROVIDER_SECRET_KEY: z.string().optional(),
-  /** Alias accepted for the Stripe secret key. */
-  STRIPE_SECRET_KEY: z.string().optional(),
+  /** Mock provider only: the secret its simulated webhooks are signed with. */
   PAYMENT_PROVIDER_WEBHOOK_SECRET: z.string().optional(),
+  /** PayPal REST app credentials (developer.paypal.com > Apps & Credentials). */
+  PAYPAL_CLIENT_ID: z.string().trim().optional(),
+  PAYPAL_CLIENT_SECRET: z.string().trim().optional(),
+  /** Id of the webhook registered on /api/payments/webhook (same environment as the app). */
+  PAYPAL_WEBHOOK_ID: z.string().trim().optional(),
+  PAYPAL_ENVIRONMENT: z.enum(["sandbox", "live"]).default("sandbox"),
   /** Single platform currency (multi-currency is out of scope). ISO 4217 code. */
   PAYMENT_CURRENCY: z.string().length(3).default("USD"),
   /** Safety latch: the mock provider is refused in production unless explicitly allowed. */

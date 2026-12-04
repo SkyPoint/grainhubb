@@ -3,11 +3,16 @@ import { db } from "@/server/db";
 import { sendQueuedEmailsSoon } from "@/server/integrations/mailer";
 import { logger } from "@/server/logging/logger";
 import {
+  CheckoutApprovedEvent,
   getPaymentProvider,
   IgnoredWebhookEvent,
   InvalidWebhookError,
 } from "@/server/integrations/payment";
-import { processPaymentEvent } from "@/server/services/payments";
+import {
+  getAttemptByReference,
+  processPaymentEvent,
+  reconcilePendingPayment,
+} from "@/server/services/payments";
 import { clientIp, enforceRateLimit } from "@/server/security/rate-limit";
 import { RateLimitError } from "@/server/errors";
 
@@ -40,14 +45,29 @@ export async function POST(request: Request) {
 
   let event;
   try {
-    event = provider.parseWebhook(rawBody, request.headers);
+    event = await provider.parseWebhook(rawBody, request.headers);
   } catch (err) {
     if (err instanceof InvalidWebhookError) {
       logger.warn({ reason: err.reason }, "rejected payment webhook");
       return NextResponse.json({ error: "invalid_webhook" }, { status: 400 });
     }
+    if (err instanceof CheckoutApprovedEvent) {
+      // The buyer approved on PayPal: capture now (only if our attempt is still pending), so the
+      // order is paid even if the buyer never comes back to the site.
+      try {
+        const found = await getAttemptByReference(db, provider.name, err.providerReference);
+        const outcome = found
+          ? await reconcilePendingPayment(db, provider, found.attempt.orderId)
+          : "UNKNOWN_REFERENCE";
+        sendQueuedEmailsSoon();
+        return NextResponse.json({ received: true, outcome: outcome ?? "PENDING" });
+      } catch (captureErr) {
+        logger.error({ err: captureErr }, "capturing an approved payment failed");
+        return NextResponse.json({ error: "processing_failed" }, { status: 500 });
+      }
+    }
     if (err instanceof IgnoredWebhookEvent) {
-      // Correctly signed, just not something we act on (Stripe sends many event types).
+      // Correctly signed, just not something we act on (providers send many event types).
       return NextResponse.json({ received: true, outcome: "IGNORED" });
     }
     throw err;
