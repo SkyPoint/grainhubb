@@ -399,6 +399,18 @@
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
+.storyBody {
+  margin-top: 24px;
+  max-width: 68ch;
+  display: grid;
+  gap: 16px;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--ink-2, inherit);
+}
+.storyBody p {
+  margin: 0;
+}
 .h2Light {
   color: #fff;
 }

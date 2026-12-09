@@ -173,6 +173,53 @@ export function Roles() {
   );
 }
 
+export function OurStory() {
+  return (
+    <section id="story" className={styles.section} aria-labelledby="story-title">
+      <div className={styles.container}>
+        <Reveal>
+          <p className={styles.kicker}>Our Story</p>
+          <h2 id="story-title" className={styles.h2}>
+            Built from the industry. Built for the industry.
+          </h2>
+        </Reveal>
+        <Reveal delay={80}>
+          <div className={styles.storyBody}>
+            <p>
+              GrainHubb was founded on a simple belief: the agricultural commodity industry needs
+              better ways to connect.
+            </p>
+            <p>
+              After years of firsthand experience in grain marketing and transportation, I saw an
+              opportunity to bring producers, buyers, brokers, sellers, and trucking companies
+              closer together. Too often, these parts of the industry operate separately, making it
+              harder to find competitive markets, reliable supply, and dependable transportation.
+            </p>
+            <p>I started GrainHubb to help change that.</p>
+            <p>
+              GrainHubb is an online marketplace designed to bring the agricultural commodity
+              industry together in one place. Our goal is to make it easier to market commodities,
+              discover new business opportunities, connect with buyers and sellers, and find
+              transportation solutions.
+            </p>
+            <p>
+              We believe better connections create better opportunities. By bringing more
+              participants and resources into one marketplace, GrainHubb aims to expand market
+              access, encourage competition, and simplify the way agricultural commodities are
+              bought, sold, and moved.
+            </p>
+            <p>
+              Our vision is to build more than a marketplace. It&apos;s to create a central resource
+              for the agricultural commodity industry, built around the people, relationships, and
+              businesses that keep it moving.
+            </p>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 const FAQS = [
   {
     q: "What is GrainHubb?",
@@ -265,6 +312,7 @@ const FOOTER_COLS = [
       { href: "#platform", label: "Platform" },
       { href: "#how", label: "How it works" },
       { href: "#roles", label: "Who it's for" },
+      { href: "#story", label: "Our story" },
       { href: "#faq", label: "FAQ" },
     ],
   },

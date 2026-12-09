@@ -11,6 +11,7 @@ import {
   HowItWorks,
   InsideApp,
   MarketingFooter,
+  OurStory,
   ProblemSolution,
   Roles,
 } from "@/features/marketing/components/Sections";
@@ -61,6 +62,7 @@ export default async function Home() {
         <InsideApp />
         <HowItWorks />
         <Roles />
+        <OurStory />
         <Faq />
         <FinalCta viewer={viewer} />
       </main>
