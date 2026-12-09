@@ -1,6 +1,7 @@
 import type { DefaultSession } from "next-auth";
 import type { AccountStatus, UserRole } from "@/lib/constants/enums";
 
+// ..having check comment
 declare module "next-auth" {
   interface User {
     role: UserRole;
