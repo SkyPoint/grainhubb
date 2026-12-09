@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "NODE_ENV=production next build",
   "crons": [
     { "path": "/api/cron/send-emails", "schedule": "0 12 * * *" },
     { "path": "/api/cron/expire-reservations", "schedule": "30 12 * * *" }
