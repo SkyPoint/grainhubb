@@ -53,3 +53,7 @@ next-env.d.ts
 /.claude/
 /shot.mjs
 tsconfig.tsbuildinfo
+
+# AI assistant files (local only)
+/CLAUDE.md
+/AGENTS.md
