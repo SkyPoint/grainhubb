@@ -21,6 +21,8 @@ import {
 } from "@/server/services/admin";
 import { setFeatureSettings, setPricingSettings } from "@/server/services/settings";
 import { updateMembership } from "@/server/services/memberships";
+import { createAdminAccount } from "@/server/services/accounts";
+import { emailField } from "@/features/auth/schemas";
 import { setSpecStatusSchema, uuidSchema } from "@/features/listings/schemas";
 import { getPaymentProvider } from "@/server/integrations/payment";
 
@@ -315,6 +317,23 @@ export async function updateMembershipAction(raw: unknown): Promise<ActionResult
         });
         revalidatePath("/admin/users");
         return undefined;
+      },
+    },
+    raw,
+  );
+}
+
+export async function createAdminAction(
+  raw: unknown,
+): Promise<ActionResult<{ email: string; temporaryPassword: string }>> {
+  return runAction(
+    {
+      schema: z.object({ email: emailField }),
+      ...base,
+      handler: async ({ input, user }) => {
+        const created = await createAdminAccount(db, admin(user), input.email);
+        revalidatePath("/admin/users");
+        return { email: created.email, temporaryPassword: created.temporaryPassword };
       },
     },
     raw,

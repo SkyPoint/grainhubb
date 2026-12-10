@@ -54,6 +54,7 @@ import {
 } from "../actions";
 import { ReasonButton } from "./ReasonButton";
 import { MembershipButton } from "./MembershipButton";
+import { AddAdminButton } from "./AddAdminButton";
 import { PlanTag } from "@/features/pricing/components/PlanTag";
 import { SpecStatusButton } from "./SpecStatusButton";
 import { SpecStatusTag } from "@/components/ui/SpecStatusTag";
@@ -191,6 +192,7 @@ export function UsersView({
       <PageHeader
         title="Users"
         subtitle="Search accounts, manage subscriptions, suspend or reactivate them."
+        extra={<AddAdminButton />}
       />
       <Toolbar count={p.total} noun="users">
         <Input.Search

@@ -1,7 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
+import { randomBytes } from "node:crypto";
 import { hashPassword, verifyPassword } from "../auth/password";
+import { recordAudit } from "./audit";
 import { DomainError } from "../errors";
 import type { RegisterInput } from "@/features/auth/schemas";
 import { enrollFoundingMemberOnSignup } from "./memberships";
@@ -93,6 +95,46 @@ export async function registerAccount(db: Db, input: RegisterInput) {
     });
   } catch (err) {
     const code = (err as { cause?: { code?: string }; code?: string }).cause?.code;
+    if (code === "23505") {
+      throw new DomainError("EMAIL_TAKEN", "An account with this email already exists", {
+        email: "This email is already registered",
+      });
+    }
+    throw err;
+  }
+}
+
+/**
+ * Admin: adds another platform administrator (a team member). Returns a one-time temporary password
+ * for the admin to hand over; the new admin can change it with "Forgot password". The email is
+ * marked verified because an admin vouches for it.
+ */
+export async function createAdminAccount(
+  db: Db,
+  actor: { id: string },
+  emailInput: string,
+): Promise<{ id: string; email: string; temporaryPassword: string }> {
+  const email = normalizeEmail(emailInput);
+  const temporaryPassword = `${randomBytes(12).toString("base64url")}#9`;
+  const passwordHash = await hashPassword(temporaryPassword);
+  try {
+    const user = await db.transaction(async (tx) => {
+      const [u] = await tx
+        .insert(s.users)
+        .values({ email, passwordHash, role: "ADMIN", emailVerifiedAt: new Date() })
+        .returning();
+      await recordAudit(tx, {
+        actorUserId: actor.id,
+        action: "admin.admin_added",
+        entityType: "user",
+        entityId: u.id,
+        metadata: { email },
+      });
+      return u;
+    });
+    return { id: user.id, email: user.email, temporaryPassword };
+  } catch (err) {
+    const code = (err as { cause?: { code?: string } }).cause?.code;
     if (code === "23505") {
       throw new DomainError("EMAIL_TAKEN", "An account with this email already exists", {
         email: "This email is already registered",
