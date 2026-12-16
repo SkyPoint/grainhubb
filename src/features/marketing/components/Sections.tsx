@@ -388,6 +388,31 @@ export function MarketingFooter({ viewer }: { viewer: Viewer }) {
       </div>
       <div className={`${styles.container} ${styles.footerBottom}`}>
         <span>&copy; {new Date().getFullYear()} GrainHubb</span>
+        <p className={styles.credit}>
+          <span>Platform Designed &amp; Developed by</span>
+          <a
+            href="https://skypnt.com/"
+            target="_blank"
+            rel="noopener"
+            title="SkyPoint Studios – Custom Web Design & Software Development"
+          >
+            SkyPoint Studios
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 17L17 7" />
+              <path d="M7 7H17V17" />
+            </svg>
+          </a>
+        </p>
         <a href="#main" className={styles.toTop}>
           Back to top <span aria-hidden>&uarr;</span>
         </a>

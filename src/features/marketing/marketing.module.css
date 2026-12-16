@@ -1496,6 +1496,30 @@
   font-size: 0.84rem;
   color: rgba(255, 255, 255, 0.7);
 }
+.credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.3px;
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+}
+.credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #e5c17b;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+.credit a:hover {
+  color: #fff;
+}
 .toTop {
   display: inline-flex;
   align-items: center;

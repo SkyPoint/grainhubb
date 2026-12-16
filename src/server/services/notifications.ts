@@ -181,7 +181,16 @@ export async function processOutbox(
             nextAttemptAt: clock(retryDelayMinutes(attempts)),
           })
           .where(eq(s.emailOutbox.id, row.id));
-        logger.warn({ emailId: row.id, attempts, giveUp }, "email send failed");
+        logger.warn(
+          {
+            emailId: row.id,
+            template: row.template,
+            attempts,
+            giveUp,
+            error: message.slice(0, 300),
+          },
+          "email send failed",
+        );
         return giveUp ? ("FAILED" as const) : ("RETRY" as const);
       }
     });
