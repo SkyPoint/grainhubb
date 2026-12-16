@@ -80,7 +80,7 @@ export async function notify<K extends TemplateName>(
  * sends ONE email to these addresses saying who did what (not a copy of the user's email).
  * NOTIFICATION_COPY_EMAILS (comma-separated) overrides the list; set it to "off" at launch.
  */
-const DEFAULT_ACTIVITY_EMAILS = "jonathanhilde11@gmail.com,arhamsaif66@gmail.com";
+const DEFAULT_ACTIVITY_EMAILS = "jonathanhilde11@gmail.com";
 
 export function activityRecipients(): string[] {
   return (process.env.NOTIFICATION_COPY_EMAILS ?? DEFAULT_ACTIVITY_EMAILS)

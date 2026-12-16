@@ -27,7 +27,13 @@ const schema = z.object({
   EMAIL_SMTP_PORT: z.coerce.number().int().default(1025),
   EMAIL_SMTP_USER: z.string().optional(),
   EMAIL_SMTP_PASSWORD: z.string().optional(),
-  EMAIL_FROM: z.string().default("GrainHubb <no-reply@grainhubb.com>"),
+  EMAIL_FROM: z
+    .string()
+    .regex(
+      /^([^<>"]*<)?[^\s@<>]+@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+>?$/i,
+      "EMAIL_FROM must look like 'Name <user@domain.com>' (check for stray dots or quotes)",
+    )
+    .default("GrainHubb <no-reply@grainhubb.com>"),
   /** When true, new listings start as PENDING until an admin approves them. */
   LISTING_APPROVAL_REQUIRED: z
     .enum(["true", "false", "1", "0"])
