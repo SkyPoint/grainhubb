@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { LegalToc } from "./LegalToc";
 import { LEGAL_UPDATED, type LegalSection } from "./content";
 import styles from "./legal.module.css";
 
@@ -8,7 +9,8 @@ const slug = (heading: string) =>
   heading
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/^-|-$/g, "")
+    .replace(/^\d+-/, "");
 
 /** Splits "Account and business details. When you..." into a lead-in label and the rest. */
 function splitLead(p: string): { lead: string; rest: string } | null {
@@ -36,8 +38,8 @@ export function LegalPage({
       <a href="#main" className={styles.skip}>
         Skip to content
       </a>
-      <header className={styles.top}>
-        <div className={styles.topInner}>
+      <header className={styles.bar}>
+        <div className={styles.barInner}>
           <Link href="/" aria-label="GrainHubb home" className={styles.logo}>
             <Image
               src="/brand/logo-white-trim.png"
@@ -58,30 +60,24 @@ export function LegalPage({
           </nav>
         </div>
         <div className={styles.heroText}>
-          <p className={styles.eyebrow}>Legal</p>
-          <h1>{title}</h1>
+          <div>
+            <p className={styles.eyebrow}>Legal</p>
+            <h1>{title}</h1>
+          </div>
           <p className={styles.updated}>Last updated {LEGAL_UPDATED}</p>
         </div>
       </header>
 
       <div className={styles.layout}>
         <aside className={styles.toc}>
-          <nav aria-label="On this page">
-            <h2>On this page</h2>
-            <ol>
-              {sections.map((s) => (
-                <li key={s.heading}>
-                  <a href={`#${slug(s.heading)}`}>{s.heading}</a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+          <LegalToc items={sections.map((x) => ({ id: slug(x.heading), label: x.heading }))} />
         </aside>
 
         <main id="main" className={styles.doc}>
+          <p className={styles.introDate}>Last updated {LEGAL_UPDATED}</p>
           <p className={styles.intro}>{intro}</p>
           {sections.map((s) => (
-            <section key={s.heading} id={slug(s.heading)} className={styles.section}>
+            <section key={s.heading} id={slug(s.heading)} className={styles.section} tabIndex={-1}>
               <h2>{s.heading}</h2>
               {s.paragraphs.map((p) => {
                 const parts = leadIns ? splitLead(p) : null;

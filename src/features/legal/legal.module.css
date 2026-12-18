@@ -1,4 +1,6 @@
 .page {
+  --bar-h: 140px;
+  scroll-behavior: auto;
   min-height: 100vh;
   background: var(--gh-bg);
   color: var(--gh-text);
@@ -18,25 +20,30 @@
   top: 12px;
 }
 
-/* Forest banner with the nav and page title, like the marketing footer/hero. */
-.top {
+/* Forest bar stays pinned while reading; the title banner below scrolls away. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   background: linear-gradient(180deg, #0f3a2b 0%, #0b2a20 100%);
   color: #fff;
-  padding-bottom: 56px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.6);
 }
-.topInner {
+.barInner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   max-width: 1100px;
+  height: 64px;
   margin: 0 auto;
-  padding: 18px 20px;
+  padding: 0 20px;
 }
 .logo img {
   display: block;
   width: auto;
-  height: 56px;
+  height: 44px;
 }
 .nav {
   display: flex;
@@ -65,29 +72,68 @@
   color: var(--gh-forest);
   text-decoration: none;
 }
+@media (max-width: 560px) {
+  .nav a:not(.back) {
+    display: none;
+  }
+}
+
 .heroText {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   max-width: 1100px;
-  margin: 28px auto 0;
+  height: 76px;
+  margin: 0 auto;
   padding: 0 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.heroText > div {
+  min-width: 0;
 }
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 2px;
   color: var(--gh-grain);
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .heroText h1 {
   margin: 0;
-  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
-  line-height: 1.15;
+  font-size: clamp(1.15rem, 3vw, 1.6rem);
+  line-height: 1.2;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .updated {
-  margin: 12px 0 0;
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 0.92rem;
+  flex: none;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.85rem;
+}
+@media (max-width: 640px) {
+  .page {
+    --bar-h: 120px;
+  }
+  .barInner {
+    height: 56px;
+  }
+  .heroText {
+    height: 64px;
+  }
+  .updated {
+    display: none;
+  }
+  .doc .introDate {
+    display: block;
+  }
 }
 
 .layout {
@@ -95,7 +141,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   max-width: 1100px;
-  margin: -32px auto 0;
+  margin: 28px auto 0;
   padding: 0 20px 56px;
   position: relative;
 }
@@ -117,8 +163,8 @@
 @media (min-width: 992px) {
   .toc {
     position: sticky;
-    top: 20px;
-    max-height: calc(100vh - 40px);
+    top: calc(var(--bar-h) + 20px);
+    max-height: calc(100vh - var(--bar-h) - 40px);
     overflow: auto;
   }
 }
@@ -144,6 +190,11 @@
   text-decoration: none;
   font-size: 0.88rem;
   line-height: 1.35;
+}
+.toc a.tocActive {
+  background: var(--gh-tint);
+  color: var(--gh-accent);
+  font-weight: 600;
 }
 .toc a:hover {
   background: var(--gh-hover);
@@ -179,14 +230,20 @@
 .doc strong {
   color: var(--gh-text);
 }
+.doc .introDate {
+  display: none;
+  font-size: 0.85rem;
+  color: var(--gh-text-3);
+}
 .intro {
   font-size: 1.05rem;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--gh-border);
 }
 .section {
-  scroll-margin-top: 20px;
+  scroll-margin-top: calc(var(--bar-h) + 16px);
   padding-top: 8px;
+  outline: none;
 }
 .section h2 {
   margin: 24px 0 10px;
