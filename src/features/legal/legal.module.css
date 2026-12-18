@@ -1,5 +1,5 @@
 .page {
-  --bar-h: 140px;
+  --bar-h: 68px;
   scroll-behavior: auto;
   min-height: 100vh;
   background: var(--gh-bg);
@@ -20,119 +20,105 @@
   top: 12px;
 }
 
-/* Forest bar stays pinned while reading; the title banner below scrolls away. */
+/* One slim forest bar, pinned while reading: brand, document switch, actions. */
 .bar {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: linear-gradient(180deg, #0f3a2b 0%, #0b2a20 100%);
-  color: #fff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.6);
+  background: #0b2a20;
+  border-bottom: 3px solid var(--gh-green);
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.7);
 }
 .barInner {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   max-width: 1100px;
-  height: 64px;
+  height: var(--bar-h);
   margin: 0 auto;
   padding: 0 20px;
+}
+.logo {
+  justify-self: start;
 }
 .logo img {
   display: block;
   width: auto;
-  height: 44px;
+  height: 42px;
 }
-.nav {
+.tabs {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.tabs a {
+  padding: 7px 20px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.tabs a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.tabs a.tabOn {
+  background: var(--gh-grain);
+  color: var(--gh-forest);
+  font-weight: 600;
+}
+.actions {
   display: flex;
   align-items: center;
-  gap: 8px 20px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  gap: 12px;
+  justify-self: end;
 }
-.nav a {
-  color: rgba(255, 255, 255, 0.85);
-  text-decoration: none;
-  font-size: 0.92rem;
-}
-.nav a:hover {
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.nav a.back {
-  padding: 7px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
+.back {
+  padding: 7px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 999px;
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.88rem;
+  white-space: nowrap;
 }
-.nav a.back:hover {
+.back:hover {
   background: #fff;
   color: var(--gh-forest);
-  text-decoration: none;
 }
-@media (max-width: 560px) {
-  .nav a:not(.back) {
-    display: none;
-  }
-}
-
-.heroText {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  max-width: 1100px;
-  height: 76px;
-  margin: 0 auto;
-  padding: 0 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-.heroText > div {
-  min-width: 0;
-}
-.eyebrow {
-  margin: 0 0 2px;
-  color: var(--gh-grain);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.heroText h1 {
-  margin: 0;
-  font-size: clamp(1.15rem, 3vw, 1.6rem);
-  line-height: 1.2;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.updated {
-  flex: none;
-  margin: 0;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.85rem;
+.bar a:focus-visible {
+  outline: 3px solid var(--gh-focus);
+  outline-offset: 2px;
 }
 @media (max-width: 640px) {
   .page {
-    --bar-h: 120px;
+    --bar-h: 60px;
   }
   .barInner {
-    height: 56px;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    padding: 0 12px;
   }
-  .heroText {
-    height: 64px;
+  .logo img {
+    height: 34px;
   }
-  .updated {
+  .tabs {
+    justify-self: center;
+  }
+  .tabs a {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+  }
+  .back {
     display: none;
-  }
-  .doc .introDate {
-    display: block;
   }
 }
 
@@ -141,7 +127,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   max-width: 1100px;
-  margin: 28px auto 0;
+  margin: 32px auto 0;
   padding: 0 20px 56px;
   position: relative;
 }
@@ -153,25 +139,24 @@
   }
 }
 
+/* Flat rail (no box), so it never competes with the full-height text card beside it. */
 .toc {
-  background: var(--gh-surface);
-  border: 1px solid var(--gh-border);
-  border-radius: 14px;
-  padding: 18px 18px 14px;
-  box-shadow: 0 6px 24px -14px var(--gh-shadow);
+  display: none;
+  padding: 4px 0;
 }
 @media (min-width: 992px) {
   .toc {
+    display: block;
     position: sticky;
-    top: calc(var(--bar-h) + 20px);
-    max-height: calc(100vh - var(--bar-h) - 40px);
+    top: calc(var(--bar-h) + 24px);
+    max-height: calc(100vh - var(--bar-h) - 48px);
     overflow: auto;
   }
 }
 .toc h2 {
-  margin: 0 0 10px;
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
+  margin: 0 0 12px 16px;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--gh-text-3);
 }
@@ -180,25 +165,26 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
+  border-left: 2px solid var(--gh-border-2);
 }
 .toc a {
   display: block;
-  padding: 7px 10px;
-  border-radius: 8px;
+  margin-left: -2px;
+  padding: 8px 12px 8px 14px;
+  border-left: 2px solid transparent;
   color: var(--gh-text-2);
   text-decoration: none;
   font-size: 0.88rem;
-  line-height: 1.35;
-}
-.toc a.tocActive {
-  background: var(--gh-tint);
-  color: var(--gh-accent);
-  font-weight: 600;
+  line-height: 1.4;
 }
 .toc a:hover {
-  background: var(--gh-hover);
   color: var(--gh-text);
+  border-left-color: var(--gh-border-3);
+}
+.toc a.tocActive {
+  border-left-color: var(--gh-green);
+  color: var(--gh-accent);
+  font-weight: 600;
 }
 .toc a:focus-visible,
 .other:focus-visible,
@@ -230,10 +216,29 @@
 .doc strong {
   color: var(--gh-text);
 }
-.doc .introDate {
-  display: none;
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--gh-accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.doc .title {
+  margin: 0;
+  color: var(--gh-text);
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  line-height: 1.2;
+}
+.doc .updated {
+  display: inline-block;
+  margin: 16px 0 24px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--gh-tint);
+  color: var(--gh-accent);
   font-size: 0.85rem;
-  color: var(--gh-text-3);
+  font-weight: 500;
 }
 .intro {
   font-size: 1.05rem;

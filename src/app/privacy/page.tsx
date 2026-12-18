@@ -14,6 +14,7 @@ export default function PrivacyPage() {
       intro={PRIVACY_INTRO}
       sections={PRIVACY_SECTIONS}
       leadIns
+      current="privacy"
       other={{
         href: "/terms",
         label: "Read our Terms & Conditions",

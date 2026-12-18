@@ -24,12 +24,14 @@ export function LegalPage({
   intro,
   sections,
   other,
+  current,
   leadIns = false,
 }: {
   title: string;
   intro: string;
   sections: LegalSection[];
   other: { href: string; label: string; blurb: string };
+  current: "terms" | "privacy";
   /** Bold the "Topic." that starts a paragraph (used by the privacy policy). */
   leadIns?: boolean;
 }) {
@@ -50,21 +52,28 @@ export function LegalPage({
               priority
             />
           </Link>
-          <nav aria-label="Legal" className={styles.nav}>
-            <Link href="/terms">Terms</Link>
-            <Link href="/privacy">Privacy</Link>
+          <nav aria-label="Legal documents" className={styles.tabs}>
+            <Link
+              href="/terms"
+              aria-current={current === "terms" ? "page" : undefined}
+              className={current === "terms" ? styles.tabOn : undefined}
+            >
+              Terms
+            </Link>
+            <Link
+              href="/privacy"
+              aria-current={current === "privacy" ? "page" : undefined}
+              className={current === "privacy" ? styles.tabOn : undefined}
+            >
+              Privacy
+            </Link>
+          </nav>
+          <div className={styles.actions}>
             <Link href="/" className={styles.back}>
               Back to site
             </Link>
             <ThemeToggle tone="onDark" />
-          </nav>
-        </div>
-        <div className={styles.heroText}>
-          <div>
-            <p className={styles.eyebrow}>Legal</p>
-            <h1>{title}</h1>
           </div>
-          <p className={styles.updated}>Last updated {LEGAL_UPDATED}</p>
         </div>
       </header>
 
@@ -74,7 +83,9 @@ export function LegalPage({
         </aside>
 
         <main id="main" className={styles.doc}>
-          <p className={styles.introDate}>Last updated {LEGAL_UPDATED}</p>
+          <p className={styles.eyebrow}>Legal</p>
+          <h1 className={styles.title}>{title}</h1>
+          <p className={styles.updated}>Last updated {LEGAL_UPDATED}</p>
           <p className={styles.intro}>{intro}</p>
           {sections.map((s) => (
             <section key={s.heading} id={slug(s.heading)} className={styles.section} tabIndex={-1}>
