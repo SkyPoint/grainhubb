@@ -64,13 +64,11 @@ describe("registerAccount", () => {
 });
 
 describe("authenticate", () => {
-  it("accepts valid credentials, case-insensitively, and records last login", async () => {
+  it("accepts valid credentials, case-insensitively", async () => {
     const e = email("login");
     await registerAccount(db, farmer(e));
     const user = await authenticate(db, e.toUpperCase(), PASSWORD);
     expect(user.email).toBe(e.toLowerCase());
-    const [row] = await db.select().from(s.users).where(eq(s.users.id, user.id));
-    expect(row.lastLoginAt).not.toBeNull();
   });
 
   it("gives the same failure for wrong password and unknown email", async () => {

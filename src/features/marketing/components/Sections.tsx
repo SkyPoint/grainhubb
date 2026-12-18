@@ -388,6 +388,10 @@ export function MarketingFooter({ viewer }: { viewer: Viewer }) {
       </div>
       <div className={`${styles.container} ${styles.footerBottom}`}>
         <span>&copy; {new Date().getFullYear()} GrainHubb</span>
+        <nav aria-label="Legal" className={styles.legalLinks}>
+          <Link href="/terms">Terms &amp; Conditions</Link>
+          <Link href="/privacy">Privacy Policy</Link>
+        </nav>
         <p className={styles.credit}>
           <span>Platform Designed &amp; Developed by</span>
           <a

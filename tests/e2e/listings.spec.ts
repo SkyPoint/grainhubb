@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loginAs } from "./helpers";
+import { loginAs, enterEmailedCode } from "./helpers";
 
 const farmer = (page: Page) => loginAs(page, "farmer@grainhubb.local", /\/farmer\/dashboard/);
 const buyer = (page: Page) => loginAs(page, "buyer@grainhubb.local", /\/buyer\/dashboard/);
@@ -139,6 +139,7 @@ test.describe("access control", () => {
     await other.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
     await other.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
     await other.getByRole("button", { name: "Create account" }).click();
+    await enterEmailedCode(other);
     await expect(other).toHaveURL(/\/farmer\/dashboard/);
 
     await other.goto(listingUrl);

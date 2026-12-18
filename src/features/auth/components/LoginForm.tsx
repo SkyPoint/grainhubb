@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { LockOutlined, MailOutlined } from "@ant-design/icons";
 import { Alert, Button, ConfigProvider, Form, Input } from "antd";
 import { ArrowRightIcon, LeafIcon } from "@/components/ui/icons";
 import { loginAction } from "../actions";
 import { applyFieldErrors } from "./form-utils";
+import { TwoFactorForm } from "./TwoFactorForm";
 import styles from "./auth-form.module.css";
 
 interface Values {
@@ -15,30 +15,27 @@ interface Values {
   password: string;
 }
 
-function safeCallback(url: string | null): string | null {
-  // Only same-site relative paths (prevents open redirects).
-  return url && url.startsWith("/") && !url.startsWith("//") ? url : null;
-}
-
 export function LoginForm() {
-  const router = useRouter();
-  const params = useSearchParams();
   const [form] = Form.useForm<Values>();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState<{ challengeId: string; email: string } | null>(null);
 
   async function onFinish(values: Values) {
     setLoading(true);
     setError(null);
     const result = await loginAction(values);
+    setLoading(false);
     if (result.ok) {
-      router.replace(safeCallback(params.get("callbackUrl")) ?? result.data.redirectTo);
-      router.refresh();
+      setStep(result.data);
       return;
     }
-    setLoading(false);
     applyFieldErrors(form, result.fieldErrors);
     if (!result.fieldErrors) setError(result.error);
+  }
+
+  if (step) {
+    return <TwoFactorForm {...step} onBack={() => setStep(null)} />;
   }
 
   return (
@@ -97,8 +94,12 @@ export function LoginForm() {
         <p className={styles.secure}>
           <LeafIcon />
           <span>
-            <b>Secure sign-in</b>
+            <b>Secure sign-in</b> with an emailed code
           </span>
+        </p>
+        <p className={styles.hint}>
+          By signing in you agree to our <Link href="/terms">Terms</Link> and{" "}
+          <Link href="/privacy">Privacy Policy</Link>.
         </p>
       </div>
     </>

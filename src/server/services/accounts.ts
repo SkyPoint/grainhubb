@@ -26,7 +26,7 @@ export class AuthFailure extends Error {
   }
 }
 
-/** Verifies credentials. Always spends a hash computation to avoid revealing whether an email exists. */
+/** Verifies the password (step 1 of sign-in). Always spends a hash computation to avoid revealing whether an email exists. */
 export async function authenticate(db: Db, email: string, password: string) {
   const [user] = await db
     .select()
@@ -39,7 +39,7 @@ export async function authenticate(db: Db, email: string, password: string) {
   if (user.status === "SUSPENDED") throw new AuthFailure("SUSPENDED");
   if (user.status === "PENDING") throw new AuthFailure("PENDING");
 
-  await db.update(s.users).set({ lastLoginAt: new Date() }).where(eq(s.users.id, user.id));
+  // lastLoginAt is stamped once the emailed code is verified (see two-factor.ts).
   return user;
 }
 

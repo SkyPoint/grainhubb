@@ -75,6 +75,7 @@ export interface EmailTemplates {
   REFUND_NEEDED: { orderNumber: number; commodity: string; amount: string; link: string };
   PASSWORD_RESET: { link: string; minutes: number };
   PASSWORD_CHANGED: { link: string };
+  LOGIN_CODE: { code: string; minutes: number };
   /** Testing period: "who did what" for the client's tester and the developer. */
   ACTIVITY: { summary: string; details: string[]; link: string };
 }
@@ -265,6 +266,15 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
       "If this was not you, reset your password again right away.",
     ],
     cta: { label: "Sign in", href: p.link },
+  }),
+  LOGIN_CODE: (p) => ({
+    subject: `${p.code} is your GrainHubb sign-in code`,
+    heading: "Your sign-in code",
+    lines: [
+      `Enter this code to finish signing in: ${p.code}`,
+      `It works once and expires in ${p.minutes} minutes.`,
+      "If you did not try to sign in, someone may know your password. Please reset it.",
+    ],
   }),
   ACTIVITY: (p) => ({
     subject: `[Activity] ${p.summary}`,

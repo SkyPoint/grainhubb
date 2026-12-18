@@ -42,6 +42,17 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const verifyCodeSchema = z.object({
+  challengeId: z.uuid("Start again from the sign-in page"),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code"),
+});
+export type VerifyCodeInput = z.infer<typeof verifyCodeSchema>;
+
+export const resendCodeSchema = z.object({ challengeId: z.uuid() });
+
 const credentials = {
   email: emailField,
   password: passwordField,

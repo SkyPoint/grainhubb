@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { loginAs, SEED_PASSWORD } from "./helpers";
+import { loginAs, SEED_PASSWORD, enterEmailedCode } from "./helpers";
 
 const admin = (p: Page) => loginAs(p, "admin@grainhubb.local", /\/admin\/dashboard/);
 const farmer = (p: Page) => loginAs(p, "farmer@grainhubb.local", /\/farmer\/dashboard/);
@@ -105,6 +105,7 @@ test("admin suspends a user, who is signed out at once and cannot sign in; react
     await p.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
     await p.getByLabel("Confirm password").fill(SEED_PASSWORD);
     await p.getByRole("button", { name: "Create account" }).click();
+    await enterEmailedCode(p);
     await expect(p).toHaveURL(/\/buyer\/dashboard/);
     return { ctx, page: p };
   })();

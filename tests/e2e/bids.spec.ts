@@ -1,5 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { buyAndPay, clickUntilUrl, loginAs, requestFreight, submitBid } from "./helpers";
+import {
+  buyAndPay,
+  clickUntilUrl,
+  loginAs,
+  requestFreight,
+  submitBid,
+  enterEmailedCode,
+} from "./helpers";
 
 const farmer = (p: Page) => loginAs(p, "farmer@grainhubb.local", /\/farmer\/dashboard/);
 const buyer = (p: Page) => loginAs(p, "buyer@grainhubb.local", /\/buyer\/dashboard/);
@@ -207,6 +214,7 @@ test("another company sees only a count, never the other quote, and nothing afte
   await o.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
   await o.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
   await o.getByRole("button", { name: "Create account" }).click();
+  await enterEmailedCode(o);
   await expect(o).toHaveURL(/\/transport\/dashboard/);
 
   await o.goto(`/transport/freight/${orderId}`);

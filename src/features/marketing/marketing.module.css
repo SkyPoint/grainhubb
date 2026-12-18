@@ -1496,6 +1496,15 @@
   font-size: 0.84rem;
   color: rgba(255, 255, 255, 0.7);
 }
+.legalLinks {
+  display: flex;
+  gap: 16px;
+}
+.legalLinks a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .credit {
   display: flex;
   align-items: center;

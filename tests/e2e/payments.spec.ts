@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { loginAs, requestFreight, submitBid } from "./helpers";
+import { loginAs, requestFreight, submitBid, enterEmailedCode } from "./helpers";
 
 const farmer = (p: Page) => loginAs(p, "farmer@grainhubb.local", /\/farmer\/dashboard/);
 const buyer = (p: Page) => loginAs(p, "buyer@grainhubb.local", /\/buyer\/dashboard/);
@@ -250,6 +250,7 @@ test("access control around checkout and the demo provider", async ({ page, brow
   await o.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
   await o.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
   await o.getByRole("button", { name: "Create account" }).click();
+  await enterEmailedCode(o);
   await expect(o).toHaveURL(/\/buyer\/dashboard/);
   await o.goto(`/buyer/checkout/${orderId}`);
   await expect(o.getByText("Page not found")).toBeVisible();

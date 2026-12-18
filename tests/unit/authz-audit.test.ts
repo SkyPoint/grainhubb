@@ -10,6 +10,8 @@ const ROOT = join(process.cwd(), "src");
 const PUBLIC_ACTIONS = new Set([
   "loginAction",
   "registerAction",
+  "verifyCodeAction",
+  "resendCodeAction",
   "logoutAction",
   "forgotPasswordAction",
   "resetPasswordAction",

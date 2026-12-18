@@ -1,6 +1,40 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
+import { parse } from "dotenv";
+import { Client } from "pg";
 
 export const SEED_PASSWORD = "GrainHubb!2026";
+
+async function latestCode(email: string): Promise<string | null> {
+  const url = process.env.DATABASE_URL ?? parse(readFileSync(".env"))["DATABASE_URL"];
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    const { rows } = await client.query(
+      "select payload->>'code' as code from email_outbox where to_email = $1 and template = 'LOGIN_CODE' order by created_at desc limit 1",
+      [email.toLowerCase()],
+    );
+    return rows[0]?.code ?? null;
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Second sign-in step: waits for the "Check your email" screen, reads the code the app queued for
+ * the address shown there (the test database has no real mailbox) and types it in.
+ */
+export async function enterEmailedCode(page: Page) {
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  const email = (await page.locator("main b").first().textContent())?.trim() ?? "";
+  let code: string | null = null;
+  await expect(async () => {
+    code = await latestCode(email);
+    expect(code).not.toBeNull();
+  }).toPass({ timeout: 10_000 });
+  await page.getByLabel("Sign-in code").first().click();
+  await page.keyboard.type(code!);
+}
 
 /** Signs in through the UI and waits until the role dashboard is shown. */
 export async function loginAs(page: Page, email: string, dashboard: RegExp) {
@@ -9,6 +43,7 @@ export async function loginAs(page: Page, email: string, dashboard: RegExp) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await enterEmailedCode(page);
   await expect(page).toHaveURL(dashboard);
 }
 

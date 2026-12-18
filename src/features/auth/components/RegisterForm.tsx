@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   EnvironmentOutlined,
@@ -16,6 +17,7 @@ import { Alert, Button, Col, ConfigProvider, Form, Input, Row, Select } from "an
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { registerAction } from "../actions";
 import { applyFieldErrors } from "./form-utils";
+import { TwoFactorForm } from "./TwoFactorForm";
 import styles from "./auth-form.module.css";
 
 type Role = "FARMER" | "BUYER" | "TRANSPORT";
@@ -39,19 +41,24 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
   }, [form, initialRole]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState<{ challengeId: string; email: string } | null>(null);
 
   async function onFinish(values: Record<string, unknown>) {
     setLoading(true);
     setError(null);
     const result = await registerAction(values);
+    setLoading(false);
     if (result.ok) {
-      router.replace(result.data.redirectTo);
-      router.refresh();
+      setStep(result.data);
       return;
     }
-    setLoading(false);
     applyFieldErrors(form, result.fieldErrors);
     if (!result.fieldErrors || result.code !== "VALIDATION") setError(result.error);
+  }
+
+  if (step) {
+    // The account exists already; "back" returns to sign in, where the same code flow applies.
+    return <TwoFactorForm {...step} onBack={() => router.push("/login")} />;
   }
 
   const pairCol = { xs: 24, sm: 12 } as const;
@@ -204,6 +211,12 @@ export function RegisterForm({ initialRole = "BUYER" }: { initialRole?: Role }) 
             </Row>
             <p className={styles.hint}>
               Password: at least 10 characters, with a letter and a number.
+            </p>
+
+            <p className={styles.hint}>
+              By creating an account you agree to our{" "}
+              <Link href="/terms">Terms &amp; Conditions</Link> and{" "}
+              <Link href="/privacy">Privacy Policy</Link>.
             </p>
 
             <Button type="primary" htmlType="submit" size="large" block loading={loading}>

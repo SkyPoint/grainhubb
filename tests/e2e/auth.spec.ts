@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { enterEmailedCode } from "./helpers";
 
 const SEED_PASSWORD = "GrainHubb!2026";
 
@@ -7,6 +8,8 @@ async function login(page: Page, email: string, password = SEED_PASSWORD) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  // Wrong credentials stop at step 1 with an error; correct ones continue to the emailed code.
+  if (password === SEED_PASSWORD && !email.startsWith("nobody")) await enterEmailedCode(page);
 }
 
 test.describe("route protection", () => {
@@ -76,6 +79,7 @@ test.describe("registration", () => {
     await page.getByLabel("Password", { exact: true }).fill("E2E-Passw0rd-long");
     await page.getByLabel("Confirm password").fill("E2E-Passw0rd-long");
     await page.getByRole("button", { name: "Create account" }).click();
+    await enterEmailedCode(page);
     await expect(page).toHaveURL(/\/buyer\/dashboard/);
     await expect(page.getByRole("heading", { name: "Buyer dashboard" })).toBeVisible();
   });

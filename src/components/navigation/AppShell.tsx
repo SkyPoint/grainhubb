@@ -11,6 +11,7 @@ import {
   EnvironmentOutlined,
   FlagOutlined,
   QuestionCircleOutlined,
+  SafetyOutlined,
   BellOutlined,
   CarOutlined,
   DashboardOutlined,
@@ -284,6 +285,16 @@ export function AppShell({
                     key: "profile",
                     icon: <UserOutlined />,
                     label: <Link href="/account/profile">Profile</Link>,
+                  },
+                  {
+                    key: "terms",
+                    icon: <FileTextOutlined />,
+                    label: <Link href="/terms">Terms &amp; Conditions</Link>,
+                  },
+                  {
+                    key: "privacy",
+                    icon: <SafetyOutlined />,
+                    label: <Link href="/privacy">Privacy Policy</Link>,
                   },
                   {
                     key: "logout",

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { loginAs, requestFreight, SEED_PASSWORD, submitBid } from "./helpers";
+import { loginAs, requestFreight, SEED_PASSWORD, submitBid, enterEmailedCode } from "./helpers";
 
 /**
  * One continuous marketplace story across all four roles (SRS section 27.3 scenarios, adapted to the
@@ -42,6 +42,7 @@ async function registerBuyer(browser: Browser, email: string, phone: string) {
   await p.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await p.getByLabel("Confirm password").fill(SEED_PASSWORD);
   await p.getByRole("button", { name: "Create account" }).click();
+  await enterEmailedCode(p);
   await expect(p).toHaveURL(/\/buyer\/dashboard/);
   return { ctx, page: p };
 }
