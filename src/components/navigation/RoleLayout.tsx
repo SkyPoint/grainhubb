@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { auth } from "@/server/auth/auth";
 import { requireRole, requireUser } from "@/server/auth/guards";
 import type { UserRole } from "@/lib/constants/enums";
 import { labEnabled } from "@/server/config/purchase";
@@ -56,14 +57,23 @@ async function AnyRoleShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Shared pages (e.g. /account) render inside whichever shell matches the signed-in role. */
-export function AnyRoleLayout({ children }: { children: ReactNode }) {
+/**
+ * Shared pages (e.g. /account, /map) render inside whichever shell matches the signed-in role. The
+ * role is read from the session token (no database), so the real sidebar can be shown immediately
+ * while the full user check and the page itself load.
+ */
+export async function AnyRoleLayout({ children }: { children: ReactNode }) {
+  const role = (await auth())?.user?.role;
   return (
     <Suspense
       fallback={
-        <div className={styles.bareLoading}>
-          <ListSkeleton />
-        </div>
+        role ? (
+          <PendingShell role={role} />
+        ) : (
+          <div className={styles.bareLoading}>
+            <ListSkeleton />
+          </div>
+        )
       }
     >
       <AnyRoleShell>{children}</AnyRoleShell>
