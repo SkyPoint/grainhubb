@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, sql } from "drizzle-orm";
 import * as s from "../src/server/db/schema";
 import { hashPassword } from "../src/server/auth/password";
+import { withExplicitSslMode } from "../src/server/db/connection-string";
 
 /**
  * Local/demo seed. Safe to re-run (upserts by email). Refuses to run in production unless
@@ -17,7 +18,7 @@ if (isProd && process.env.SEED_ALLOW_PRODUCTION !== "1") {
   process.exit(1);
 }
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({ connectionString: withExplicitSslMode(process.env.DATABASE_URL) });
 const db = drizzle(pool);
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "GrainHubb!2026";

@@ -13,7 +13,11 @@ export default function TermsPage() {
       title="GrainHubb Terms & Conditions"
       intro={TERMS_INTRO}
       sections={TERMS_SECTIONS}
-      other={{ href: "/privacy", label: "Read our Privacy Policy" }}
+      other={{
+        href: "/privacy",
+        label: "Read our Privacy Policy",
+        blurb: "How we collect, use and share your information.",
+      }}
     />
   );
 }

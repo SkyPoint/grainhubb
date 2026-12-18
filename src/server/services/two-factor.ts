@@ -1,5 +1,5 @@
 import { createHash, randomInt } from "node:crypto";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as s from "../db/schema";
 import { DomainError } from "../errors";
@@ -9,6 +9,13 @@ type Db = NodePgDatabase<Record<string, unknown>>;
 
 export const OTP_MINUTES = 10;
 export const OTP_MAX_ATTEMPTS = 5;
+/**
+ * Codes one account can be sent per window, whoever asks. Each code allows OTP_MAX_ATTEMPTS guesses,
+ * so this bounds total guessing and mail flooding even when requests come from many IPs or when a
+ * resend (which gets a new challenge id) is chained.
+ */
+export const OTP_MAX_CODES = 6;
+export const OTP_WINDOW_MINUTES = 15;
 
 /** The challenge id salts the hash, so equal codes never share a hash. */
 const hashCode = (challengeId: string, code: string) =>
@@ -16,6 +23,20 @@ const hashCode = (challengeId: string, code: string) =>
 
 const BAD_CODE = () =>
   new DomainError("INVALID_CODE", "That code is incorrect or has expired. Request a new one.");
+
+/** Codes that were already emailed are blanked, so the outbox never keeps a usable code. */
+async function scrubSentCodes(ex: Pick<Db, "update">, userId: string) {
+  await ex
+    .update(s.emailOutbox)
+    .set({ payload: sql`jsonb_set(${s.emailOutbox.payload}, '{code}', '"------"')` })
+    .where(
+      and(
+        eq(s.emailOutbox.relatedEntityId, userId),
+        eq(s.emailOutbox.template, "LOGIN_CODE"),
+        eq(s.emailOutbox.status, "SENT"),
+      ),
+    );
+}
 
 /**
  * Starts the second sign-in step for a user whose password was just verified: invalidates any earlier
@@ -27,6 +48,22 @@ export async function createLoginChallenge(db: Db, userId: string): Promise<stri
   return db.transaction(async (tx) => {
     const [user] = await tx.select().from(s.users).where(eq(s.users.id, userId));
     if (!user) throw BAD_CODE();
+    const [recent] = await tx
+      .select({ n: count() })
+      .from(s.loginChallenges)
+      .where(
+        and(
+          eq(s.loginChallenges.userId, userId),
+          gt(s.loginChallenges.createdAt, sql`now() - ${OTP_WINDOW_MINUTES} * interval '1 minute'`),
+        ),
+      );
+    if (recent.n >= OTP_MAX_CODES) {
+      throw new DomainError(
+        "TOO_MANY_CODES",
+        "Too many sign-in codes were requested. Please wait a few minutes and try again.",
+      );
+    }
+    await scrubSentCodes(tx, userId);
     await tx
       .update(s.loginChallenges)
       .set({ usedAt: new Date() })
@@ -110,6 +147,7 @@ export async function verifyLoginChallenge(
   });
   if (!result || result.status !== "ACTIVE") throw BAD_CODE();
 
+  await scrubSentCodes(db, result.id);
   await db
     .update(s.users)
     .set({ lastLoginAt: new Date(), emailVerifiedAt: result.emailVerifiedAt ?? new Date() })

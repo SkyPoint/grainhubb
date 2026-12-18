@@ -13,7 +13,12 @@ export default function PrivacyPage() {
       title="GrainHubb Privacy Policy"
       intro={PRIVACY_INTRO}
       sections={PRIVACY_SECTIONS}
-      other={{ href: "/terms", label: "Read our Terms & Conditions" }}
+      leadIns
+      other={{
+        href: "/terms",
+        label: "Read our Terms & Conditions",
+        blurb: "The rules for using the GrainHubb marketplace.",
+      }}
     />
   );
 }

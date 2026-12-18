@@ -1,13 +1,14 @@
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { getEnv } from "@/env";
+import { withExplicitSslMode } from "./connection-string";
 
 const globalForDb = globalThis as unknown as { __pgPool?: Pool };
 
 function createPool(): Pool {
   const env = getEnv();
   return new Pool({
-    connectionString: env.DATABASE_URL,
+    connectionString: withExplicitSslMode(env.DATABASE_URL),
     max: env.DB_POOL_MAX,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,

@@ -5,6 +5,7 @@ import { registerAccount } from "@/server/services/accounts";
 import {
   createLoginChallenge,
   OTP_MAX_ATTEMPTS,
+  OTP_MAX_CODES,
   resendLoginChallenge,
   verifyLoginChallenge,
 } from "@/server/services/two-factor";
@@ -92,5 +93,31 @@ describe("login challenges", () => {
     await expect(verifyLoginChallenge(db, id, code)).rejects.toMatchObject({
       code: "INVALID_CODE",
     });
+  });
+});
+
+describe("abuse limits", () => {
+  it("caps how many codes one account can be sent in a window", async () => {
+    const user = await newUser("cap");
+    let id = await createLoginChallenge(db, user.id);
+    for (let i = 1; i < OTP_MAX_CODES; i++) id = await resendLoginChallenge(db, id);
+    await expect(resendLoginChallenge(db, id)).rejects.toMatchObject({ code: "TOO_MANY_CODES" });
+  });
+
+  it("blanks codes that were already emailed", async () => {
+    const user = await newUser("scrub");
+    await createLoginChallenge(db, user.id);
+    await db
+      .update(s.emailOutbox)
+      .set({ status: "SENT" })
+      .where(eq(s.emailOutbox.relatedEntityId, user.id));
+    await createLoginChallenge(db, user.id);
+    const rows = await db
+      .select()
+      .from(s.emailOutbox)
+      .where(eq(s.emailOutbox.relatedEntityId, user.id));
+    const sent = rows.filter((r) => r.status === "SENT");
+    expect(sent).toHaveLength(1);
+    expect((sent[0].payload as { code: string }).code).toBe("------");
   });
 });
