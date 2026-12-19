@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, App, Button, Card, Col, Form, Input, Rate, Row, Typography } from "antd";
+import { scrollToId } from "@/components/ui/HashLink";
 import { applyFieldErrors } from "@/features/auth/components/form-utils";
 import { requestFreightAction } from "@/features/checkout/actions";
 import type { DeliveryDestinationInput } from "../schemas";
@@ -44,6 +45,15 @@ const place = (...parts: (string | null)[]) => parts.filter(Boolean).join(", ");
  * buyer's name, phone and delivery address.
  */
 export function FreightPanel({ orderId, data }: { orderId: string; data: FreightPanelData }) {
+  // Arriving from the payment page with ?section=freight: scroll here, then tidy the address bar.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("section") !== "freight") return;
+    scrollToId("freight");
+    url.searchParams.delete("section");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
+
   const router = useRouter();
   const { message } = App.useApp();
   const [form] = Form.useForm<DeliveryDestinationInput>();

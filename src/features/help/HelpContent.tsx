@@ -1,4 +1,5 @@
 import { Button, Card } from "antd";
+import { HashLink } from "@/components/ui/HashLink";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GUIDES } from "./guides";
 
@@ -14,9 +15,9 @@ export function HelpContent({ sampleKits }: { sampleKits: boolean }) {
         style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}
       >
         {GUIDES.map((g) => (
-          <a key={g.id} href={`#${g.id}`}>
+          <HashLink key={g.id} href={`#${g.id}`}>
             <Button size="small">{g.title.replace(/^For /, "")}</Button>
-          </a>
+          </HashLink>
         ))}
       </nav>
       <div

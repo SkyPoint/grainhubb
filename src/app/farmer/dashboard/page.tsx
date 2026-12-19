@@ -44,10 +44,10 @@ export default async function FarmerDashboard() {
         },
         { label: "Pending offers", value: offers.PENDING, href: "/farmer/offers", icon: "offers" },
         { label: "Sold out listings", value: counts.SOLD, href: "/farmer/listings", icon: "paid" },
-        { label: "Paid orders", value: orders.PAID, href: "/farmer/orders", icon: "payment" },
+        { label: "Platform fee paid", value: orders.PAID, href: "/farmer/orders", icon: "payment" },
       ]}
       emptyTitle="No activity yet"
-      emptyHint="Offers and paid orders will show up here as they happen."
+      emptyHint="Offers and fee-paid orders will show up here as they happen."
       activity={activity}
     />
   );

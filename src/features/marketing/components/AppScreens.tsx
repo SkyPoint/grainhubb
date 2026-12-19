@@ -19,7 +19,7 @@ const SCREENS: Screen[] = [
     tab: "Farmer dashboard",
     url: "grainhubb.com/farmer/dashboard",
     title: "Your listings, offers and orders at a glance.",
-    body: "See what is for sale, which offers are waiting for you and which orders are paid, with the latest activity right underneath.",
+    body: "See what is for sale, which offers are waiting for you and which orders have the platform fee paid, with the latest activity right underneath.",
     alt: "The farmer dashboard showing active listings, pending offers, orders and recent activity",
   },
   {

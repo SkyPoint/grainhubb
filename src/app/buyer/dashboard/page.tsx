@@ -50,7 +50,7 @@ export default async function BuyerDashboard() {
           href: "/buyer/orders",
           icon: "payment",
         },
-        { label: "Paid orders", value: orders.PAID, href: "/buyer/orders", icon: "paid" },
+        { label: "Platform fee paid", value: orders.PAID, href: "/buyer/orders", icon: "paid" },
         {
           label: "Freight quotes to review",
           value: freight,

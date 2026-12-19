@@ -4,7 +4,7 @@ export interface LegalSection {
   paragraphs: string[];
 }
 
-export const LEGAL_UPDATED = "December 18, 2026";
+export const LEGAL_UPDATED = "December 19, 2026";
 
 export const TERMS_INTRO =
   "These Terms govern your use of GrainHubb at www.grainhubb.com. By creating an account or using the marketplace, you agree to these Terms. If you act for a farm, company or other organization, you confirm that you can bind it to these Terms. If you disagree, please do not use the marketplace.";
@@ -39,13 +39,13 @@ export const TERMS_SECTIONS: LegalSection[] = [
     heading: "4. Offers and reservations",
     paragraphs: [
       "Submit an offer, accept one or use Buy Now only if you intend and are able to complete the trade. Check the commodity, units, quantity, price and pickup terms first. Your actions and messages may create binding obligations to another member.",
-      "Buying at the asking price or accepting an offer reserves the quantity during checkout. The buyer can cancel an unpaid reservation through the order page. Cancellation or expiration releases the reserved inventory. Releasing inventory on GrainHubb does not automatically end a separate agreement between members.",
+      "Buying at the asking price or accepting an offer reserves the quantity during checkout. The buyer can cancel a reservation awaiting platform fee payment through the order page. Cancellation or expiration releases the reserved inventory. Releasing inventory on GrainHubb does not automatically end a separate agreement between members.",
     ],
   },
   {
     heading: "5. Fees, invoices and subscriptions",
     paragraphs: [
-      "The buyer pays GrainHubb the platform fee shown at checkout. The fee is calculated per short ton using the applicable account rate. Review the conversion, rate and total before authorizing payment. A paid status on GrainHubb confirms payment of the platform fee only.",
+      "The buyer pays GrainHubb the platform fee shown at checkout. The fee is calculated per short ton using the applicable account rate. Review the conversion, rate and total before authorizing payment. “Platform Fee Paid” confirms only that GrainHubb received its fee. GrainHubb does not collect or verify payment for the commodity or freight. Any statement that a buyer sent payment or a seller received it comes from that member. Sellers should check their own payment records and agreed payment terms before releasing the commodity.",
       "The seller invoices the buyer directly for the commodity. The carrier bills the buyer separately for freight. Buyers must pay each invoice according to the applicable agreement. Each party is responsible for taxes and reporting obligations that apply to it. Verify changes to payment instructions through a trusted contact before sending funds.",
       "Membership plans may reduce buyer fees or be required to bid on new loads. Review the price, benefits, duration and any renewal or cancellation terms presented before enrolling. Promotional benefits expire on the date shown in your account.",
     ],
@@ -53,7 +53,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "6. Cancellations, refunds and billing errors",
     paragraphs: [
-      "Once the platform fee is paid, the unpaid-order cancellation option closes. Contact the other party promptly to request changes to a sale or shipment. Document any agreement to cancel, reschedule or adjust the price.",
+      "Once the platform fee is paid, the buyer’s online cancellation option closes. Contact the other party promptly to request changes to a sale or shipment. Document any agreement to cancel, reschedule or adjust the price.",
       "For a duplicate charge, billing error or platform fee refund request, contact GrainHubb with the order number, date, amount and reason. We will review the request under the terms shown at checkout and applicable law. A change to a sale or shipment does not automatically refund the platform fee. Direct requests for commodity or freight refunds to the party you paid. These Terms preserve any mandatory refund or payment dispute rights.",
     ],
   },
@@ -112,7 +112,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       "Account and business details. When you register or update your profile, we collect your email address, account role and a protected version of your password called a password hash. Depending on your role, we may also collect your name, phone number, farm or company name, business address, website, profile photo, organic status, verification information and carrier identifiers such as DOT and MC numbers.",
       "Listings and transactions. We collect the information you submit about commodities, quantities, quality, prices, photos and locations. We keep records of offers, inventory reservations, orders, freight quotes, carrier selections, pickup and delivery details and order status. If you use sample testing, we may also record sample codes, shipping details, laboratory information and test results.",
-      "Payments. When you pay through a payment provider such as PayPal, the provider collects the payment details you enter under its own privacy policy. We receive payment confirmations and related information, which may include transaction identifiers, amounts, currency, status and payer details. When you pay a seller or carrier directly, that business handles the payment information you give it.",
+      "Platform fees. When you pay a GrainHubb fee through a payment provider such as PayPal, the provider collects the payment details you enter under its own privacy policy. We receive payment confirmations and related information, which may include transaction identifiers, amounts, currency, status and payer details. Buyers pay sellers and carriers directly. GrainHubb does not collect or verify those payments. We may store invoice details, payment instructions and the dates when members report sending or receiving payment for the commodity. The buyer and seller can see these reports on the order.",
       "Messages and community activity. We store posts, comments, direct messages, read status, reviews, ratings, reports and support correspondence. If you contact us about joining GrainHubb, we may keep your contact information, organization, interests and follow-up notes.",
       "Technical information. Our systems and hosting providers may collect your IP address, browser and device information, request times, pages visited, errors and sign-in activity. We also record certain account and administrative actions to help investigate problems and protect the marketplace.",
     ],
@@ -121,21 +121,21 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: "Who can see your information",
     paragraphs: [
       "When you list or browse. Other users may see your listing, displayed name or seller label, photo, general location, business details, ratings and published sample results. If you enable buyer map visibility, other users may find your business on the map. A generic seller label cannot hide details you include in photos, descriptions or posts.",
-      "When you buy or sell. The other party can see the offer or order details needed to respond. After a purchase is confirmed, the buyer and seller may receive each other’s contact information, including names, phone numbers and email addresses, to arrange invoicing, payment and pickup.",
-      "When you arrange freight. Carriers can see load and route information needed to quote a haul. Once payment is confirmed and a carrier is selected, we share the contact details and pickup and delivery addresses needed to complete the haul with the selected carrier. The buyer and seller may also receive the selected carrier’s contact details.",
+      "When you buy or sell. The other party can see the offer or order details needed to respond. After checkout is complete, the buyer and seller may receive each other’s contact information, including names, phone numbers and email addresses, to arrange invoicing, payment and pickup.",
+      "When you arrange freight. Carriers can see load and route information needed to quote a haul. Once checkout is complete and a carrier is selected, we share the contact details and pickup and delivery addresses needed to complete the haul with the selected carrier. The buyer and seller may also receive the selected carrier’s contact details.",
       "When you communicate. People who can view a community discussion or review can see what you publish there. Direct messages are visible to the participants. Authorized staff may access relevant records to respond to reports, provide support or investigate misuse. Avoid posting private contact details, access codes or payment information in shared areas.",
     ],
   },
   {
     heading: "How we use information",
     paragraphs: [
-      "We use information to create and verify accounts, display listings and maps, manage offers and inventory, confirm payments, arrange freight, coordinate testing and send service notices. We also use it to respond to inquiries, moderate content, identify suspicious activity, troubleshoot errors, improve the service, resolve disputes and meet legal obligations.",
+      "We use information to create and verify accounts, display listings and maps, manage offers and inventory, confirm platform fee payments, arrange freight, coordinate testing and send service notices. We also use it to respond to inquiries, moderate content, identify suspicious activity, troubleshoot errors, improve the service, resolve disputes and meet legal obligations.",
     ],
   },
   {
     heading: "Service providers and other disclosures",
     paragraphs: [
-      "We use providers for hosting, database storage, email delivery, image storage, mapping and payment processing. For example, Vercel may process website requests, Cloudinary may store uploaded images and PayPal may process checkout payments. Where sample testing is available, we may share information needed to ship, identify and test a sample with shipping providers and laboratories.",
+      "We use providers for hosting, database storage, email delivery, image storage, mapping and payment processing. For example, Vercel may process website requests, Cloudinary may store uploaded images and PayPal may process platform fee payments. Where sample testing is available, we may share information needed to ship, identify and test a sample with shipping providers and laboratories.",
       "We may disclose relevant records when required by law, in response to valid legal requests, or to protect people, property and the security of GrainHubb. We may also share records as part of a merger, financing, acquisition or sale of the business, subject to applicable law.",
     ],
   },

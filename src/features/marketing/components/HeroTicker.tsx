@@ -21,7 +21,7 @@ const NOTES = [
   "Stock updated instantly",
   "Pay the asking price or offer lower",
   "Pick the trucker quote you like",
-  "Payments checked before an order is paid",
+  "Platform fee confirmed before an order is final",
 ];
 
 type Item = { kind: "quote"; q: Quote } | { kind: "note"; text: string };

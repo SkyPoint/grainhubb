@@ -12,8 +12,8 @@ const DEAL = [
   { icon: <TagIcon />, title: "New offer received", sub: "4,000 bu Corn at $4.80/bu", time: "now" },
   {
     icon: <CheckCircleIcon />,
-    title: "Accepted and paid",
-    sub: "Order GH-1042 · $19,200",
+    title: "Offer accepted · Platform fee paid",
+    sub: "Order GH-1042 · Grain value: $19,200",
     time: "2 min",
   },
   {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { HashLink } from "@/components/ui/HashLink";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ROLE_DASHBOARD_LABEL, ROLE_HOME, ROLE_SHORT } from "@/lib/permissions/roles";
 import type { Viewer } from "../viewer";
@@ -91,13 +92,13 @@ export function MarketingNav({ viewer }: { viewer: Viewer }) {
 
         <nav aria-label="Primary" className={styles.navLinks}>
           {LINKS.map((l) => (
-            <a
+            <HashLink
               key={l.href}
               href={l.href}
               aria-current={activeId === l.href.slice(1) ? "location" : undefined}
             >
               {l.label}
-            </a>
+            </HashLink>
           ))}
         </nav>
 
@@ -150,9 +151,9 @@ export function MarketingNav({ viewer }: { viewer: Viewer }) {
         <div>
           <nav aria-label="Mobile" className={styles.container}>
             {LINKS.map((l) => (
-              <a key={l.href} href={l.href} onClick={() => setOpen(false)}>
+              <HashLink key={l.href} href={l.href} onClick={() => setOpen(false)}>
                 {l.label}
-              </a>
+              </HashLink>
             ))}
             {dashboard ? (
               <Link

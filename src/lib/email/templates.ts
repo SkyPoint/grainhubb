@@ -161,7 +161,7 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
     cta: { label: "View order", href: p.link },
   }),
   PAYMENT_CONFIRMED_FARMER: (p) => ({
-    subject: `Order GH-${p.orderNumber} has been paid`,
+    subject: `Order GH-${p.orderNumber}: offer accepted, platform fee paid`,
     heading: "You made a sale",
     lines: [
       `A buyer has committed to ${p.quantity} ${plural(p.commodity)} of ${p.commodity}.`,
@@ -178,7 +178,7 @@ const CONTENT: { [K in TemplateName]: (p: EmailTemplates[K]) => Content } = {
       `Amount due: ${p.amount}${p.dueDate ? `, due ${p.dueDate}` : ""}.`,
       "Pay the seller directly, outside GrainHubb, using these instructions:",
       ...p.paymentInstructions.split(/\r?\n/).filter((l) => l.trim() !== ""),
-      `Questions? Reply to this email or call ${p.sellerName} on ${p.sellerPhone}. The GrainHubb platform fee is already paid; this invoice is only for the grain.`,
+      `Questions? Reply to this email or call ${p.sellerName} on ${p.sellerPhone}. The GrainHubb platform fee has been paid; this invoice is only for the grain.`,
       'After you have paid, tap "I have paid the seller" on your order so the seller can see it.',
     ],
     cta: { label: "View order", href: p.link },

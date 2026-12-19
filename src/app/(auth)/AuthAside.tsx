@@ -42,7 +42,7 @@ const REGISTER: Copy = {
   text: "Create your account and start listing, buying or hauling in a few minutes.",
   benefits: [
     { icon: <TagIcon />, title: "Fair prices", text: "Buy at the asking price or make an offer" },
-    { icon: <StarIcon />, title: "Honest ratings", text: "Reviews come from paid orders" },
+    { icon: <StarIcon />, title: "Honest ratings", text: "Reviews come from completed orders" },
     { icon: <TruckIcon />, title: "Easy hauling", text: "Compare quotes from truckers" },
   ],
 };

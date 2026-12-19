@@ -62,7 +62,7 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
       <Result
         status="success"
         // No payment attempt: the order had no platform fee and was confirmed without one.
-        title={data.attemptStatus === null ? "Order confirmed" : "Payment confirmed"}
+        title={data.attemptStatus === null ? "Order confirmed" : "Platform fee paid"}
         subTitle={
           <span>
             {data.attemptStatus === null
@@ -78,7 +78,7 @@ export function ReturnView({ orderId, outcome }: { orderId: string; outcome: str
               See seller contact and invoice details
             </Button>
           </Link>,
-          <Link key="freight" href={`/buyer/orders/${orderId}#freight`}>
+          <Link key="freight" href={`/buyer/orders/${orderId}?section=freight`}>
             <Button data-testid="get-freight-quotes">Get freight quotes (optional)</Button>
           </Link>,
         ]}

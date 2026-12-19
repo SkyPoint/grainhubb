@@ -87,7 +87,7 @@ const EVENT_LABEL: Record<string, string> = {
   INVENTORY_RESERVED: "Quantity reserved",
   RESERVATION_EXPIRED: "Reservation expired: quantity released",
   ORDER_CANCELLED: "Order cancelled: quantity released",
-  PAYMENT_CONFIRMED: "Payment confirmed",
+  PAYMENT_CONFIRMED: "Platform fee paid",
   CHECKOUT_STARTED: "Checkout started",
   PAYMENT_FAILED: "Payment failed",
   PAYMENT_CANCELLED: "Payment cancelled",

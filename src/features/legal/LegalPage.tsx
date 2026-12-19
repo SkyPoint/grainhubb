@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { HashLink } from "@/components/ui/HashLink";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { LegalToc } from "./LegalToc";
 import { LEGAL_UPDATED, type LegalSection } from "./content";
@@ -37,9 +38,9 @@ export function LegalPage({
 }) {
   return (
     <div className={styles.page}>
-      <a href="#main" className={styles.skip}>
+      <HashLink href="#main" className={styles.skip}>
         Skip to content
-      </a>
+      </HashLink>
       <header className={styles.bar}>
         <div className={styles.barInner}>
           <Link href="/" aria-label="GrainHubb home" className={styles.logo}>

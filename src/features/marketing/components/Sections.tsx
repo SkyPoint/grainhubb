@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { HashLink } from "@/components/ui/HashLink";
 import styles from "../marketing.module.css";
 import { loadSnapshot } from "../data";
 import { perUnit } from "@/lib/domain/units";
@@ -375,7 +376,7 @@ export function MarketingFooter({ viewer }: { viewer: Viewer }) {
                 {col.links.map((l) => (
                   <li key={l.href}>
                     {l.href.startsWith("#") ? (
-                      <a href={l.href}>{l.label}</a>
+                      <HashLink href={l.href as `#${string}`}>{l.label}</HashLink>
                     ) : (
                       <Link href={l.href}>{l.label}</Link>
                     )}
@@ -417,9 +418,9 @@ export function MarketingFooter({ viewer }: { viewer: Viewer }) {
             </svg>
           </a>
         </p>
-        <a href="#main" className={styles.toTop}>
+        <HashLink href="#main" className={styles.toTop}>
           Back to top <span aria-hidden>&uarr;</span>
-        </a>
+        </HashLink>
       </div>
     </footer>
   );

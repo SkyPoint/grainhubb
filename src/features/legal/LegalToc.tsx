@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { scrollToId } from "@/components/ui/HashLink";
 import styles from "./legal.module.css";
 
 export interface TocItem {
@@ -31,13 +32,10 @@ export function LegalToc({ items }: { items: TocItem[] }) {
   }, [items]);
 
   function go(e: React.MouseEvent, id: string) {
-    e.preventDefault();
-    const el = document.getElementById(id);
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    setActive(id);
-    el.focus({ preventScroll: true });
+    if (scrollToId(id)) {
+      e.preventDefault();
+      setActive(id);
+    }
   }
 
   return (

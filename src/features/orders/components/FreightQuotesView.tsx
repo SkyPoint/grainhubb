@@ -121,7 +121,7 @@ export function FreightQuotesView({
     <>
       <PageHeader
         title="Freight quotes"
-        subtitle="Quotes from transportation companies for your paid loads. Transportation is paid directly to the carrier, never through GrainHubb."
+        subtitle="Quotes from transportation companies for your loads. Transportation is paid directly to the carrier, never through GrainHubb."
       />
       {notRequested > 0 && (
         <Alert
@@ -132,7 +132,7 @@ export function FreightQuotesView({
           description="Open the order and enter where the grain is going to get quotes, or skip it if you use your own carrier."
           action={
             <Link href="/buyer/orders?status=PAID">
-              <Button size="small">Paid orders</Button>
+              <Button size="small">Your orders</Button>
             </Link>
           }
         />

@@ -15,7 +15,7 @@ const usd = (v: string) => `$${Number(v).toLocaleString("en-US", { minimumFracti
 export const destinationText = (d: FreightLoad["destination"]) =>
   [d.city, d.state, d.postalCode].filter(Boolean).join(", ") || "-";
 
-/** Paid loads waiting for freight quotes. Route only: the buyer stays anonymous until selection. */
+/** Fee-paid loads waiting for freight quotes. Route only: the buyer stays anonymous until selection. */
 export function FreightLoadsView({
   rows,
   total,
@@ -139,8 +139,9 @@ export function FreightLoadSummary({ load }: { load: FreightLoad }) {
         ]}
       />
       <p style={{ color: "var(--gh-text-2)", marginBottom: 0, marginTop: 12 }}>
-        The grain is already paid for. Exact pickup and delivery addresses and both parties&apos;
-        phone numbers are shared with the carrier the buyer selects.
+        Payment for the grain is handled directly between the buyer and seller. Exact pickup and
+        delivery addresses and both parties&apos; phone numbers are shared with the carrier the
+        buyer selects.
       </p>
     </Card>
   );

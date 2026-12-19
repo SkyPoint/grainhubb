@@ -35,7 +35,7 @@ export default async function TransportDashboard() {
   return (
     <RoleDashboard
       title="Transportation dashboard"
-      subtitle="Paid loads to quote, your bids and the loads you won."
+      subtitle="Loads to quote, your bids and the loads you won."
       accountStatus={user.status}
       actions={[
         { label: "Find loads", href: "/transport/freight", icon: "search" },

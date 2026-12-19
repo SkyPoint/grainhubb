@@ -34,14 +34,14 @@ const ROLES: RoleDemo[] = [
     body: "Post what you have: type, grade, amount, asking price, location and when it can be picked up. Buyers can pay your price or send an offer, and you accept or decline.",
     points: [
       "Change or cancel a listing while you manage the sale",
-      "See offers and paid orders in one place",
+      "See offers and fee-paid orders in one place",
       "Build a rating from buyers' reviews",
     ],
     screen: "My listings",
     rows: [
       { label: "Hard Red Winter Wheat · No. 2", value: "Active", tone: "leaf" },
       { label: "Offer: 4,000 bu at $6.10", value: "Waiting for you", tone: "grain" },
-      { label: "Your latest order", value: "Paid", tone: "ink" },
+      { label: "Your latest order", value: "Platform fee paid", tone: "ink" },
     ],
     cta: "Join as a farmer",
     join: "farmer",
@@ -75,7 +75,7 @@ const ROLES: RoleDemo[] = [
     id: "carrier",
     tab: "Carriers",
     title: "Find loads that need hauling and send your quote.",
-    body: "See paid loads with their pickup and delivery points, and quote the haul. The buyer sees your quote next to your company rating.",
+    body: "See loads with the platform fee paid, with their pickup and delivery points, and quote the haul. The buyer sees your quote next to your company rating.",
     points: [
       "Bid on available loads from one list",
       "Keep track of your bids and the loads you won",

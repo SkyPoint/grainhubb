@@ -15,6 +15,7 @@ import {
   ProblemSolution,
   Roles,
 } from "@/features/marketing/components/Sections";
+import { HashLink } from "@/components/ui/HashLink";
 import styles from "@/features/marketing/marketing.module.css";
 
 /** Display serif used by the platform section only (body and the rest of the page stay Poppins). */
@@ -51,9 +52,9 @@ export default async function Home() {
 
   return (
     <div className={`${styles.root} ${display.variable}`}>
-      <a href="#main" className={styles.skip}>
+      <HashLink href="#main" className={styles.skip}>
         Skip to content
-      </a>
+      </HashLink>
       <MarketingNav viewer={viewer} />
       <main id="main">
         <Hero viewer={viewer} />
